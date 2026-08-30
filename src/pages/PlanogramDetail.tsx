@@ -13,10 +13,10 @@ const PlanogramDetail: React.FC = () => {
 
   if (!planogram) {
     return (
-      <div className="min-h-screen bg-[#08090B] flex items-center justify-center">
+      <div className="min-h-screen bg-lt-bg flex items-center justify-center">
         <div className="text-center">
-          <p className="text-white/50">Planogram not found</p>
-          <Link to="/planograms" className="text-[#B8FF5A] mt-4 inline-block">
+          <p className="text-lt-muted">Planogram not found</p>
+          <Link to="/planograms" className="text-[#e8702a] mt-4 inline-block font-medium">
             Back to Planograms
           </Link>
         </div>
@@ -38,7 +38,7 @@ const PlanogramDetail: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#08090B] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
 
       <div className="pt-24 pb-20 px-5">
@@ -48,7 +48,7 @@ const PlanogramDetail: React.FC = () => {
             <div className="mb-6">
               <Link
                 to="/planograms"
-                className="inline-flex items-center gap-2 text-white/50 hover:text-white text-sm transition-colors"
+                className="inline-flex items-center gap-2 text-lt-muted hover:text-lt-text text-sm transition-colors font-medium"
               >
                 ← Back to Planograms
               </Link>
@@ -56,11 +56,11 @@ const PlanogramDetail: React.FC = () => {
 
             <SectionLabel className="mb-4">Planogram #{planogram.id}</SectionLabel>
             <div className="flex items-center gap-4">
-              <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-white" style={{ letterSpacing: '-0.04em' }}>
+              <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text" style={{ letterSpacing: '-0.04em' }}>
                 {planogram.name}
               </h1>
               {planogram.status === 'ACTIVE' && (
-                <span className="text-[10px] tracking-wider uppercase font-medium text-[#B8FF5A]">
+                <span className="text-[10px] tracking-wider uppercase font-semibold text-[#3D8B41] bg-[#3D8B41]/10 px-2.5 py-1 rounded-full">
                   Active
                 </span>
               )}
@@ -69,41 +69,41 @@ const PlanogramDetail: React.FC = () => {
 
           {/* Planogram Info */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-12">
-            <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
-              <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-2">
+            <div className="lt-card p-5">
+              <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-2">
                 Category
               </span>
-              <span className="text-white font-medium">{planogram.category}</span>
+              <span className="text-lt-text font-medium">{planogram.category}</span>
             </div>
-            <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
-              <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-2">
+            <div className="lt-card p-5">
+              <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-2">
                 Rows
               </span>
-              <span className="text-white font-medium">{planogram.rows}</span>
+              <span className="text-lt-text font-medium">{planogram.rows}</span>
             </div>
-            <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
-              <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-2">
+            <div className="lt-card p-5">
+              <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-2">
                 Columns
               </span>
-              <span className="text-white font-medium">{planogram.columns}</span>
+              <span className="text-lt-text font-medium">{planogram.columns}</span>
             </div>
-            <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
-              <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-2">
+            <div className="lt-card p-5">
+              <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-2">
                 Products
               </span>
-              <span className="text-white font-medium">{planogram.totalProducts}</span>
+              <span className="text-lt-text font-medium">{planogram.totalProducts}</span>
             </div>
           </div>
 
           {/* Expected Shelf Layout */}
-          <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-6 mb-8">
+          <div className="lt-card p-6 mb-8">
             <SectionLabel className="mb-6">Expected Shelf Layout</SectionLabel>
 
             <div className="space-y-4">
               {rows.map((row) => (
                 <div key={row.row}>
                   <div className="flex items-center gap-4 mb-2">
-                    <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium w-16">
+                    <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium w-16">
                       ROW {String(row.row).padStart(2, '0')}
                     </span>
                   </div>
@@ -115,19 +115,19 @@ const PlanogramDetail: React.FC = () => {
                       return (
                         <div
                           key={colIndex}
-                          className="aspect-square bg-[#111317] border border-white/[0.06] rounded-lg p-2 flex flex-col items-center justify-center hover:border-[#B8FF5A]/30 transition-colors"
+                          className="aspect-square bg-lt-elevated border border-lt-border rounded-lg p-2 flex flex-col items-center justify-center hover:border-[#3D8B41]/40 hover:bg-[#3D8B41]/5 transition-colors"
                         >
                           {productInfo ? (
                             <>
-                              <span className="text-[#B8FF5A] text-xs font-mono mb-1">
+                              <span className="text-[#3D8B41] text-xs font-mono mb-1">
                                 {String.fromCharCode(65 + (colIndex % 6))}
                               </span>
-                              <span className="text-white/70 text-[10px] text-center leading-tight">
+                              <span className="text-lt-muted text-[10px] text-center leading-tight">
                                 {productInfo.name.split(' ')[0]}
                               </span>
                             </>
                           ) : (
-                            <span className="text-white/20 text-xs">—</span>
+                            <span className="text-lt-dim text-xs">—</span>
                           )}
                         </div>
                       );
@@ -142,13 +142,13 @@ const PlanogramDetail: React.FC = () => {
           <div className="flex gap-4">
             <button
               onClick={handleAnalyze}
-              className="bg-[#e8702a] hover:bg-[#d2611f] text-white text-sm font-medium px-6 py-3 rounded-full transition-all hover:scale-[1.02] active:scale-95 hover:shadow-lg hover:shadow-[#e8702a]/30 focus:outline-none"
+              className="bg-[#e8702a] hover:bg-[#d2611f] text-white text-sm font-medium px-6 py-3 rounded-full transition-all hover:scale-[1.02] active:scale-95 hover:shadow-lg hover:shadow-[#e8702a]/25 focus:outline-none"
             >
               Analyze Shelf
             </button>
             <Link
               to="/history"
-              className="bg-[#0D0F12] border border-white/[0.06] text-white/70 hover:text-white hover:border-white/[0.12] text-sm font-medium px-6 py-3 rounded-full transition-colors"
+              className="lt-card bg-lt-surface text-lt-muted hover:text-lt-text text-sm font-medium px-6 py-3 rounded-full transition-colors flex items-center"
             >
               View History
             </Link>

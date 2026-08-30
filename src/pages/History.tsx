@@ -15,7 +15,7 @@ const History: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#08090B] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
 
       <div className="pt-24 pb-20 px-5">
@@ -23,7 +23,7 @@ const History: React.FC = () => {
           {/* Header */}
           <div className="mb-12">
             <SectionLabel className="mb-4">Analysis History</SectionLabel>
-            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-white" style={{ letterSpacing: '-0.04em' }}>
+            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text" style={{ letterSpacing: '-0.04em' }}>
               Review previous shelf analyses.
             </h1>
           </div>
@@ -38,10 +38,10 @@ const History: React.FC = () => {
               <button
                 key={f.key}
                 onClick={() => setFilter(f.key)}
-                className={`px-4 py-2 rounded-full text-xs font-medium transition-colors ${
+                className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${
                   filter === f.key
-                    ? 'bg-[#B8FF5A] text-black'
-                    : 'bg-[#0D0F12] text-white/50 hover:text-white border border-white/[0.06]'
+                    ? 'bg-[#e8702a] text-white shadow-sm'
+                    : 'bg-lt-surface text-lt-muted hover:text-lt-text border border-lt-border hover:border-lt-border-strong'
                 }`}
               >
                 {f.label}
@@ -55,41 +55,40 @@ const History: React.FC = () => {
               <Link
                 key={analysis.id}
                 to={`/results/${analysis.id}`}
-                className="block bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.12] transition-colors"
+                className="lt-card lt-card-link block p-6"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-white font-medium text-lg">{analysis.planogramName}</h3>
-                      <span className="text-white/40 text-sm">{analysis.aisle}</span>
+                      <h3 className="text-lt-text font-medium text-lg">{analysis.planogramName}</h3>
+                      <span className="text-lt-muted text-sm">{analysis.aisle}</span>
                     </div>
-                    <p className="text-white/50 text-sm mb-4">{analysis.date}</p>
+                    <p className="text-lt-dim text-sm mb-4">{analysis.date}</p>
 
                     <div className="flex flex-wrap gap-4 text-sm">
                       <div className="flex items-center gap-2">
-                        <span className="text-white/40">Detected:</span>
-                        <span className="text-white">{analysis.totalDetected}</span>
+                        <span className="text-lt-dim">Detected:</span>
+                        <span className="text-lt-text font-medium">{analysis.totalDetected}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-white/40">Missing:</span>
-                        <span className="text-white">{analysis.missing}</span>
+                        <span className="text-lt-dim">Missing:</span>
+                        <span className="text-lt-text font-medium">{analysis.missing}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-white/40">Misplaced:</span>
-                        <span className="text-white">{analysis.misplaced}</span>
+                        <span className="text-lt-dim">Misplaced:</span>
+                        <span className="text-lt-text font-medium">{analysis.misplaced}</span>
                       </div>
                     </div>
                   </div>
 
                   <div className="text-right ml-6">
                     <span
-                      className={`text-3xl font-semibold tabular-nums ${
-                        analysis.compliance >= 90 ? 'text-[#B8FF5A]' : analysis.compliance >= 75 ? 'text-[#e8702a]' : 'text-white'
-                      }`}
+                      className="text-3xl font-semibold tabular-nums"
+                      style={{ color: analysis.compliance >= 90 ? '#3D8B41' : analysis.compliance >= 75 ? '#e8702a' : '#DC2626' }}
                     >
                       {analysis.compliance}%
                     </span>
-                    <p className="text-white/40 text-xs mt-1">Compliance</p>
+                    <p className="text-lt-dim text-xs mt-1">Compliance</p>
                   </div>
                 </div>
               </Link>
@@ -98,7 +97,7 @@ const History: React.FC = () => {
 
           {filteredAnalyses.length === 0 && (
             <div className="text-center py-12">
-              <p className="text-white/40">No analyses found matching your criteria.</p>
+              <p className="text-lt-muted">No analyses found matching your criteria.</p>
             </div>
           )}
         </div>

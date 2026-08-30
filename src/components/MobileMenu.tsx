@@ -7,6 +7,7 @@ interface MobileMenuProps {
   onClose: () => void;
   isAuthenticated: boolean;
   onLogout: () => void;
+  isLight?: boolean;
 }
 
 const navItems = [
@@ -17,7 +18,7 @@ const navItems = [
   { label: 'History', path: '/history' },
 ];
 
-const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticated, onLogout }) => {
+const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticated, onLogout, isLight }) => {
   const location = useLocation();
 
   if (!isOpen) return null;
@@ -25,15 +26,15 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticate
   return (
     <div className="fixed inset-0 z-[200] md:hidden">
       {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/80 backdrop-blur-xl" onClick={onClose} />
+      <div className={`absolute inset-0 backdrop-blur-xl ${isLight ? 'bg-white/90' : 'bg-black/80'}`} onClick={onClose} />
 
       {/* Menu */}
       <div className="relative z-10 flex flex-col h-full p-6">
         <div className="flex items-center justify-between mb-12">
-          <span className="text-white text-xl font-playfair italic">Planogram</span>
+          <span className={`text-xl font-playfair italic ${isLight ? 'text-[#0F1115]' : 'text-white'}`}>Planogram</span>
           <button
             onClick={onClose}
-            className="text-white/70 hover:text-white p-1 transition-colors"
+            className={`p-1 transition-colors ${isLight ? 'text-gray-600 hover:text-[#0F1115]' : 'text-white/70 hover:text-white'}`}
             aria-label="Close menu"
           >
             <X className="w-6 h-6" />
@@ -49,8 +50,8 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticate
                 onClick={onClose}
                 className={`text-left text-2xl font-medium py-3 px-4 rounded-xl transition-all ${
                   location.pathname === item.path
-                    ? 'text-white bg-white/10'
-                    : 'text-white/70 hover:text-white hover:bg-white/5'
+                    ? (isLight ? 'text-[#0F1115] bg-[#0F1115]/5' : 'text-white bg-white/10')
+                    : (isLight ? 'text-gray-500 hover:text-[#0F1115] hover:bg-[#0F1115]/5' : 'text-white/70 hover:text-white hover:bg-white/5')
                 }`}
               >
                 {item.label}
@@ -66,7 +67,7 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticate
                 onLogout();
                 onClose();
               }}
-              className="w-full bg-white/10 text-white text-sm font-medium px-7 py-3 rounded-full transition-all hover:bg-white/20 border border-white/20"
+              className={`w-full text-sm font-medium px-7 py-3 rounded-full transition-all border ${isLight ? 'bg-[#0F1115]/5 text-[#0F1115] border-[#0F1115]/10 hover:bg-[#0F1115]/10' : 'bg-white/10 text-white border-white/20 hover:bg-white/20'}`}
             >
               Sign Out
             </button>
@@ -82,7 +83,7 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticate
           <Link
             to="/research"
             onClick={onClose}
-            className="w-full block text-center bg-white/10 text-white text-sm font-medium px-7 py-3 rounded-full transition-all hover:bg-white/20 border border-white/20"
+            className={`w-full block text-center text-sm font-medium px-7 py-3 rounded-full transition-all border ${isLight ? 'bg-[#0F1115]/5 text-[#0F1115] border-[#0F1115]/10 hover:bg-[#0F1115]/10' : 'bg-white/10 text-white border-white/20 hover:bg-white/20'}`}
           >
             Research
           </Link>

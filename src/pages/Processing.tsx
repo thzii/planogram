@@ -33,14 +33,14 @@ const Processing: React.FC = () => {
   }, [navigate, steps.length]);
 
   return (
-    <div className="min-h-screen bg-[#08090B] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
 
       <div className="flex items-center justify-center min-h-screen px-5">
         <div className="max-w-2xl w-full">
-          <SectionLabel className="mb-6 text-center">Analyzing Shelf</SectionLabel>
+          <SectionLabel className="mb-6 text-center block">Analyzing Shelf</SectionLabel>
           
-          <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-white text-center mb-16" style={{ letterSpacing: '-0.04em' }}>
+          <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text text-center mb-16" style={{ letterSpacing: '-0.04em' }}>
             Processing your shelf image
           </h1>
 
@@ -61,10 +61,10 @@ const Processing: React.FC = () => {
                     <div
                       className={`w-12 h-12 rounded-full flex items-center justify-center transition-all duration-500 ${
                         isCompleted
-                          ? 'bg-[#B8FF5A] text-black'
+                          ? 'bg-[#3D8B41] text-white'
                           : isCurrent
-                          ? 'bg-[#B8FF5A]/20 text-[#B8FF5A] border-2 border-[#B8FF5A]'
-                          : 'bg-[#111317] text-white/40'
+                          ? 'bg-[#e8702a]/15 text-[#e8702a] border-2 border-[#e8702a]'
+                          : 'bg-lt-elevated text-lt-dim border border-lt-border'
                       }`}
                     >
                       {isCompleted ? (
@@ -76,14 +76,14 @@ const Processing: React.FC = () => {
                       )}
                     </div>
                     {isCurrent && (
-                      <div className="absolute inset-0 rounded-full border-2 border-[#B8FF5A] animate-ping" />
+                      <div className="absolute inset-0 rounded-full border-2 border-[#e8702a] animate-ping" />
                     )}
                   </div>
 
                   <div className="flex-1">
                     <p
                       className={`text-sm font-medium transition-colors ${
-                        isCompleted || isCurrent ? 'text-white' : 'text-white/40'
+                        isCompleted || isCurrent ? 'text-lt-text' : 'text-lt-dim'
                       }`}
                     >
                       {step.label}
@@ -92,7 +92,7 @@ const Processing: React.FC = () => {
 
                   {isCurrent && (
                     <div className="w-8 h-8">
-                      <div className="w-full h-full border-2 border-[#B8FF5A]/30 border-t-[#B8FF5A] rounded-full animate-spin" />
+                      <div className="w-full h-full border-2 border-[#e8702a]/30 border-t-[#e8702a] rounded-full animate-spin" />
                     </div>
                   )}
                 </div>

@@ -12,18 +12,22 @@
   font-family: 'Playfair Display', serif;
 }
 
-/* ── Scrollbar ─────────────────────────────────── */
+/* ── Scrollbar — Light theme ───────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #08090B;
+  background: #F0F2F5;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #171A1F;
+  background: #CBD5E1;
   border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
 }
 
 /* ── Animations ────────────────────────────────── */
@@ -94,6 +98,33 @@
 
 /* ── Selection ─────────────────────────────────── */
 ::selection {
-  background: rgba(232, 112, 42, 0.25);
-  color: #F5F5F5;
+  background: rgba(232, 112, 42, 0.18);
+  color: #0F1115;
+}
+
+/* ── Light-theme utility classes ────────────────── */
+
+/* Card: white surface with soft shadow */
+.lt-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 17, 21, 0.08);
+  border-radius: 1rem;
+  box-shadow: 0 1px 4px rgba(15, 17, 21, 0.04), 0 4px 16px rgba(15, 17, 21, 0.04);
+}
+
+/* Inner surface (inputs, nested panels) */
+.lt-inner {
+  background: #F0F2F5;
+  border: 1px solid rgba(15, 17, 21, 0.07);
+  border-radius: 0.75rem;
+}
+
+/* Hover state for lt-card links */
+.lt-card-link {
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+}
+.lt-card-link:hover {
+  border-color: rgba(15, 17, 21, 0.14);
+  box-shadow: 0 2px 12px rgba(15, 17, 21, 0.08);
+  transform: translateY(-1px);
 }

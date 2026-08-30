@@ -12,10 +12,10 @@ const Results: React.FC = () => {
 
   if (!analysis) {
     return (
-      <div className="min-h-screen bg-[#08090B] flex items-center justify-center">
+      <div className="min-h-screen bg-lt-bg flex items-center justify-center">
         <div className="text-center">
-          <p className="text-white/50">Analysis not found</p>
-          <Link to="/overview" className="text-[#B8FF5A] mt-4 inline-block">
+          <p className="text-lt-muted">Analysis not found</p>
+          <Link to="/overview" className="text-[#e8702a] mt-4 inline-block font-medium">
             Back to Overview
           </Link>
         </div>
@@ -26,31 +26,31 @@ const Results: React.FC = () => {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'MATCHED':
-        return 'text-[#B8FF5A] border-[#B8FF5A]';
+        return 'text-[#3D8B41] border-[#3D8B41]';
       case 'MISPLACED':
         return 'text-[#e8702a] border-[#e8702a]';
       case 'UNKNOWN':
-        return 'text-white/50 border-white/30';
+        return 'text-lt-muted border-lt-border-strong';
       default:
-        return 'text-white/50 border-white/30';
+        return 'text-lt-muted border-lt-border-strong';
     }
   };
 
   const getStatusBg = (status: string) => {
     switch (status) {
       case 'MATCHED':
-        return 'bg-[#B8FF5A]/10';
+        return 'bg-[#3D8B41]/10';
       case 'MISPLACED':
         return 'bg-[#e8702a]/10';
       case 'UNKNOWN':
-        return 'bg-white/5';
+        return 'bg-lt-elevated';
       default:
-        return 'bg-white/5';
+        return 'bg-lt-elevated';
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#08090B] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
 
       <div className="pt-24 pb-20 px-5">
@@ -60,7 +60,7 @@ const Results: React.FC = () => {
             <div className="mb-6">
               <Link
                 to="/overview"
-                className="inline-flex items-center gap-2 text-white/50 hover:text-white text-sm transition-colors"
+                className="inline-flex items-center gap-2 text-lt-muted hover:text-lt-text text-sm transition-colors font-medium"
               >
                 ← Back to Overview
               </Link>
@@ -68,10 +68,10 @@ const Results: React.FC = () => {
 
             <SectionLabel className="mb-4">Analysis Result</SectionLabel>
             <div className="flex items-center gap-4">
-              <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-white" style={{ letterSpacing: '-0.04em' }}>
+              <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text" style={{ letterSpacing: '-0.04em' }}>
                 {analysis.planogramName}
               </h1>
-              <span className="text-white/40 text-sm">{analysis.aisle}</span>
+              <span className="text-lt-muted text-sm">{analysis.aisle}</span>
             </div>
           </div>
 
@@ -79,17 +79,17 @@ const Results: React.FC = () => {
             {/* Main Image Area */}
             <div className="lg:col-span-2 space-y-6">
               {/* Shelf Image with Detections */}
-              <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl overflow-hidden">
-                <div className="px-5 py-4 border-b border-white/[0.06] flex items-center justify-between">
-                  <span className="text-xs tracking-[0.15em] text-white/50 uppercase font-medium">
+              <div className="lt-card overflow-hidden">
+                <div className="px-5 py-4 border-b border-lt-border flex items-center justify-between">
+                  <span className="text-xs tracking-[0.15em] text-lt-dim uppercase font-medium">
                     Shelf Analysis
                   </span>
-                  <span className="text-[10px] text-white/40">
+                  <span className="text-[10px] text-lt-dim">
                     {analysis.date}
                   </span>
                 </div>
 
-                <div className="relative aspect-video bg-[#111317]">
+                <div className="relative aspect-video bg-lt-elevated">
                   <img
                     src={analysis.imageUrl}
                     alt="Analyzed shelf"
@@ -110,7 +110,7 @@ const Results: React.FC = () => {
                       onClick={() => setSelectedDetection(detection.id)}
                     >
                       <div
-                        className={`absolute inset-0 border-2 rounded-sm ${getStatusColor(detection.status).split(' ')[1]} opacity-60 hover:opacity-100 transition-opacity`}
+                        className={`absolute inset-0 border-2 rounded-sm ${getStatusColor(detection.status).split(' ')[1]} opacity-70 hover:opacity-100 transition-opacity`}
                       />
                       <div className="absolute -top-6 left-0 flex items-center gap-2">
                         <span
@@ -130,21 +130,21 @@ const Results: React.FC = () => {
               </div>
 
               {/* Expected vs Actual */}
-              <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-6">
+              <div className="lt-card p-6">
                 <SectionLabel className="mb-6">Expected vs Actual</SectionLabel>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Expected */}
                   <div>
-                    <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-4">
+                    <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-4">
                       Expected Planogram
                     </span>
-                    <div className="bg-[#111317] rounded-xl p-4">
+                    <div className="lt-inner p-4">
                       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${analysis.detections.length > 0 ? 8 : 4}, 1fr)` }}>
                         {[...Array(24)].map((_, i) => (
                           <div
                             key={i}
-                            className="aspect-square bg-[#B8FF5A]/20 border border-[#B8FF5A]/30 rounded-sm flex items-center justify-center text-[#B8FF5A] text-xs font-mono"
+                            className="aspect-square bg-[#3D8B41]/10 border border-[#3D8B41]/30 rounded-sm flex items-center justify-center text-[#3D8B41] text-xs font-mono"
                           >
                             {String.fromCharCode(65 + (i % 6))}
                           </div>
@@ -155,10 +155,10 @@ const Results: React.FC = () => {
 
                   {/* Actual */}
                   <div>
-                    <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-4">
+                    <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-4">
                       Actual Shelf
                     </span>
-                    <div className="bg-[#111317] rounded-xl p-4">
+                    <div className="lt-inner p-4">
                       <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${analysis.detections.length > 0 ? 8 : 4}, 1fr)` }}>
                         {[...Array(24)].map((_, i) => {
                           const detection = analysis.detections[i];
@@ -175,7 +175,7 @@ const Results: React.FC = () => {
                           return (
                             <div
                               key={i}
-                              className="aspect-square bg-white/5 border border-white/10 rounded-sm"
+                              className="aspect-square bg-lt-elevated border border-lt-border rounded-sm"
                             />
                           );
                         })}
@@ -186,16 +186,16 @@ const Results: React.FC = () => {
 
                 <div className="mt-6 flex items-center gap-6 text-sm">
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-sm bg-[#B8FF5A]/20 border border-[#B8FF5A]" />
-                    <span className="text-white/50">Matched</span>
+                    <div className="w-3 h-3 rounded-sm bg-[#3D8B41]/10 border border-[#3D8B41]" />
+                    <span className="text-lt-muted">Matched</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-sm bg-[#e8702a]/10 border border-[#e8702a]" />
-                    <span className="text-white/50">Misplaced</span>
+                    <span className="text-lt-muted">Misplaced</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-3 h-3 rounded-sm bg-white/5 border border-white/30" />
-                    <span className="text-white/50">Unknown</span>
+                    <div className="w-3 h-3 rounded-sm bg-lt-elevated border border-lt-border-strong" />
+                    <span className="text-lt-muted">Unknown</span>
                   </div>
                 </div>
               </div>
@@ -204,20 +204,23 @@ const Results: React.FC = () => {
             {/* Sidebar */}
             <div className="space-y-4">
               {/* Compliance Score */}
-              <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-6">
-                <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-4">
+              <div className="lt-card p-6">
+                <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-4">
                   Planogram Compliance
                 </span>
                 <div className="text-center">
-                  <span className="text-6xl font-semibold text-[#B8FF5A] tabular-nums">
+                  <span
+                    className="text-6xl font-semibold tabular-nums"
+                    style={{ color: analysis.compliance >= 90 ? '#3D8B41' : analysis.compliance >= 75 ? '#e8702a' : '#DC2626' }}
+                  >
                     {analysis.compliance}%
                   </span>
                 </div>
               </div>
 
               {/* Metrics */}
-              <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
-                <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-4">
+              <div className="lt-card p-5">
+                <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-4">
                   Detection Summary
                 </span>
                 <div className="space-y-3">
@@ -230,8 +233,11 @@ const Results: React.FC = () => {
                     { label: 'Unknown', value: analysis.unknown },
                   ].map((metric) => (
                     <div key={metric.label} className="flex items-center justify-between">
-                      <span className="text-white/45 text-sm">{metric.label}</span>
-                      <span className={`text-sm font-semibold tabular-nums ${metric.accent ? 'text-[#B8FF5A]' : 'text-white'}`}>
+                      <span className="text-lt-muted text-sm">{metric.label}</span>
+                      <span
+                        className="text-sm font-semibold tabular-nums"
+                        style={metric.accent ? { color: '#3D8B41' } : { color: '#0F1115' }}
+                      >
                         {metric.value}
                       </span>
                     </div>
@@ -241,14 +247,14 @@ const Results: React.FC = () => {
 
               {/* Detection Detail Panel */}
               {selectedDetection && (
-                <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
+                <div className="lt-card p-5">
                   <div className="flex items-center justify-between mb-4">
-                    <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium">
+                    <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium">
                       Product Detail
                     </span>
                     <button
                       onClick={() => setSelectedDetection(null)}
-                      className="text-white/40 hover:text-white text-xs"
+                      className="text-lt-muted hover:text-lt-text text-xs font-medium transition-colors"
                     >
                       Close
                     </button>
@@ -261,26 +267,26 @@ const Results: React.FC = () => {
                     return (
                       <div className="space-y-4">
                         <div>
-                          <span className="text-white/40 text-xs block mb-1">Product</span>
-                          <span className="text-white font-medium">{detection.productName}</span>
+                          <span className="text-lt-dim text-xs block mb-1">Product</span>
+                          <span className="text-lt-text font-medium">{detection.productName}</span>
                         </div>
 
                         <div>
-                          <span className="text-white/40 text-xs block mb-1">Product ID</span>
-                          <span className="text-white/70 text-sm font-mono">{detection.productId}</span>
+                          <span className="text-lt-dim text-xs block mb-1">Product ID</span>
+                          <span className="text-lt-muted text-sm font-mono">{detection.productId}</span>
                         </div>
 
                         {detection.confidence > 0 && (
                           <div>
-                            <span className="text-white/40 text-xs block mb-1">Confidence</span>
-                            <span className="text-[#B8FF5A] text-sm font-mono">
+                            <span className="text-lt-dim text-xs block mb-1">Confidence</span>
+                            <span className="text-sm font-mono font-semibold" style={{ color: '#3D8B41' }}>
                               {(detection.confidence * 100).toFixed(1)}%
                             </span>
                           </div>
                         )}
 
                         <div>
-                          <span className="text-white/40 text-xs block mb-1">Status</span>
+                          <span className="text-lt-dim text-xs block mb-1">Status</span>
                           <span
                             className={`inline-block text-xs font-semibold px-2 py-1 rounded-sm ${getStatusBg(detection.status)} ${getStatusColor(detection.status).split(' ')[0]}`}
                           >
@@ -291,15 +297,15 @@ const Results: React.FC = () => {
                         {detection.status !== 'UNKNOWN' && (
                           <>
                             <div>
-                              <span className="text-white/40 text-xs block mb-1">Expected Position</span>
-                              <span className="text-white text-sm">
+                              <span className="text-lt-dim text-xs block mb-1">Expected Position</span>
+                              <span className="text-lt-text text-sm">
                                 Row {detection.expectedRow} / Column {detection.expectedColumn}
                               </span>
                             </div>
 
                             <div>
-                              <span className="text-white/40 text-xs block mb-1">Actual Position</span>
-                              <span className="text-white text-sm">
+                              <span className="text-lt-dim text-xs block mb-1">Actual Position</span>
+                              <span className="text-lt-text text-sm">
                                 Row {detection.actualRow} / Column {detection.actualColumn}
                               </span>
                             </div>
@@ -315,13 +321,13 @@ const Results: React.FC = () => {
               <div className="space-y-3">
                 <Link
                   to="/analyze"
-                  className="block w-full bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-4 text-center text-white/70 hover:text-white hover:border-white/[0.12] transition-colors"
+                  className="lt-card lt-card-link block w-full p-4 text-center text-lt-muted hover:text-lt-text transition-colors font-medium text-sm"
                 >
                   Analyze Another Shelf
                 </Link>
                 <Link
                   to="/planograms"
-                  className="block w-full bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-4 text-center text-white/70 hover:text-white hover:border-white/[0.12] transition-colors"
+                  className="lt-card lt-card-link block w-full p-4 text-center text-lt-muted hover:text-lt-text transition-colors font-medium text-sm"
                 >
                   View Planogram
                 </Link>

@@ -5,6 +5,7 @@ interface RevealLayerProps {
   cursorX: number;
   cursorY: number;
   spotlightR?: number;
+  bgPosition?: string;
 }
 
 const RevealLayer: React.FC<RevealLayerProps> = ({
@@ -12,6 +13,7 @@ const RevealLayer: React.FC<RevealLayerProps> = ({
   cursorX,
   cursorY,
   spotlightR = 260,
+  bgPosition = 'center',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
@@ -83,9 +85,10 @@ const RevealLayer: React.FC<RevealLayerProps> = ({
       />
       <div
         ref={layerRef}
-        className="absolute inset-0 bg-center bg-cover bg-no-repeat z-30 pointer-events-none"
+        className="absolute inset-0 bg-contain bg-no-repeat z-30 pointer-events-none"
         style={{
           backgroundImage: `url(${image})`,
+          backgroundPosition: bgPosition,
         }}
       />
     </>

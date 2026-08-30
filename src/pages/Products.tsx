@@ -16,7 +16,7 @@ const Products: React.FC = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#08090B] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
 
       <div className="pt-24 pb-20 px-5">
@@ -24,7 +24,7 @@ const Products: React.FC = () => {
           {/* Header */}
           <div className="mb-12">
             <SectionLabel className="mb-4">Product Catalog</SectionLabel>
-            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-white" style={{ letterSpacing: '-0.04em' }}>
+            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text" style={{ letterSpacing: '-0.04em' }}>
               Products recognized by PLANORA.
             </h1>
           </div>
@@ -38,7 +38,7 @@ const Products: React.FC = () => {
                 placeholder="Search products..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full bg-[#0D0F12] border border-white/[0.06] rounded-xl px-4 py-3 text-white text-sm placeholder:text-white/30 focus:outline-none focus:border-[#B8FF5A]/30 transition-colors"
+                className="w-full bg-lt-surface border border-lt-border rounded-xl px-4 py-3 text-lt-text text-sm placeholder:text-lt-dim focus:outline-none focus:border-[#e8702a]/40 focus:ring-2 focus:ring-[#e8702a]/10 transition-all"
               />
             </div>
 
@@ -48,10 +48,10 @@ const Products: React.FC = () => {
                 <button
                   key={f}
                   onClick={() => setFilter(f)}
-                  className={`px-4 py-2 rounded-full text-xs font-medium transition-colors ${
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-all ${
                     filter === f
-                      ? 'bg-[#B8FF5A] text-black'
-                      : 'bg-[#0D0F12] text-white/50 hover:text-white border border-white/[0.06]'
+                      ? 'bg-[#e8702a] text-white shadow-sm'
+                      : 'bg-lt-surface text-lt-muted hover:text-lt-text border border-lt-border hover:border-lt-border-strong'
                   }`}
                 >
                   {f}
@@ -65,33 +65,35 @@ const Products: React.FC = () => {
             {filteredProducts.map((product) => (
               <div
                 key={product.id}
-                className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5 hover:border-white/[0.12] transition-colors"
+                className="lt-card lt-card-link p-5"
               >
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium">
+                  <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium">
                     {product.id}
                   </span>
                   <span
-                    className={`text-[8px] tracking-wider uppercase font-medium ${
-                      product.status === 'KNOWN' ? 'text-[#B8FF5A]' : 'text-white/40'
+                    className={`text-[8px] tracking-wider uppercase font-semibold px-2 py-0.5 rounded-full ${
+                      product.status === 'KNOWN'
+                        ? 'text-[#3D8B41] bg-[#3D8B41]/10'
+                        : 'text-lt-muted bg-lt-elevated'
                     }`}
                   >
                     {product.status}
                   </span>
                 </div>
 
-                <h3 className="text-white font-medium text-lg mb-2">
+                <h3 className="text-lt-text font-medium text-lg mb-2">
                   {product.name}
                 </h3>
 
-                <div className="space-y-2 pt-4 border-t border-white/[0.06]">
+                <div className="space-y-2 pt-4 border-t border-lt-border">
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-white/40">SKU</span>
-                    <span className="text-white/70 font-mono">{product.sku}</span>
+                    <span className="text-lt-dim">SKU</span>
+                    <span className="text-lt-muted font-mono">{product.sku}</span>
                   </div>
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-white/40">Category</span>
-                    <span className="text-white">{product.category}</span>
+                    <span className="text-lt-dim">Category</span>
+                    <span className="text-lt-text font-medium">{product.category}</span>
                   </div>
                 </div>
               </div>
@@ -100,7 +102,7 @@ const Products: React.FC = () => {
 
           {filteredProducts.length === 0 && (
             <div className="text-center py-12">
-              <p className="text-white/40">No products found matching your criteria.</p>
+              <p className="text-lt-muted">No products found matching your criteria.</p>
             </div>
           )}
         </div>

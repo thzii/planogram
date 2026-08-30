@@ -13,7 +13,7 @@ const Overview: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#08090B] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
 
       <div className="pt-24 pb-20 px-5">
@@ -21,7 +21,7 @@ const Overview: React.FC = () => {
           {/* Header */}
           <div className="mb-12">
             <SectionLabel className="mb-4">Planogram Intelligence</SectionLabel>
-            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-white" style={{ letterSpacing: '-0.04em' }}>
+            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text" style={{ letterSpacing: '-0.04em' }}>
               Monitor shelf compliance and understand every detected product.
             </h1>
           </div>
@@ -31,15 +31,16 @@ const Overview: React.FC = () => {
             {metrics.map((metric) => (
               <div
                 key={metric.label}
-                className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-6"
+                className="lt-card p-6"
               >
-                <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-3">
+                <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-3">
                   {metric.label}
                 </span>
                 <span
                   className={`text-3xl sm:text-4xl font-semibold tabular-nums ${
-                    metric.accent ? 'text-[#B8FF5A]' : 'text-white'
+                    metric.accent ? 'text-[#B8FF5A]' : 'text-lt-text'
                   }`}
+                  style={metric.accent ? { color: '#5BA85F' } : {}}
                 >
                   {metric.value}
                 </span>
@@ -53,9 +54,9 @@ const Overview: React.FC = () => {
               <SectionLabel>Recent Analyses</SectionLabel>
               <Link
                 to="/history"
-                className="text-white/50 hover:text-white text-sm transition-colors"
+                className="text-lt-muted hover:text-lt-text text-sm transition-colors font-medium"
               >
-                View All
+                View All →
               </Link>
             </div>
 
@@ -64,21 +65,24 @@ const Overview: React.FC = () => {
                 <Link
                   key={analysis.id}
                   to={`/results/${analysis.id}`}
-                  className="block bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5 hover:border-white/[0.12] transition-colors"
+                  className="lt-card lt-card-link block p-5"
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
-                        <h3 className="text-white font-medium">{analysis.planogramName}</h3>
-                        <span className="text-white/40 text-sm">{analysis.aisle}</span>
+                        <h3 className="text-lt-text font-medium">{analysis.planogramName}</h3>
+                        <span className="text-lt-muted text-sm">{analysis.aisle}</span>
                       </div>
-                      <p className="text-white/50 text-sm">{analysis.date}</p>
+                      <p className="text-lt-dim text-sm">{analysis.date}</p>
                     </div>
                     <div className="text-right">
-                      <span className="text-[#B8FF5A] text-2xl font-semibold tabular-nums">
+                      <span
+                        className="text-2xl font-semibold tabular-nums"
+                        style={{ color: analysis.compliance >= 90 ? '#3D8B41' : analysis.compliance >= 75 ? '#e8702a' : '#DC2626' }}
+                      >
                         {analysis.compliance}%
                       </span>
-                      <p className="text-white/40 text-xs mt-1">Compliance</p>
+                      <p className="text-lt-dim text-xs mt-1">Compliance</p>
                     </div>
                   </div>
                 </Link>
@@ -90,30 +94,30 @@ const Overview: React.FC = () => {
           <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Link
               to="/analyze"
-              className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-6 hover:border-[#B8FF5A]/30 transition-colors group"
+              className="lt-card lt-card-link block p-6 group hover:border-[#e8702a]/30"
             >
-              <span className="text-[10px] tracking-[0.2em] text-[#B8FF5A] uppercase font-medium block mb-3">
+              <span className="text-[10px] tracking-[0.2em] text-[#e8702a] uppercase font-medium block mb-3">
                 Quick Action
               </span>
-              <h3 className="text-white font-medium text-lg mb-2 group-hover:text-[#B8FF5A] transition-colors">
+              <h3 className="text-lt-text font-medium text-lg mb-2 group-hover:text-[#e8702a] transition-colors">
                 Analyze a Shelf
               </h3>
-              <p className="text-white/50 text-sm">
+              <p className="text-lt-muted text-sm">
                 Upload a shelf image and run Computer Vision analysis
               </p>
             </Link>
 
             <Link
               to="/planograms"
-              className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-6 hover:border-white/[0.12] transition-colors group"
+              className="lt-card lt-card-link block p-6 group"
             >
-              <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-3">
+              <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-3">
                 Manage
               </span>
-              <h3 className="text-white font-medium text-lg mb-2 group-hover:text-white/80 transition-colors">
+              <h3 className="text-lt-text font-medium text-lg mb-2 group-hover:text-lt-muted transition-colors">
                 Explore Planograms
               </h3>
-              <p className="text-white/50 text-sm">
+              <p className="text-lt-muted text-sm">
                 View and manage expected shelf layouts
               </p>
             </Link>

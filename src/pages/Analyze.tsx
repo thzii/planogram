@@ -71,7 +71,7 @@ const Analyze: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#08090B] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
 
       <div className="pt-24 pb-20 px-5">
@@ -80,7 +80,7 @@ const Analyze: React.FC = () => {
           <div className="mb-6">
             <button
               onClick={() => navigate('/overview')}
-              className="flex items-center gap-2 text-white/50 hover:text-white text-sm transition-colors"
+              className="flex items-center gap-2 text-lt-muted hover:text-lt-text text-sm transition-colors font-medium"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Overview
@@ -89,19 +89,19 @@ const Analyze: React.FC = () => {
 
           <div className="mb-10">
             <SectionLabel className="mb-4">Analysis Mode</SectionLabel>
-            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-white" style={{ letterSpacing: '-0.04em' }}>
+            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text" style={{ letterSpacing: '-0.04em' }}>
               Analyze a shelf.
             </h1>
-            <p className="mt-4 text-white/50 text-base max-w-[500px] leading-relaxed">
+            <p className="mt-4 text-lt-muted text-base max-w-[500px] leading-relaxed">
               Upload a shelf image and select a Planogram to run Computer Vision analysis.
             </p>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left: Upload Area */}
-            <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl overflow-hidden">
-              <div className="px-5 py-4 border-b border-white/[0.06]">
-                <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium">
+            <div className="lt-card overflow-hidden">
+              <div className="px-5 py-4 border-b border-lt-border">
+                <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium">
                   Upload Shelf Image
                 </span>
               </div>
@@ -115,7 +115,7 @@ const Analyze: React.FC = () => {
                   className="hidden"
                 />
                 {uploadedImage ? (
-                  <div className="relative aspect-video rounded-xl overflow-hidden bg-[#111317]">
+                  <div className="relative aspect-video rounded-xl overflow-hidden bg-lt-elevated">
                     <img
                       src={uploadedImage}
                       alt="Uploaded shelf"
@@ -123,7 +123,7 @@ const Analyze: React.FC = () => {
                     />
                     <button
                       onClick={() => setUploadedImage(null)}
-                      className="absolute top-3 right-3 bg-black/50 hover:bg-black/70 text-white text-xs px-3 py-1.5 rounded-full transition-colors"
+                      className="absolute top-3 right-3 bg-white/80 hover:bg-white text-lt-text text-xs px-3 py-1.5 rounded-full transition-colors shadow-sm font-medium"
                     >
                       Remove
                     </button>
@@ -136,16 +136,16 @@ const Analyze: React.FC = () => {
                     onClick={() => fileInputRef.current?.click()}
                     className={`border-2 border-dashed rounded-xl p-12 flex flex-col items-center gap-4 transition-colors cursor-pointer ${
                       isDragging
-                        ? 'border-[#B8FF5A] bg-[#B8FF5A]/5'
-                        : 'border-white/10 hover:border-[#B8FF5A]/30'
+                        ? 'border-[#e8702a] bg-[#e8702a]/5'
+                        : 'border-lt-border-strong hover:border-[#e8702a]/40 hover:bg-lt-elevated/50'
                     }`}
                   >
-                    <Upload className="w-8 h-8 text-white/30" />
+                    <Upload className="w-8 h-8 text-lt-dim" />
                     <div className="text-center">
-                      <p className="text-white/50 text-sm mb-1">
+                      <p className="text-lt-muted text-sm mb-1">
                         Drop a shelf image here
                       </p>
-                      <p className="text-white/30 text-xs">
+                      <p className="text-lt-dim text-xs">
                         JPG, PNG, WebP up to 10MB
                       </p>
                     </div>
@@ -157,8 +157,8 @@ const Analyze: React.FC = () => {
             {/* Right: Analysis Setup */}
             <div className="space-y-4">
               {/* Planogram Selection */}
-              <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
-                <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-4">
+              <div className="lt-card p-5">
+                <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-4">
                   Planogram
                 </span>
                 
@@ -166,7 +166,7 @@ const Analyze: React.FC = () => {
                   <select
                     value={selectedPlanogram}
                     onChange={(e) => setSelectedPlanogram(e.target.value)}
-                    className="w-full bg-[#111317] border border-white/[0.06] rounded-xl px-4 py-3 text-white text-sm appearance-none cursor-pointer focus:outline-none focus:border-[#B8FF5A]/30 transition-colors"
+                    className="w-full bg-lt-elevated border border-lt-border rounded-xl px-4 py-3 text-lt-text text-sm appearance-none cursor-pointer focus:outline-none focus:border-[#e8702a]/40 transition-colors"
                   >
                     {planograms.map((pg) => (
                       <option key={pg.id} value={pg.id}>
@@ -174,20 +174,20 @@ const Analyze: React.FC = () => {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
+                  <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-lt-dim pointer-events-none" />
                 </div>
 
                 {selectedPlanogram && (
-                  <div className="mt-4 p-4 bg-[#111317] rounded-xl">
+                  <div className="mt-4 p-4 bg-lt-elevated rounded-xl border border-lt-border">
                     <div className="flex items-center justify-between text-sm">
-                      <span className="text-white/50">Category</span>
-                      <span className="text-white">
+                      <span className="text-lt-muted">Category</span>
+                      <span className="text-lt-text font-medium">
                         {planograms.find((p) => p.id === selectedPlanogram)?.category}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-sm mt-2">
-                      <span className="text-white/50">Layout</span>
-                      <span className="text-white">
+                      <span className="text-lt-muted">Layout</span>
+                      <span className="text-lt-text font-medium">
                         {planograms.find((p) => p.id === selectedPlanogram)?.rows} × {planograms.find((p) => p.id === selectedPlanogram)?.columns}
                       </span>
                     </div>
@@ -196,27 +196,27 @@ const Analyze: React.FC = () => {
               </div>
 
               {/* Analysis Options */}
-              <div className="bg-[#0D0F12] border border-white/[0.06] rounded-2xl p-5">
-                <span className="text-[10px] tracking-[0.2em] text-white/40 uppercase font-medium block mb-4">
+              <div className="lt-card p-5">
+                <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-4">
                   Analysis
                 </span>
                 
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded bg-[#B8FF5A]/20 border border-[#B8FF5A]/50 flex items-center justify-center">
-                      <div className="w-2.5 h-2.5 rounded-sm bg-[#B8FF5A]" />
+                    <div className="w-5 h-5 rounded bg-[#3D8B41]/15 border border-[#3D8B41]/50 flex items-center justify-center">
+                      <div className="w-2.5 h-2.5 rounded-sm bg-[#3D8B41]" />
                     </div>
-                    <span className="text-white text-sm">Product Detection</span>
+                    <span className="text-lt-text text-sm">Product Detection</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded bg-[#B8FF5A]/20 border border-[#B8FF5A]/50 flex items-center justify-center">
-                      <div className="w-2.5 h-2.5 rounded-sm bg-[#B8FF5A]" />
+                    <div className="w-5 h-5 rounded bg-[#3D8B41]/15 border border-[#3D8B41]/50 flex items-center justify-center">
+                      <div className="w-2.5 h-2.5 rounded-sm bg-[#3D8B41]" />
                     </div>
-                    <span className="text-white text-sm">Planogram Comparison</span>
+                    <span className="text-lt-text text-sm">Planogram Comparison</span>
                   </div>
                   <div className="flex items-center gap-3 opacity-50">
-                    <div className="w-5 h-5 rounded border border-white/20" />
-                    <span className="text-white/50 text-sm">OOD Detection (Experimental)</span>
+                    <div className="w-5 h-5 rounded border border-lt-border-strong" />
+                    <span className="text-lt-muted text-sm">OOD Detection (Experimental)</span>
                   </div>
                 </div>
               </div>
@@ -225,7 +225,7 @@ const Analyze: React.FC = () => {
               <button
                 onClick={handleAnalyze}
                 disabled={!uploadedImage}
-                className="w-full bg-[#e8702a] hover:bg-[#d2611f] disabled:bg-white/10 disabled:text-white/30 disabled:cursor-not-allowed text-white text-sm font-medium px-6 py-3 rounded-full transition-all hover:scale-[1.02] active:scale-95 hover:shadow-lg hover:shadow-[#e8702a]/30 focus:outline-none"
+                className="w-full bg-[#e8702a] hover:bg-[#d2611f] disabled:bg-lt-elevated disabled:text-lt-dim disabled:cursor-not-allowed text-white text-sm font-medium px-6 py-3 rounded-full transition-all hover:scale-[1.02] active:scale-95 hover:shadow-lg hover:shadow-[#e8702a]/25 focus:outline-none"
               >
                 Analyze Shelf
               </button>

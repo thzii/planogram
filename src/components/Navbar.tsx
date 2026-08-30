@@ -16,6 +16,8 @@ const Navbar: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  // Light theme across all pages — home has a hero image so inherits the same look
+  const isLight = true;
 
   useEffect(() => {
     const checkAuth = () => {
@@ -42,17 +44,17 @@ const Navbar: React.FC = () => {
             width="24"
             height="24"
             viewBox="0 0 256 256"
-            fill="#ffffff"
+            fill={isLight ? "#0F1115" : "#ffffff"}
             xmlns="http://www.w3.org/2000/svg"
           >
             <path d="M 256 256 L 128 256 L 0 128 L 128 128 Z M 256 128 L 128 128 L 0 0 L 128 0 Z" />
           </svg>
-          <span className="text-white text-xl sm:text-2xl font-playfair italic font-medium tracking-tight">Planogram</span>
+          <span className={`text-xl sm:text-2xl font-playfair italic font-medium tracking-tight ${isLight ? 'text-[#0F1115]' : 'text-white'}`}>Planogram</span>
         </Link>
 
         {/* CENTER — Desktop Navigation Pill */}
         {isAuthenticated && (
-          <div className="hidden md:flex absolute left-1/2 -translate-x-1/2 bg-white/[0.12] backdrop-blur-md border border-white/20 rounded-full px-2 py-1.5 items-center gap-0.5">
+          <div className={`hidden md:flex absolute left-1/2 -translate-x-1/2 backdrop-blur-md rounded-full px-2 py-1.5 items-center gap-0.5 ${isLight ? 'bg-[#0F1115]/[0.04] border border-[#0F1115]/10 shadow-sm' : 'bg-white/[0.12] border border-white/20'}`}>
             {navItems.map((item) => {
               const isActive = location.pathname === item.path;
               return (
@@ -61,8 +63,8 @@ const Navbar: React.FC = () => {
                   to={item.path}
                   className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors ${
                     isActive
-                      ? 'text-white font-semibold'
-                      : 'text-white/70 hover:bg-white/10 hover:text-white'
+                      ? (isLight ? 'text-[#0F1115] font-semibold' : 'text-white font-semibold')
+                      : (isLight ? 'text-gray-500 hover:bg-[#0F1115]/5 hover:text-[#0F1115]' : 'text-white/70 hover:bg-white/10 hover:text-white')
                   }`}
                 >
                   {item.label}
@@ -76,7 +78,7 @@ const Navbar: React.FC = () => {
         {isAuthenticated ? (
           <button
             onClick={handleLogout}
-            className="hidden md:flex items-center gap-2 bg-white/10 text-white text-xs sm:text-sm font-medium px-5 sm:px-6 py-2 sm:py-2.5 rounded-full hover:bg-white/20 transition-all active:scale-95 border border-white/20"
+            className={`hidden md:flex items-center gap-2 text-xs sm:text-sm font-medium px-5 sm:px-6 py-2 sm:py-2.5 rounded-full transition-all active:scale-95 border ${isLight ? 'bg-[#0F1115]/5 text-[#0F1115] border-[#0F1115]/10 hover:bg-[#0F1115]/10' : 'bg-white/10 text-white border-white/20 hover:bg-white/20'}`}
           >
             <LogOut className="w-4 h-4" />
             Sign Out
@@ -92,7 +94,7 @@ const Navbar: React.FC = () => {
 
         {/* RIGHT — Mobile hamburger */}
         <button
-          className="md:hidden text-white/80 hover:text-white p-1 transition-colors"
+          className={`md:hidden p-1 transition-colors ${isLight ? 'text-gray-600 hover:text-[#0F1115]' : 'text-white/80 hover:text-white'}`}
           onClick={() => setMobileOpen(true)}
           aria-label="Open menu"
         >
@@ -105,6 +107,7 @@ const Navbar: React.FC = () => {
         onClose={() => setMobileOpen(false)}
         isAuthenticated={isAuthenticated}
         onLogout={handleLogout}
+        isLight={isLight}
       />
     </>
   );
