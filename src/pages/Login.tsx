@@ -2,17 +2,27 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
+import axiosClient from '../api/axiosClient';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Mock authentication - in real app, this would call an API
-    localStorage.setItem('isAuthenticated', 'true');
-    navigate('/overview');
+    try {
+      const res = await axiosClient.post('/auth/login', {
+        username: username,
+        password: password
+      });
+      localStorage.setItem('isAuthenticated', 'true');
+      localStorage.setItem('token', res.data.accessToken);
+      navigate('/overview');
+    } catch (err) {
+      alert('Login failed. Please check your credentials or backend server.');
+      console.error(err);
+    }
   };
 
   return (
@@ -35,12 +45,12 @@ const Login: React.FC = () => {
           {/* Login Form */}
           <form onSubmit={handleLogin} className="space-y-6">
             <div>
-              <label className="block text-lt-muted text-sm mb-2 font-medium">Email</label>
+              <label className="block text-lt-muted text-sm mb-2 font-medium">Username</label>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="your username"
                 required
                 className="w-full bg-lt-surface border border-lt-border rounded-xl px-4 py-3 text-lt-text placeholder:text-lt-dim focus:outline-none focus:border-[#e8702a]/40 focus:ring-2 focus:ring-[#e8702a]/10 transition-all"
               />
@@ -79,7 +89,7 @@ const Login: React.FC = () => {
           {/* Demo Note */}
           <div className="mt-8 p-4 bg-lt-elevated border border-lt-border rounded-xl">
             <p className="text-lt-muted text-xs text-center">
-              Demo mode: Enter any email and password to continue
+              Demo mode: Enter any username and password to continue
             </p>
           </div>
 

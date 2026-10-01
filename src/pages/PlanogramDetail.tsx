@@ -1,21 +1,47 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
-import { planograms } from '../data/planograms';
 import { products } from '../data/products';
+import axiosClient from '../api/axiosClient';
 
 const PlanogramDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const planogram = planograms.find((p) => p.id === id);
+  const [planogram, setPlanogram] = useState<any>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
 
-  if (!planogram) {
+  useEffect(() => {
+    axiosClient
+      .get(`/planograms/${id}`)
+      .then((res) => {
+        setPlanogram(res.data);
+      })
+      .catch((err) => {
+        if (err.response?.status === 404) {
+          setError('Planogram not found');
+        } else {
+          setError('Failed to load planogram');
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-lt-bg flex items-center justify-center">
+        <p className="text-lt-muted">Loading...</p>
+      </div>
+    );
+  }
+
+  if (error) {
     return (
       <div className="min-h-screen bg-lt-bg flex items-center justify-center">
         <div className="text-center">
-          <p className="text-lt-muted">Planogram not found</p>
+          <p className="text-lt-muted">{error}</p>
           <Link to="/planograms" className="text-[#e8702a] mt-4 inline-block font-medium">
             Back to Planograms
           </Link>

@@ -84,7 +84,7 @@ const Home: React.FC = () => {
           className="hidden sm:block absolute bottom-10 sm:bottom-12 md:bottom-14 left-8 sm:left-10 md:left-14 max-w-[280px] z-50 hero-anim hero-fade pointer-events-none"
           style={{ animationDelay: '0.7s' }}
         >
-          <p className="text-xs sm:text-[13px] text-[#0F1115] leading-relaxed font-semibold">
+          <p className="text-xs sm:text-[16px] text-[#0F1115] leading-relaxed font-semibold">
             AI-powered shelf analysis for intelligent Planogram compliance. Detect products, compare layouts, and understand every shelf.
           </p>
         </div>

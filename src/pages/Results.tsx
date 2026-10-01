@@ -1,20 +1,98 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
-import { analyses } from '../data/analyses';
+import { getSessionStatus } from '../api/inspections';
 
 const Results: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const [selectedDetection, setSelectedDetection] = useState<string | null>(null);
+  const [analysis, setAnalysis] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
 
-  const analysis = analyses.find((a) => a.id === id);
+  useEffect(() => {
+    const fetchResult = async () => {
+      try {
+        if (!id) return;
+        const res = await getSessionStatus(id);
+        
+        const dataStr = localStorage.getItem('analysisData');
+        let imageUrl = '';
+        if (dataStr) {
+          imageUrl = JSON.parse(dataStr).imageUrl;
+        }
+
+        let recognized = 0;
+        let correctPosition = 0;
+        let misplaced = 0;
+        let unknown = 0;
+
+        res.detectedObjects?.forEach((d: any) => {
+          if (d.status === 'MATCHED') {
+            correctPosition++;
+            recognized++;
+          } else if (d.status === 'MISPLACED') {
+            misplaced++;
+            recognized++;
+          } else if (d.status === 'UNKNOWN') {
+            unknown++;
+          }
+        });
+
+        const totalDetected = res.detectedObjects?.length || 0;
+
+        setAnalysis({
+          id: res.sessionId,
+          planogramName: 'Shelf Analysis', // Could fetch from planogram API
+          aisle: '',
+          date: new Date().toLocaleDateString(),
+          imageUrl: imageUrl,
+          compliance: Math.round(res.totalComplianceScore || 0),
+          totalDetected,
+          recognized,
+          correctPosition,
+          misplaced,
+          missing: 0, // Mock for now
+          unknown,
+          detections: res.detectedObjects?.map((d: any, i: number) => ({
+            id: `det-${i}`,
+            productId: d.productId || 'Unknown',
+            productName: d.productName || 'Unknown Product',
+            confidence: d.confidence || 0,
+            status: d.status,
+            x: d.boundingBox?.x || 0,
+            y: d.boundingBox?.y || 0,
+            width: d.boundingBox?.width || 0,
+            height: d.boundingBox?.height || 0,
+            expectedRow: d.expectedRow || '-',
+            expectedColumn: d.expectedColumn || '-',
+            actualRow: d.actualRow || '-',
+            actualColumn: d.actualColumn || '-',
+          })) || []
+        });
+      } catch (err) {
+        console.error("Failed to load results:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    fetchResult();
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-lt-bg flex items-center justify-center">
+        <div className="text-lt-text">Loading results...</div>
+      </div>
+    );
+  }
 
   if (!analysis) {
     return (
       <div className="min-h-screen bg-lt-bg flex items-center justify-center">
         <div className="text-center">
-          <p className="text-lt-muted">Analysis not found</p>
+          <p className="text-lt-muted">Analysis not found or still processing</p>
           <Link to="/overview" className="text-[#e8702a] mt-4 inline-block font-medium">
             Back to Overview
           </Link>
@@ -90,14 +168,20 @@ const Results: React.FC = () => {
                 </div>
 
                 <div className="relative aspect-video bg-lt-elevated">
-                  <img
-                    src={analysis.imageUrl}
-                    alt="Analyzed shelf"
-                    className="w-full h-full object-cover"
-                  />
+                  {analysis.imageUrl ? (
+                    <img
+                      src={analysis.imageUrl}
+                      alt="Analyzed shelf"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-lt-muted">
+                      No Image Provided
+                    </div>
+                  )}
 
                   {/* Detection Overlays */}
-                  {analysis.detections.map((detection) => (
+                  {analysis.detections.map((detection: any) => (
                     <div
                       key={detection.id}
                       className="absolute cursor-pointer hover:z-10"
@@ -261,7 +345,7 @@ const Results: React.FC = () => {
                   </div>
 
                   {(() => {
-                    const detection = analysis.detections.find((d) => d.id === selectedDetection);
+                    const detection = analysis.detections.find((d: any) => d.id === selectedDetection);
                     if (!detection) return null;
 
                     return (

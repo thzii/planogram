@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import Home from './pages/Home';
 import Login from './pages/Login';
+import Signup from './pages/Signup';
 import Overview from './pages/Overview';
 import Analyze from './pages/Analyze';
 import Processing from './pages/Processing';
@@ -17,6 +18,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
         <Route path="/overview" element={<Overview />} />
         <Route path="/analyze" element={<Analyze />} />
         <Route path="/processing" element={<Processing />} />
