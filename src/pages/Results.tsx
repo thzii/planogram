@@ -26,17 +26,46 @@ const Results: React.FC = () => {
         let correctPosition = 0;
         let misplaced = 0;
         let unknown = 0;
+        
+        // Find all misplaced violations from KPI to know which objects are misplaced
+        const misplacedObjectIds = new Set<string>();
+        res.sessionKpiResults?.forEach((kpi) => {
+          kpi.violationDetail?.forEach((v) => {
+            if (v.issueType === 'MISPLACED' && v.causedByObjectId) {
+              misplacedObjectIds.add(v.causedByObjectId);
+            }
+          });
+        });
 
-        res.detectedObjects?.forEach((d: any) => {
-          if (d.status === 'MATCHED') {
-            correctPosition++;
-            recognized++;
-          } else if (d.status === 'MISPLACED') {
+        const mappedDetections = (res.detectedObjects || []).map((d: any) => {
+          let status = 'MATCHED';
+          if (d.productID === 'UNKNOWN') {
+            status = 'UNKNOWN';
+            unknown++;
+          } else if (misplacedObjectIds.has(d.objectID)) {
+            status = 'MISPLACED';
             misplaced++;
             recognized++;
-          } else if (d.status === 'UNKNOWN') {
-            unknown++;
+          } else {
+            correctPosition++;
+            recognized++;
           }
+
+          return {
+            id: d.objectID,
+            productId: d.productID || 'Unknown',
+            productName: d.productID === 'UNKNOWN' ? 'Unknown Product' : `Product ${d.productID.substring(0,6)}`,
+            confidence: d.confidenceScore || 0,
+            status: status,
+            x: d.bboxX || 0,
+            y: d.bboxY || 0,
+            width: d.bboxW || 0,
+            height: d.bboxH || 0,
+            expectedRow: d.detectedRowIndex || '-',
+            expectedColumn: '-',
+            actualRow: d.detectedRowIndex || '-',
+            actualColumn: '-',
+          };
         });
 
         const totalDetected = res.detectedObjects?.length || 0;
@@ -54,21 +83,7 @@ const Results: React.FC = () => {
           misplaced,
           missing: 0, // Mock for now
           unknown,
-          detections: res.detectedObjects?.map((d: any, i: number) => ({
-            id: `det-${i}`,
-            productId: d.productId || 'Unknown',
-            productName: d.productName || 'Unknown Product',
-            confidence: d.confidence || 0,
-            status: d.status,
-            x: d.boundingBox?.x || 0,
-            y: d.boundingBox?.y || 0,
-            width: d.boundingBox?.width || 0,
-            height: d.boundingBox?.height || 0,
-            expectedRow: d.expectedRow || '-',
-            expectedColumn: d.expectedColumn || '-',
-            actualRow: d.actualRow || '-',
-            actualColumn: d.actualColumn || '-',
-          })) || []
+          detections: mappedDetections
         });
       } catch (err) {
         console.error("Failed to load results:", err);
