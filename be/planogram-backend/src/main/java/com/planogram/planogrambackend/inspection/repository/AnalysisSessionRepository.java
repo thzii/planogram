@@ -1,0 +1,16 @@
+package com.planogram.planogrambackend.inspection.repository;
+
+import com.planogram.planogrambackend.common.repository.BaseMongoRepository;import com.planogram.planogrambackend.inspection.document.AnalysisSession;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface AnalysisSessionRepository extends BaseMongoRepository<AnalysisSession, String> {
+    Optional<AnalysisSession> findBySessionId(String sessionId);
+
+
+}
+
+
+
