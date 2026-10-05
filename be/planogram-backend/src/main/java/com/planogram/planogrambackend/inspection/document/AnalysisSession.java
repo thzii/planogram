@@ -29,6 +29,9 @@ public class AnalysisSession implements TenantAware {
     @Field("Status")
     private String status; // VD: "PENDING", "PROCESSING", "COMPLETED", "FAILED"
 
+    @Field("ErrorMessage")
+    private String errorMessage;
+
     @Field("AiModelVersion")
     private String aiModelVersion;
 
@@ -37,6 +40,24 @@ public class AnalysisSession implements TenantAware {
 
     @Field("ComplianceGrade")
     private String complianceGrade;
+
+    @Field("TotalExpected")
+    private Integer totalExpected;
+
+    @Field("TotalDetected")
+    private Integer totalDetected;
+
+    @Field("CorrectCount")
+    private Integer correctCount;
+
+    @Field("MissingCount")
+    private Integer missingCount;
+
+    @Field("MisplacedCount")
+    private Integer misplacedCount;
+
+    @Field("UnknownCount")
+    private Integer unknownCount;
 
     @Field("ProcessingTimeMs")
     private Long processingTimeMs;
@@ -67,6 +88,9 @@ public class AnalysisSession implements TenantAware {
 
     @Field("DetectedObject")
     private List<DetectedObject> detectedObjects;
+
+    @Field("PlanogramComparisonResult")
+    private List<PlanogramComparisonResult> comparisonResults;
 
     @Field("SessionKpiResult")
     private List<SessionKpiResult> sessionKpiResults;

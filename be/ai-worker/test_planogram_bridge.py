@@ -130,13 +130,10 @@ class PipelineContractTest(unittest.TestCase):
         detector = MagicMock()
         detector.detect.return_value = []
         recognizer = MagicMock()
-        matcher = MagicMock()
-        pipeline = AnalysisPipeline(detector, recognizer, matcher)
+        pipeline = AnalysisPipeline(detector, recognizer)
         image = np.zeros((16, 16, 3), dtype=np.uint8)
-        objects, score, kpis = pipeline.run(image, {"p1": [1.0, 0.0]}, [])
+        objects = pipeline.run(image, {"p1": [1.0, 0.0]}, [])
         self.assertEqual(objects, [])
-        self.assertEqual(score, 0.0)
-        self.assertTrue(kpis)
 
 
 if __name__ == "__main__":

@@ -11,6 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
+be/ai-worker/.env
+
+# Python cache artifacts
+__pycache__/
+*.py[cod]
 
 # Editor directories and files
 .vscode/*

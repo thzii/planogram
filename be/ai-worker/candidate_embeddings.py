@@ -1,11 +1,14 @@
-"""Build CosineMatcher candidate_embeddings from Planogram product references."""
+"""Build reference embeddings for the current DINOv2/cosine recognizer."""
 from __future__ import annotations
 
+import logging
 from typing import Callable, Dict, List, Tuple
 
 import numpy as np
 
 from recognizer.base_recognizer import BaseRecognizer
+
+logger = logging.getLogger(__name__)
 
 
 def collect_reference_products(planogram: dict) -> List[Tuple[str, str]]:
@@ -21,11 +24,11 @@ def collect_reference_products(planogram: dict) -> List[Tuple[str, str]]:
         reference_url = raw_url.strip() if isinstance(raw_url, str) else ""
 
         if not product_id:
-            print("Skip planogram product: missing productId")
+            logger.warning("Skipping planogram product with missing productId")
             continue
         product_id = str(product_id)
         if not reference_url:
-            print(f"Skip product {product_id}: empty/missing referenceImageUrl")
+            logger.warning("Skipping product %s: missing referenceImageUrl", product_id)
             continue
         if product_id in seen:
             continue
@@ -40,12 +43,12 @@ def build_candidate_embeddings(
     download_image_fn: Callable[[str], np.ndarray],
 ) -> Dict[str, List[float]]:
     """
-    Download each reference image, extract one DINOv2 embedding, return
-    {productId: embedding} for AnalysisPipeline / CosineMatcher.
+    Download each reference image, extract one embedding, and return
+    {productId: embedding} for DinoCosineRecognizer.
     """
     references = collect_reference_products(planogram)
     if not references:
-        print("No products with referenceImageUrl; candidate_embeddings={}")
+        logger.info("Candidate embeddings loaded: 0 (no reference images)")
         return {}
 
     product_ids: List[str] = []
@@ -58,10 +61,14 @@ def build_candidate_embeddings(
             product_ids.append(product_id)
             crops.append(crop)
         except Exception as exc:
-            print(f"Skip product {product_id}: reference download/decode failed: {exc}")
+            logger.warning(
+                "Skipping product %s: reference download/decode failed: %s",
+                product_id,
+                exc,
+            )
 
     if not crops:
-        print("All reference downloads failed; candidate_embeddings={}")
+        logger.warning("Candidate embeddings loaded: 0 (all reference images failed)")
         return {}
 
     embeddings = recognizer.extract_embeddings(crops)
@@ -69,7 +76,9 @@ def build_candidate_embeddings(
     for product_id, embedding in zip(product_ids, embeddings):
         candidates[product_id] = embedding
 
-    print(
-        f"Built candidate_embeddings for {len(candidates)}/{len(references)} reference products"
+    logger.info(
+        "Candidate embeddings loaded: %d/%d",
+        len(candidates),
+        len(references),
     )
     return candidates

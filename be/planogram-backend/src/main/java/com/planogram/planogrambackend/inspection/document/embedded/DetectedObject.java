@@ -26,7 +26,11 @@ public class DetectedObject {
 
     @JsonProperty("detectedRowIndex")
     @Field("DetectedRowIndex")
-    private Integer detectedRowIndex;
+    private Integer detectedRowIndex; // 1-based, top to bottom
+
+    @JsonProperty("detectedOrder")
+    @Field("DetectedOrder")
+    private Integer detectedOrder; // 1-based, left to right within the detected row
 
     @JsonProperty("bboxX")
     @Field("BBox_X")

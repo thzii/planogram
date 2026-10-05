@@ -1,26 +1,30 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
-import { products } from '../data/products';
-import axiosClient from '../api/axiosClient';
+import { fetchPlanogram } from '../api/planograms';
+import type { Planogram } from '../data/planograms';
 
 const PlanogramDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
-  const [planogram, setPlanogram] = useState<any>(null);
+  const [planogram, setPlanogram] = useState<Planogram | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    axiosClient
-      .get(`/planograms/${id}`)
-      .then((res) => {
-        setPlanogram(res.data);
+    if (!id) {
+      return;
+    }
+
+    fetchPlanogram(id)
+      .then((data) => {
+        setPlanogram(data);
       })
-      .catch((err) => {
-        if (err.response?.status === 404) {
+      .catch((requestError: unknown) => {
+        if (axios.isAxiosError(requestError) && requestError.response?.status === 404) {
           setError('Planogram not found');
         } else {
           setError('Failed to load planogram');
@@ -28,6 +32,19 @@ const PlanogramDetail: React.FC = () => {
       })
       .finally(() => setLoading(false));
   }, [id]);
+
+  if (!id) {
+    return (
+      <div className="min-h-screen bg-lt-bg flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-lt-muted">Planogram not found</p>
+          <Link to="/planograms" className="text-[#e8702a] mt-4 inline-block font-medium">
+            Back to Planograms
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -37,11 +54,11 @@ const PlanogramDetail: React.FC = () => {
     );
   }
 
-  if (error) {
+  if (error || !planogram) {
     return (
       <div className="min-h-screen bg-lt-bg flex items-center justify-center">
         <div className="text-center">
-          <p className="text-lt-muted">{error}</p>
+          <p className="text-lt-muted">{error ?? 'Planogram not found'}</p>
           <Link to="/planograms" className="text-[#e8702a] mt-4 inline-block font-medium">
             Back to Planograms
           </Link>
@@ -55,7 +72,9 @@ const PlanogramDetail: React.FC = () => {
   };
 
   // Group products by row
-  const rows = Array.from({ length: planogram.rows }, (_, rowIndex) => {
+  // Backend expectedRow/expectedOrder are 1-based and the API mapper preserves
+  // that convention in the frontend domain model.
+  const shelfRows = Array.from({ length: planogram.rows }, (_, rowIndex) => {
     const rowProducts = planogram.products.filter((p) => p.row === rowIndex + 1);
     return {
       row: rowIndex + 1,
@@ -99,7 +118,7 @@ const PlanogramDetail: React.FC = () => {
               <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-2">
                 Category
               </span>
-              <span className="text-lt-text font-medium">{planogram.category}</span>
+              <span className="text-lt-text font-medium">{planogram.category ?? '—'}</span>
             </div>
             <div className="lt-card p-5">
               <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium block mb-2">
@@ -125,8 +144,13 @@ const PlanogramDetail: React.FC = () => {
           <div className="lt-card p-6 mb-8">
             <SectionLabel className="mb-6">Expected Shelf Layout</SectionLabel>
 
+            {planogram.rows === 0 || planogram.columns === 0 ? (
+              <p className="text-lt-muted text-sm py-8 text-center">
+                This planogram does not have a valid shelf layout yet.
+              </p>
+            ) : (
             <div className="space-y-4">
-              {rows.map((row) => (
+              {shelfRows.map((row) => (
                 <div key={row.row}>
                   <div className="flex items-center gap-4 mb-2">
                     <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium w-16">
@@ -136,20 +160,19 @@ const PlanogramDetail: React.FC = () => {
                   <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${planogram.columns}, 1fr)` }}>
                     {Array.from({ length: planogram.columns }).map((_, colIndex) => {
                       const product = row.products.find((p) => p.column === colIndex + 1);
-                      const productInfo = product ? products.find((p) => p.id === product.productId) : null;
 
                       return (
                         <div
                           key={colIndex}
                           className="aspect-square bg-lt-elevated border border-lt-border rounded-lg p-2 flex flex-col items-center justify-center hover:border-[#3D8B41]/40 hover:bg-[#3D8B41]/5 transition-colors"
                         >
-                          {productInfo ? (
+                          {product ? (
                             <>
                               <span className="text-[#3D8B41] text-xs font-mono mb-1">
-                                {String.fromCharCode(65 + (colIndex % 6))}
+                                {product.skuCode ?? product.productId.slice(0, 6)}
                               </span>
                               <span className="text-lt-muted text-[10px] text-center leading-tight">
-                                {productInfo.name.split(' ')[0]}
+                                {product.productName ?? product.productId}
                               </span>
                             </>
                           ) : (
@@ -162,6 +185,7 @@ const PlanogramDetail: React.FC = () => {
                 </div>
               ))}
             </div>
+            )}
           </div>
 
           {/* Actions */}

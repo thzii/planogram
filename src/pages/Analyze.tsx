@@ -191,7 +191,7 @@ const Analyze: React.FC = () => {
                   >
                     {planogramsList.map((pg) => (
                       <option key={pg.id} value={pg.id}>
-                        {pg.name} — {pg.aisle}
+                        {pg.name} — {pg.aisle ?? 'Unassigned zone'}
                       </option>
                     ))}
                   </select>
@@ -203,7 +203,7 @@ const Analyze: React.FC = () => {
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-lt-muted">Category</span>
                       <span className="text-lt-text font-medium">
-                        {planogramsList.find((p) => p.id === selectedPlanogram)?.category}
+                        {planogramsList.find((p) => p.id === selectedPlanogram)?.category ?? '—'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-sm mt-2">

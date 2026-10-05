@@ -1,6 +1,7 @@
 """Authenticated calls to the existing Spring Planogram API (JWT Bearer)."""
 from __future__ import annotations
 
+import logging
 from typing import Any, Dict, Optional
 from urllib.parse import urljoin
 
@@ -8,7 +9,22 @@ import requests
 
 from core.config import config
 
+logger = logging.getLogger(__name__)
+
 _cached_login_token: Optional[str] = None
+
+
+class BackendCallbackError(RuntimeError):
+    """Raised when the backend did not accept an AI result callback."""
+
+
+def _safe_response_body(response: requests.Response | None, limit: int = 500) -> str:
+    if response is None:
+        return "<unavailable>"
+    body = " ".join((response.text or "").split())
+    if not body:
+        return "<empty>"
+    return body[:limit] + ("..." if len(body) > limit else "")
 
 
 def _base_url() -> str:
@@ -41,7 +57,7 @@ def resolve_access_token() -> str:
     response = requests.post(
         login_url,
         json={"username": username, "password": password},
-        timeout=10,
+        timeout=config.BACKEND_REQUEST_TIMEOUT_SECONDS,
     )
     response.raise_for_status()
     payload = response.json() if response.content else {}
@@ -58,9 +74,66 @@ def auth_headers() -> Dict[str, str]:
 
 def fetch_planogram(planogram_id: str) -> Dict[str, Any]:
     url = urljoin(_base_url(), f"api/planograms/{planogram_id}")
-    response = requests.get(url, headers=auth_headers(), timeout=30)
+    response = requests.get(
+        url,
+        headers=auth_headers(),
+        timeout=config.BACKEND_REQUEST_TIMEOUT_SECONDS,
+    )
     response.raise_for_status()
     data = response.json()
     if not isinstance(data, dict):
         raise ValueError("Planogram API returned a non-object JSON payload")
     return data
+
+
+def send_ai_callback(session_id: str, payload: Dict[str, Any]) -> int:
+    """Send one non-retried callback and return the accepted HTTP status code."""
+    endpoint = config.BACKEND_API_URL
+    logger.info("Sending callback to backend: session=%s endpoint=%s", session_id, endpoint)
+
+    try:
+        headers = auth_headers()
+    except Exception as exc:
+        raise BackendCallbackError(
+            f"Callback authentication failed for session {session_id} "
+            f"at {endpoint}: {exc}"
+        ) from exc
+
+    response: requests.Response | None = None
+    try:
+        response = requests.post(
+            endpoint,
+            json=payload,
+            headers=headers,
+            timeout=config.BACKEND_REQUEST_TIMEOUT_SECONDS,
+        )
+        response.raise_for_status()
+    except requests.Timeout as exc:
+        raise BackendCallbackError(
+            f"Callback timed out for session {session_id} at {endpoint} "
+            f"after {config.BACKEND_REQUEST_TIMEOUT_SECONDS}s"
+        ) from exc
+    except requests.ConnectionError as exc:
+        raise BackendCallbackError(
+            f"Callback connection failed for session {session_id} at {endpoint}: {exc}"
+        ) from exc
+    except requests.HTTPError as exc:
+        failed_response = exc.response if exc.response is not None else response
+        status_code = getattr(failed_response, "status_code", "unknown")
+        body = _safe_response_body(failed_response)
+        raise BackendCallbackError(
+            f"Callback failed for session {session_id}: HTTP {status_code} "
+            f"endpoint={endpoint} body={body}"
+        ) from exc
+    except requests.RequestException as exc:
+        raise BackendCallbackError(
+            f"Callback request failed for session {session_id} at {endpoint}: {exc}"
+        ) from exc
+
+    logger.info(
+        "Callback accepted: session=%s HTTP %s endpoint=%s",
+        session_id,
+        response.status_code,
+        endpoint,
+    )
+    return response.status_code

@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Date;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -69,11 +70,23 @@ public class InspectionServiceImpl implements InspectionService {
     public void updateSessionWithAiResult(AiResultRequest request) {
         AnalysisSession session = sessionRepository.findBySessionId(request.getSessionId())
                 .orElseThrow(() -> new RuntimeException("Không tìm thấy session: " + request.getSessionId()));
-        session.setStatus("COMPLETED");
+        String status = request.getStatus();
+        if (status == null || !Set.of("COMPLETED", "FAILED").contains(status)) {
+            throw new IllegalArgumentException("Invalid AI result status: " + status);
+        }
+
+        session.setStatus(status);
+        session.setErrorMessage("FAILED".equals(status) ? request.getErrorMessage() : null);
         session.setAiModelVersion(request.getAiModelVersion());
         session.setProcessingTimeMs(request.getProcessingTimeMs());
         session.setTotalComplianceScore(request.getTotalComplianceScore());
         session.setComplianceGrade(request.getComplianceGrade());
+        session.setTotalExpected(request.getTotalExpected());
+        session.setTotalDetected(request.getTotalDetected());
+        session.setCorrectCount(request.getCorrectCount());
+        session.setMissingCount(request.getMissingCount());
+        session.setMisplacedCount(request.getMisplacedCount());
+        session.setUnknownCount(request.getUnknownCount());
         session.setCompletedAt(Instant.now());
 
         if (session.getMediaAsset() != null && request.getMediaAsset() != null) {
@@ -85,6 +98,7 @@ public class InspectionServiceImpl implements InspectionService {
         }
 
         session.setDetectedObjects(request.getDetectedObjects());
+        session.setComparisonResults(request.getComparisonResults());
         session.setSessionKpiResults(request.getSessionKpiResults());
         session.setMetricLogs(request.getMetricLogs());
         session.setBrandSummaryReports(request.getBrandSummaryReports());

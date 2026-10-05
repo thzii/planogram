@@ -62,12 +62,12 @@ const Planograms: React.FC = () => {
                     {planogram.name}
                   </h3>
 
-                  <p className="text-lt-muted text-sm mb-4">{planogram.aisle}</p>
+                  <p className="text-lt-muted text-sm mb-4">{planogram.aisle ?? '—'}</p>
 
                   <div className="space-y-2 pt-4 border-t border-lt-border">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-lt-dim">Category</span>
-                      <span className="text-lt-text font-medium">{planogram.category}</span>
+                      <span className="text-lt-text font-medium">{planogram.category ?? '—'}</span>
                     </div>
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-lt-dim">Layout</span>
@@ -85,12 +85,7 @@ const Planograms: React.FC = () => {
                     <button className="flex-1 bg-lt-elevated hover:bg-lt-border text-lt-text text-xs font-medium py-2 rounded-full transition-colors border border-lt-border">
                       View
                     </button>
-                    <button 
-                      onClick={(e) => {
-                        // We might want to go to Analyze pre-selected, but default behavior is fine
-                      }}
-                      className="flex-1 bg-[#e8702a] hover:bg-[#d2611f] text-white text-xs font-medium py-2 rounded-full transition-colors"
-                    >
+                    <button className="flex-1 bg-[#e8702a] hover:bg-[#d2611f] text-white text-xs font-medium py-2 rounded-full transition-colors">
                       Analyze
                     </button>
                   </div>

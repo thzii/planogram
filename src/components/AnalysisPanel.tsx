@@ -2,14 +2,35 @@ import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-const AnalysisPanel: React.FC = () => {
+interface AnalysisPanelProps {
+  totalDetected: number | null;
+  correctCount: number | null;
+  unknownCount: number | null;
+  totalComplianceScore: number | null;
+  complianceGrade: string | null;
+}
+
+const displayCount = (value: number | null): string => value === null ? '—' : value.toString();
+
+const AnalysisPanel: React.FC<AnalysisPanelProps> = ({
+  totalDetected,
+  correctCount,
+  unknownCount,
+  totalComplianceScore,
+  complianceGrade,
+}) => {
   const navigate = useNavigate();
 
   const metrics = [
-    { label: 'Products detected', value: '18' },
-    { label: 'Recognized', value: '16' },
-    { label: 'Unknown', value: '2' },
-    { label: 'Planogram match', value: '94.2%', accent: true },
+    { label: 'Products detected', value: displayCount(totalDetected) },
+    { label: 'Correct', value: displayCount(correctCount) },
+    { label: 'Unknown', value: displayCount(unknownCount) },
+    {
+      label: 'Planogram match',
+      value: totalComplianceScore === null ? '—' : `${totalComplianceScore.toFixed(2)}%`,
+      accent: true,
+    },
+    { label: 'Grade', value: complianceGrade || '—' },
   ];
 
   return (

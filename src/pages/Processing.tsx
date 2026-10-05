@@ -4,24 +4,24 @@ import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
 import { analyzeShelf, getSessionStatus } from '../api/inspections';
 
+const processingSteps = [
+  { number: '01', label: 'Reading shelf image' },
+  { number: '02', label: 'Detecting products' },
+  { number: '03', label: 'Understanding product positions' },
+  { number: '04', label: 'Comparing Planogram' },
+  { number: '05', label: 'Generating compliance report' },
+];
+
 const Processing: React.FC = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
   const sessionIdRef = useRef<string | null>(null);
 
-  const steps = [
-    { number: '01', label: 'Reading shelf image' },
-    { number: '02', label: 'Detecting products' },
-    { number: '03', label: 'Understanding product positions' },
-    { number: '04', label: 'Comparing Planogram' },
-    { number: '05', label: 'Generating compliance report' },
-  ];
-
   useEffect(() => {
     // Fake progress for UI visually
     const progressInterval = setInterval(() => {
       setCurrentStep((prev) => {
-        if (prev < steps.length - 2) {
+        if (prev < processingSteps.length - 2) {
           return prev + 1;
         }
         return prev;
@@ -95,7 +95,7 @@ const Processing: React.FC = () => {
           </h1>
 
           <div className="space-y-6">
-            {steps.map((step, index) => {
+            {processingSteps.map((step, index) => {
               const isCompleted = index < currentStep;
               const isCurrent = index === currentStep;
               const isPending = index > currentStep;

@@ -12,5 +12,8 @@ public interface InspectionMapper {
     @Mapping(target = "message", ignore = true)
     AnalyzeResponse toAnalyzeResponse(AnalysisSession session);
 
+    @Mapping(target = "planogramId", source = "context.planogramId")
+    @Mapping(target = "originalImageUrl", source = "mediaAsset.originalImageUrl")
+    @Mapping(target = "resultImageUrl", source = "mediaAsset.resultImageUrl")
     SessionResultResponse toSessionResultResponse(AnalysisSession session);
 }
