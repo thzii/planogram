@@ -11,8 +11,6 @@ node_modules
 dist
 dist-ssr
 *.local
-be/ai-worker/.env
-be/ai-worker/models/*.pt
 
 # Python cache artifacts
 __pycache__/
