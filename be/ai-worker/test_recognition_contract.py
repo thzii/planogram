@@ -61,7 +61,7 @@ class DinoCosineRecognizerTest(unittest.TestCase):
         self.assertAlmostEqual(prediction.confidence, 1.0)
 
     def test_below_threshold_is_unknown_with_score_preserved(self):
-        recognizer = self._recognizer([[0.6, 0.8]])
+        recognizer = self._recognizer([[0.5, 0.8660254]])
 
         prediction = recognizer.predict(
             [self._crop()],
@@ -71,7 +71,7 @@ class DinoCosineRecognizerTest(unittest.TestCase):
 
         self.assertIsNone(prediction.product_id)
         self.assertTrue(prediction.is_unknown)
-        self.assertAlmostEqual(prediction.confidence, 0.6)
+        self.assertAlmostEqual(prediction.confidence, 0.5)
 
     def test_empty_candidates_produce_unknown_without_crashing(self):
         recognizer = self._recognizer([[1.0, 0.0]])
@@ -128,7 +128,7 @@ class DinoCosineRecognizerTest(unittest.TestCase):
         self.assertAlmostEqual(prediction.confidence, 1.0)
 
     def test_multi_reference_best_score_below_threshold_is_unknown(self):
-        recognizer = self._recognizer([[0.6, 0.8]])
+        recognizer = self._recognizer([[0.0, 1.0]])
 
         prediction = recognizer.predict(
             [self._crop()],
@@ -136,14 +136,14 @@ class DinoCosineRecognizerTest(unittest.TestCase):
             DinoCosineContext(
                 [
                     candidate("SKU_A", "a1", [1.0, 0.0]),
-                    candidate("SKU_A", "a2", [0.0, 1.0]),
+                    candidate("SKU_A", "a2", [0.85, 0.5267827]),
                 ]
             ),
         )[0]
 
         self.assertIsNone(prediction.product_id)
         self.assertTrue(prediction.is_unknown)
-        self.assertAlmostEqual(prediction.confidence, 0.8)
+        self.assertAlmostEqual(prediction.confidence, 0.5267827)
 
     @staticmethod
     def _recognizer(embeddings: list[list[float]]) -> DinoCosineRecognizer:

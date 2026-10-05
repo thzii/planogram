@@ -23,7 +23,7 @@ class AppConfig(BaseSettings):
 
     # Recognizer Configuration
     RECOGNIZER_MODEL_NAME: str = "dinov2_vits14"
-    RECOGNIZER_MATCHING_THRESHOLD: float = 0.85
+    RECOGNIZER_MATCHING_THRESHOLD: float = 0.60
     RECOGNIZER_DEVICE: str = "auto"
     AI_MODEL_VERSION: str = "YOLO26-DINOv2-Cosine-v1"
 

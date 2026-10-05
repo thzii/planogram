@@ -121,12 +121,14 @@ class WorkerCallbackFlowTest(unittest.TestCase):
         side_effect=BackendCallbackError("Callback failed: HTTP 500"),
     )
     @patch("worker.upload_inspection_image", return_value="https://cdn/result.jpg")
+    @patch("worker.fetch_products", return_value=[])
     @patch("worker.fetch_planogram", return_value={"products": []})
     @patch("worker.download_image", return_value=np.zeros((10, 10, 3), dtype=np.uint8))
     def test_callback_failure_after_ai_success_does_not_log_completion(
         self,
         _download,
-        _fetch,
+        _fetch_planogram,
+        _fetch_products,
         _upload,
         _report,
     ):
@@ -144,12 +146,14 @@ class WorkerCallbackFlowTest(unittest.TestCase):
 
     @patch("worker.report_result", return_value=200)
     @patch("worker.upload_inspection_image", return_value="https://cdn/result.jpg")
+    @patch("worker.fetch_products", return_value=[])
     @patch("worker.fetch_planogram", return_value={"products": []})
     @patch("worker.download_image", return_value=np.zeros((10, 10, 3), dtype=np.uint8))
     def test_worker_logs_completion_only_after_callback_is_accepted(
         self,
         _download,
-        _fetch,
+        _fetch_planogram,
+        _fetch_products,
         _upload,
         report,
     ):
@@ -166,6 +170,7 @@ class WorkerCallbackFlowTest(unittest.TestCase):
 
     @patch("worker.report_result", return_value=200)
     @patch("worker.upload_inspection_image", return_value="https://cdn/result.jpg")
+    @patch("worker.fetch_products", return_value=[])
     @patch(
         "worker.fetch_planogram",
         return_value={
@@ -184,7 +189,8 @@ class WorkerCallbackFlowTest(unittest.TestCase):
     def test_completed_callback_contains_bbox_less_missing_comparison(
         self,
         _download,
-        _fetch,
+        _fetch_planogram,
+        _fetch_products,
         _upload,
         report,
     ):
@@ -210,6 +216,72 @@ class WorkerCallbackFlowTest(unittest.TestCase):
         self.assertEqual(
             payload["mediaAsset"]["resultImageUrl"],
             "https://cdn/result.jpg",
+        )
+
+    @patch("worker.report_result", return_value=200)
+    @patch("worker.upload_inspection_image", return_value="https://cdn/result.jpg")
+    @patch(
+        "worker.fetch_products",
+        return_value=[
+            {
+                "productId": "catalog-product",
+                "skuCode": "CATALOG-1",
+                "isActive": True,
+                "referenceImages": [
+                    {
+                        "referenceImageId": "catalog-ref",
+                        "imageUrl": "https://cdn/catalog.jpg",
+                    }
+                ],
+            },
+            {
+                "productId": "inactive-product",
+                "isActive": False,
+                "referenceImages": [],
+            },
+        ],
+    )
+    @patch(
+        "worker.fetch_planogram",
+        return_value={
+            "products": [
+                {
+                    "planogramProductId": "slot-a",
+                    "productId": "expected-product",
+                    "expectedRow": 1,
+                    "expectedOrder": 1,
+                }
+            ]
+        },
+    )
+    @patch("worker.download_image", return_value=np.zeros((10, 10, 3), dtype=np.uint8))
+    def test_recognition_uses_active_catalog_not_expected_planogram(
+        self,
+        _download,
+        _fetch_planogram,
+        _fetch_products,
+        _upload,
+        _report,
+    ):
+        pipeline = MagicMock()
+        pipeline.run.return_value = []
+        recognizer = MagicMock()
+        recognition_context = object()
+        recognizer.build_context.return_value = recognition_context
+
+        result = worker.process_session(self._event(), pipeline, recognizer)
+
+        self.assertTrue(result)
+        catalog = recognizer.build_context.call_args.args[0]
+        self.assertEqual(
+            [product["productId"] for product in catalog["products"]],
+            ["catalog-product"],
+        )
+        self.assertIs(pipeline.run.call_args.args[1], recognition_context)
+        expected_products = pipeline.run.call_args.args[2]
+        self.assertEqual(
+            [product.product_id for product in expected_products],
+            ["expected-product"],
         )
 
     @staticmethod

@@ -12,6 +12,7 @@ try:
     from backend_client import (
         BackendCallbackError,
         fetch_planogram,
+        fetch_products,
         send_ai_callback,
         upload_inspection_image,
     )
@@ -236,7 +237,20 @@ def process_session(
             raise ValueError("planogramId is missing")
 
         planogram = fetch_planogram(str(planogram_id))
-        recognition_context = recognizer.build_context(planogram, download_image)
+        catalog_products = [
+            product
+            for product in fetch_products()
+            if product.get("isActive") is not False
+        ]
+        product_catalog = {"products": catalog_products}
+        logger.info(
+            "Recognition catalog loaded: %d active products",
+            len(catalog_products),
+        )
+        recognition_context = recognizer.build_context(
+            product_catalog,
+            download_image,
+        )
         expected_planogram = normalize_expected_products(planogram)
 
         analyzed_objects = pipeline.run(
@@ -251,7 +265,7 @@ def process_session(
         annotated_image = render_annotated_image(
             image,
             comparison_items,
-            product_labels(planogram),
+            product_labels(product_catalog),
         )
         annotated_bytes = encode_jpeg(annotated_image)
         result_image_url = upload_inspection_image(session_id, annotated_bytes)

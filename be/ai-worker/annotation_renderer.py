@@ -16,10 +16,10 @@ STATUS_COLORS_RGB = {
 }
 
 
-def product_labels(planogram: dict) -> dict[str, str]:
-    """Build compact human-readable labels from the planogram product contract."""
+def product_labels(product_catalog: dict) -> dict[str, str]:
+    """Build compact human-readable labels from the product catalog contract."""
     labels: dict[str, str] = {}
-    for product in planogram.get("products") or []:
+    for product in product_catalog.get("products") or []:
         product_id = str(product.get("productId") or "").strip()
         if not product_id:
             continue

@@ -90,6 +90,21 @@ def fetch_planogram(planogram_id: str) -> Dict[str, Any]:
     return data
 
 
+def fetch_products() -> list[Dict[str, Any]]:
+    """Fetch the authenticated organization's product recognition catalog."""
+    url = urljoin(_base_url(), "api/products")
+    response = requests.get(
+        url,
+        headers=auth_headers(),
+        timeout=config.BACKEND_REQUEST_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    data = response.json()
+    if not isinstance(data, list) or any(not isinstance(item, dict) for item in data):
+        raise ValueError("Product API returned an invalid JSON payload")
+    return data
+
+
 def upload_inspection_image(session_id: str, image_bytes: bytes) -> str:
     """Upload an annotated JPEG through the existing authenticated media API."""
     endpoint = urljoin(_base_url(), "api/media/upload")

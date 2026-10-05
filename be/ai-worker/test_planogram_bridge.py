@@ -153,6 +153,32 @@ class AuthAndFetchTest(unittest.TestCase):
             self.assertEqual(args[0], "http://localhost:8080/api/planograms/pg-1")
             self.assertEqual(kwargs["headers"]["Authorization"], "Bearer abc")
 
+    def test_fetch_products_sends_bearer_header(self):
+        import backend_client
+
+        with patch.object(
+            backend_client,
+            "auth_headers",
+            return_value={"Authorization": "Bearer abc"},
+        ), patch.object(backend_client.requests, "get") as get, patch.object(
+            backend_client.config,
+            "BACKEND_BASE_URL",
+            "http://localhost:8080",
+        ):
+            response = MagicMock()
+            response.json.return_value = [
+                {"productId": "catalog-product", "referenceImages": []}
+            ]
+            get.return_value = response
+
+            data = backend_client.fetch_products()
+
+            self.assertEqual(data[0]["productId"], "catalog-product")
+            get.assert_called_once()
+            args, kwargs = get.call_args
+            self.assertEqual(args[0], "http://localhost:8080/api/products")
+            self.assertEqual(kwargs["headers"]["Authorization"], "Bearer abc")
+
 
 class PipelineContractTest(unittest.TestCase):
     def test_pipeline_accepts_built_candidate_list(self):

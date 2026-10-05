@@ -42,11 +42,11 @@ class DinoCosineRecognizer(ProductRecognizer):
 
     def build_context(
         self,
-        planogram: dict,
+        product_catalog: dict,
         image_loader: Callable[[str], np.ndarray],
     ) -> DinoCosineContext:
         candidates = build_candidate_embeddings(
-            planogram,
+            product_catalog,
             self.embedding_model,
             image_loader,
         )

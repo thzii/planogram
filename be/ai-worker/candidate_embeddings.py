@@ -12,17 +12,17 @@ from domain.models import CandidateEmbedding
 logger = logging.getLogger(__name__)
 
 
-def collect_reference_products(planogram: dict) -> List[tuple[str, str | None, str]]:
+def collect_reference_products(product_catalog: dict) -> List[tuple[str, str | None, str]]:
     """
     Collect every unique reference image for every product. New object-list
     references are preferred; legacy referenceImageUrl remains a fallback.
     """
     selected: List[tuple[str, str | None, str]] = []
     seen: set[tuple[str, str]] = set()
-    for product in planogram.get("products") or []:
+    for product in product_catalog.get("products") or []:
         product_id = product.get("productId")
         if not product_id:
-            logger.warning("Skipping planogram product with missing productId")
+            logger.warning("Skipping catalog product with missing productId")
             continue
         product_id = str(product_id)
 
@@ -61,14 +61,14 @@ def collect_reference_products(planogram: dict) -> List[tuple[str, str | None, s
 
 
 def build_candidate_embeddings(
-    planogram: dict,
+    product_catalog: dict,
     recognizer: BaseRecognizer,
     download_image_fn: Callable[[str], np.ndarray],
 ) -> List[CandidateEmbedding]:
     """
     Download and encode each reference image independently.
     """
-    references = collect_reference_products(planogram)
+    references = collect_reference_products(product_catalog)
     if not references:
         logger.info("Candidate embeddings loaded: 0 (no reference images)")
         return []
