@@ -13,6 +13,8 @@ public interface ProductMapper {
     @Mapping(target = "brand", ignore = true)
     @Mapping(target = "category", ignore = true)
     @Mapping(target = "subCategory", ignore = true)
+    @Mapping(target = "referenceImageUrl", ignore = true)
+    @Mapping(target = "referenceImages", ignore = true)
     Product toEntity(ProductRequest request);
 
     @Mapping(target = "brandId", source = "brand.brandId")
@@ -23,11 +25,14 @@ public interface ProductMapper {
 
     @Mapping(target = "subCategoryId", source = "subCategory.subCategoryId")
     @Mapping(target = "subCategoryName", source = "subCategory.subCategoryName")
+    @Mapping(target = "referenceImages", ignore = true)
     ProductResponse toResponse(Product entity);
 
     @Mapping(target = "brand", ignore = true)
     @Mapping(target = "category", ignore = true)
     @Mapping(target = "subCategory", ignore = true)
+    @Mapping(target = "referenceImageUrl", ignore = true)
+    @Mapping(target = "referenceImages", ignore = true)
     void updateEntityFromRequest(
             ProductRequest request,
             @MappingTarget Product entity

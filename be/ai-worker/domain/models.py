@@ -39,6 +39,15 @@ class RecognitionResult(BaseModel):
     threshold_used: float
 
 
+class CandidateEmbedding(BaseModel):
+    """One reference image embedding associated with its owning SKU."""
+
+    product_id: str
+    reference_image_id: str | None = None
+    image_url: str
+    embedding: list[float]
+
+
 class ProductPrediction(BaseModel):
     """Stable recognition output for one detection.
 

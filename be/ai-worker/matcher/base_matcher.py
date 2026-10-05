@@ -1,7 +1,7 @@
 from abc import ABC, abstractmethod
-from typing import List, Dict
+from typing import List, Sequence
 
-from domain.models import RecognitionResult, Product
+from domain.models import CandidateEmbedding, RecognitionResult
 
 class BaseMatcher(ABC):
     """
@@ -10,13 +10,17 @@ class BaseMatcher(ABC):
     """
 
     @abstractmethod
-    def match(self, embedding: List[float], candidate_embeddings: Dict[str, List[float]]) -> RecognitionResult:
+    def match(
+        self,
+        embedding: List[float],
+        candidate_embeddings: Sequence[CandidateEmbedding],
+    ) -> RecognitionResult:
         """
         Matches an extracted embedding against a dictionary of candidate embeddings.
         
         Args:
             embedding (List[float]): The feature vector of the detected object.
-            candidate_embeddings (Dict[str, List[float]]): A dictionary mapping product_id to reference embedding.
+            candidate_embeddings: Individual reference embeddings with SKU ownership.
             
         Returns:
             RecognitionResult: The matching result containing product_id (or UNKNOWN), score, etc.

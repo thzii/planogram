@@ -38,56 +38,52 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         final String jwt = authHeader.substring(7);
+        final String username;
+        final String orgId;
+        final UserDetails userDetails;
 
         try {
-            String username = jwtUtil.extractUsername(jwt);
-            String orgId = jwtUtil.extractOrgId(jwt);
+            username = jwtUtil.extractUsername(jwt);
+            orgId = jwtUtil.extractOrgId(jwt);
 
             if (username == null || orgId == null) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 return;
             }
 
-            UserDetails userDetails =
-                    userDetailsService.loadUserByUsername(username);
+            userDetails = userDetailsService.loadUserByUsername(username);
 
             if (!jwtUtil.isTokenValid(jwt, userDetails)) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                 return;
             }
-
-            /*
-             * JWT đã được verify thành công.
-             * Lúc này mới set tenant context.
-             */
-            TenantContext.setTenantId(orgId);
-
-            UsernamePasswordAuthenticationToken authToken =
-                    new UsernamePasswordAuthenticationToken(
-                            userDetails,
-                            null,
-                            userDetails.getAuthorities()
-                    );
-
-            authToken.setDetails(
-                    new WebAuthenticationDetailsSource()
-                            .buildDetails(request)
-            );
-
-            SecurityContextHolder
-                    .getContext()
-                    .setAuthentication(authToken);
-
-            filterChain.doFilter(request, response);
-
-        } catch (Exception e) {
-
+        } catch (Exception exception) {
             SecurityContextHolder.clearContext();
-
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            return;
+        }
 
+        TenantContext.setTenantId(orgId);
+
+        UsernamePasswordAuthenticationToken authToken =
+                new UsernamePasswordAuthenticationToken(
+                        userDetails,
+                        null,
+                        userDetails.getAuthorities()
+                );
+
+        authToken.setDetails(
+                new WebAuthenticationDetailsSource()
+                        .buildDetails(request)
+        );
+
+        SecurityContextHolder
+                .getContext()
+                .setAuthentication(authToken);
+
+        try {
+            filterChain.doFilter(request, response);
         } finally {
-
             TenantContext.clear();
         }
     }

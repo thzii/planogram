@@ -8,11 +8,31 @@ import numpy as np
 import requests
 
 import worker
-from backend_client import BackendCallbackError, send_ai_callback
+from backend_client import (
+    BackendCallbackError,
+    send_ai_callback,
+    upload_inspection_image,
+)
 from core.config import config
 
 
 class BackendCallbackTest(unittest.TestCase):
+    @patch("backend_client.auth_headers", return_value={"Authorization": "Bearer test"})
+    @patch("backend_client.requests.post")
+    def test_uploads_annotated_image_through_media_api(self, post, _auth_headers):
+        response = MagicMock(status_code=200, content=b'{"fileUrl":"https://cdn/result.jpg"}')
+        response.json.return_value = {"fileUrl": "https://cdn/result.jpg"}
+        response.raise_for_status.return_value = None
+        post.return_value = response
+
+        result = upload_inspection_image("session-1", b"jpeg-bytes")
+
+        self.assertEqual(result, "https://cdn/result.jpg")
+        _, kwargs = post.call_args
+        self.assertEqual(kwargs["data"], {"purpose": "INSPECTION_IMAGE"})
+        self.assertEqual(kwargs["files"]["file"][1], b"jpeg-bytes")
+        self.assertEqual(kwargs["files"]["file"][2], "image/jpeg")
+
     @patch("backend_client.auth_headers", return_value={"Authorization": "Bearer test"})
     @patch("backend_client.requests.post")
     def test_accepts_2xx_and_uses_configured_timeout(self, post, _auth_headers):
@@ -100,12 +120,14 @@ class WorkerCallbackFlowTest(unittest.TestCase):
         "worker.report_result",
         side_effect=BackendCallbackError("Callback failed: HTTP 500"),
     )
+    @patch("worker.upload_inspection_image", return_value="https://cdn/result.jpg")
     @patch("worker.fetch_planogram", return_value={"products": []})
     @patch("worker.download_image", return_value=np.zeros((10, 10, 3), dtype=np.uint8))
     def test_callback_failure_after_ai_success_does_not_log_completion(
         self,
         _download,
         _fetch,
+        _upload,
         _report,
     ):
         pipeline = MagicMock()
@@ -121,12 +143,14 @@ class WorkerCallbackFlowTest(unittest.TestCase):
         self.assertNotIn("completed successfully", logs)
 
     @patch("worker.report_result", return_value=200)
+    @patch("worker.upload_inspection_image", return_value="https://cdn/result.jpg")
     @patch("worker.fetch_planogram", return_value={"products": []})
     @patch("worker.download_image", return_value=np.zeros((10, 10, 3), dtype=np.uint8))
     def test_worker_logs_completion_only_after_callback_is_accepted(
         self,
         _download,
         _fetch,
+        _upload,
         report,
     ):
         pipeline = MagicMock()
@@ -141,6 +165,7 @@ class WorkerCallbackFlowTest(unittest.TestCase):
         self.assertIn("completed successfully", "\n".join(captured.output))
 
     @patch("worker.report_result", return_value=200)
+    @patch("worker.upload_inspection_image", return_value="https://cdn/result.jpg")
     @patch(
         "worker.fetch_planogram",
         return_value={
@@ -160,6 +185,7 @@ class WorkerCallbackFlowTest(unittest.TestCase):
         self,
         _download,
         _fetch,
+        _upload,
         report,
     ):
         pipeline = MagicMock()
@@ -181,6 +207,10 @@ class WorkerCallbackFlowTest(unittest.TestCase):
         self.assertEqual(payload["totalExpected"], 1)
         self.assertEqual(payload["totalDetected"], 0)
         self.assertEqual(payload["missingCount"], 1)
+        self.assertEqual(
+            payload["mediaAsset"]["resultImageUrl"],
+            "https://cdn/result.jpg",
+        )
 
     @staticmethod
     def _event() -> dict:

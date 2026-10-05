@@ -2,6 +2,8 @@ package com.planogram.planogrambackend.product.dto.response;
 
 import lombok.Data;
 
+import java.util.List;
+
 @Data
 public class ProductResponse {
 
@@ -26,6 +28,8 @@ public class ProductResponse {
     private String subCategoryName;
 
     private String referenceImageUrl;
+
+    private List<ProductReferenceImageResponse> referenceImages;
 
     private Boolean isActive;
 }

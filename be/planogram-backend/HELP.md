@@ -1,5 +1,20 @@
 # Getting Started
 
+### Local startup
+
+Run the backend from this directory so `file:./.env` resolves correctly:
+
+```powershell
+Copy-Item .env.example .env
+# Fill in the local values in .env, then run:
+.\mvnw.cmd spring-boot:run
+```
+
+Real environment variables override values loaded from `.env`.
+
+For an existing database, apply SQL files in `database/migrations` before
+starting a backend version that introduces new validated JPA tables.
+
 ### Reference Documentation
 
 For further reference, please consider the following sections:

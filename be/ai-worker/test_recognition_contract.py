@@ -10,6 +10,7 @@ from core.pipeline import AnalysisPipeline
 from domain.models import (
     AnalyzedObject,
     BoundingBox,
+    CandidateEmbedding,
     DetectedObject,
     ProductPrediction,
 )
@@ -31,6 +32,19 @@ def detection(x: int, y: int) -> DetectedObject:
     )
 
 
+def candidate(
+    product_id: str,
+    reference_id: str,
+    embedding: list[float],
+) -> CandidateEmbedding:
+    return CandidateEmbedding(
+        product_id=product_id,
+        reference_image_id=reference_id,
+        image_url=f"https://cdn.example/{reference_id}.jpg",
+        embedding=embedding,
+    )
+
+
 class DinoCosineRecognizerTest(unittest.TestCase):
     def test_known_product_maps_to_standard_prediction(self):
         recognizer = self._recognizer([[1.0, 0.0]])
@@ -38,7 +52,7 @@ class DinoCosineRecognizerTest(unittest.TestCase):
         predictions = recognizer.predict(
             [self._crop()],
             [detection(1, 2)],
-            DinoCosineContext({"SKU_001": [1.0, 0.0]}),
+            DinoCosineContext([candidate("SKU_001", "ref-1", [1.0, 0.0])]),
         )
 
         prediction = predictions[0]
@@ -52,7 +66,7 @@ class DinoCosineRecognizerTest(unittest.TestCase):
         prediction = recognizer.predict(
             [self._crop()],
             [detection(1, 2)],
-            DinoCosineContext({"SKU_001": [1.0, 0.0]}),
+            DinoCosineContext([candidate("SKU_001", "ref-1", [1.0, 0.0])]),
         )[0]
 
         self.assertIsNone(prediction.product_id)
@@ -65,7 +79,7 @@ class DinoCosineRecognizerTest(unittest.TestCase):
         prediction = recognizer.predict(
             [self._crop()],
             [detection(1, 2)],
-            DinoCosineContext({}),
+            DinoCosineContext([]),
         )[0]
 
         self.assertIsNone(prediction.product_id)
@@ -80,7 +94,10 @@ class DinoCosineRecognizerTest(unittest.TestCase):
             [self._crop(), self._crop()],
             detections,
             DinoCosineContext(
-                {"SKU_001": [1.0, 0.0], "SKU_002": [0.0, 1.0]}
+                [
+                    candidate("SKU_001", "ref-1", [1.0, 0.0]),
+                    candidate("SKU_002", "ref-2", [0.0, 1.0]),
+                ]
             ),
         )
 
@@ -88,6 +105,45 @@ class DinoCosineRecognizerTest(unittest.TestCase):
         self.assertEqual([item.product_id for item in predictions], ["SKU_001", "SKU_002"])
         self.assertEqual(predictions[0].bbox, detections[0].bbox)
         self.assertEqual(predictions[1].bbox, detections[1].bbox)
+
+    def test_multi_reference_score_uses_best_similarity_per_product(self):
+        recognizer = self._recognizer([[0.0, 1.0]])
+
+        prediction = recognizer.predict(
+            [self._crop()],
+            [detection(1, 2)],
+            DinoCosineContext(
+                [
+                    candidate("SKU_A", "a1", [1.0, 0.0]),
+                    candidate("SKU_A", "a2", [0.2, 0.98]),
+                    candidate("SKU_A", "a3", [0.0, 1.0]),
+                    candidate("SKU_B", "b1", [0.6, 0.8]),
+                    candidate("SKU_B", "b2", [0.8, 0.6]),
+                ]
+            ),
+        )[0]
+
+        self.assertEqual(prediction.product_id, "SKU_A")
+        self.assertFalse(prediction.is_unknown)
+        self.assertAlmostEqual(prediction.confidence, 1.0)
+
+    def test_multi_reference_best_score_below_threshold_is_unknown(self):
+        recognizer = self._recognizer([[0.6, 0.8]])
+
+        prediction = recognizer.predict(
+            [self._crop()],
+            [detection(1, 2)],
+            DinoCosineContext(
+                [
+                    candidate("SKU_A", "a1", [1.0, 0.0]),
+                    candidate("SKU_A", "a2", [0.0, 1.0]),
+                ]
+            ),
+        )[0]
+
+        self.assertIsNone(prediction.product_id)
+        self.assertTrue(prediction.is_unknown)
+        self.assertAlmostEqual(prediction.confidence, 0.8)
 
     @staticmethod
     def _recognizer(embeddings: list[list[float]]) -> DinoCosineRecognizer:

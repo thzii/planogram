@@ -1,8 +1,8 @@
 import numpy as np
-from typing import List, Dict
+from typing import List, Sequence
 
 from matcher.base_matcher import BaseMatcher
-from domain.models import RecognitionResult
+from domain.models import CandidateEmbedding, RecognitionResult
 from core.config import config
 
 class CosineMatcher(BaseMatcher):
@@ -13,7 +13,11 @@ class CosineMatcher(BaseMatcher):
     def __init__(self):
         self.threshold = config.RECOGNIZER_MATCHING_THRESHOLD
 
-    def match(self, embedding: List[float], candidate_embeddings: Dict[str, List[float]]) -> RecognitionResult:
+    def match(
+        self,
+        embedding: List[float],
+        candidate_embeddings: Sequence[CandidateEmbedding],
+    ) -> RecognitionResult:
         """
         Calculates dot product (cosine similarity for normalized vectors) between 
         the target embedding and all candidate embeddings.
@@ -28,17 +32,23 @@ class CosineMatcher(BaseMatcher):
 
         target_vec = np.array(embedding)
         
-        best_product_id = None
-        best_similarity = -1.0
+        product_scores: dict[str, float] = {}
         
-        for p_id, ref_vec in candidate_embeddings.items():
-            ref_vec_np = np.array(ref_vec)
+        for candidate in candidate_embeddings:
+            ref_vec_np = np.array(candidate.embedding)
             # Since vectors are L2-normalized in DINOv2 recognizer, dot product equals cosine similarity
             similarity = float(np.dot(target_vec, ref_vec_np))
-            
-            if similarity > best_similarity:
-                best_similarity = similarity
-                best_product_id = p_id
+
+            current_score = product_scores.get(candidate.product_id)
+            if current_score is None or similarity > current_score:
+                product_scores[candidate.product_id] = similarity
+
+        best_product_id = None
+        best_similarity = -1.0
+        for product_id, product_score in product_scores.items():
+            if product_score > best_similarity:
+                best_similarity = product_score
+                best_product_id = product_id
 
         # Threshold check
         is_unknown = best_similarity < self.threshold

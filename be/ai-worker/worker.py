@@ -8,7 +8,13 @@ try:
     import numpy as np
     from kafka import KafkaConsumer
 
-    from backend_client import BackendCallbackError, fetch_planogram, send_ai_callback
+    from annotation_renderer import encode_jpeg, product_labels, render_annotated_image
+    from backend_client import (
+        BackendCallbackError,
+        fetch_planogram,
+        send_ai_callback,
+        upload_inspection_image,
+    )
     from core.compliance_calculator import (
         ComplianceCalculator,
         build_session_kpi_results,
@@ -242,6 +248,14 @@ def process_session(
         )
         compliance = ComplianceCalculator().calculate(comparison_items)
 
+        annotated_image = render_annotated_image(
+            image,
+            comparison_items,
+            product_labels(planogram),
+        )
+        annotated_bytes = encode_jpeg(annotated_image)
+        result_image_url = upload_inspection_image(session_id, annotated_bytes)
+
         payload = build_completed_payload(
             analyzed_objects,
             comparison_items,
@@ -249,6 +263,13 @@ def process_session(
             image.shape,
             int((time.time() - start_time) * 1000),
         )
+        payload["mediaAsset"] = {
+            "resultImageUrl": result_image_url,
+            "fileSize": len(annotated_bytes),
+            "imageWidth": int(image.shape[1]),
+            "imageHeight": int(image.shape[0]),
+            "qualityWarnings": [],
+        }
         logger.info("AI pipeline completed for session %s", session_id)
     except Exception as exc:
         error_message = safe_error_message(exc)

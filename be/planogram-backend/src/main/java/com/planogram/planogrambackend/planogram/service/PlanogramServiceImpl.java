@@ -21,6 +21,7 @@ import com.planogram.planogrambackend.planogram.repository.PlanogramConfigReposi
 import com.planogram.planogrambackend.planogram.repository.PlanogramProductRepository;
 import com.planogram.planogrambackend.planogram.repository.PlanogramRepository;
 import com.planogram.planogrambackend.product.entity.Product;
+import com.planogram.planogrambackend.product.mapper.ProductReferenceImageResponseMapper;
 import com.planogram.planogrambackend.product.repository.ProductRepository;
 import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
 import lombok.RequiredArgsConstructor;
@@ -52,6 +53,8 @@ public class PlanogramServiceImpl implements PlanogramService {
     private final PlanogramMapper planogramMapper;
 
     private final ProductRepository productRepository;
+
+    private final ProductReferenceImageResponseMapper referenceImageResponseMapper;
 
     private final CompetitorProductRepository competitorProductRepository;
 
@@ -133,6 +136,7 @@ public class PlanogramServiceImpl implements PlanogramService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<PlanogramResponse> getAllPlanograms() {
 
         String orgId = getCurrentOrgId();
@@ -160,6 +164,7 @@ public class PlanogramServiceImpl implements PlanogramService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PlanogramResponse getPlanogramById(
             String id
     ) {
@@ -1029,7 +1034,11 @@ public class PlanogramServiceImpl implements PlanogramService {
         }
 
         response.setReferenceImageUrl(
-                product.getReferenceImageUrl()
+                referenceImageResponseMapper.primaryUrl(product)
+        );
+
+        response.setReferenceImages(
+                referenceImageResponseMapper.toResponses(product)
         );
 
         response.setIsActive(

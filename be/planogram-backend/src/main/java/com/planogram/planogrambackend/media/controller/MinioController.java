@@ -29,6 +29,11 @@ public class MinioController {
             throw new IllegalArgumentException("File is empty");
         }
 
+        if (file.getContentType() == null ||
+                !file.getContentType().startsWith("image/")) {
+            throw new IllegalArgumentException("File must be an image");
+        }
+
         String originalFilename = file.getOriginalFilename();
 
         String extension = "";

@@ -125,6 +125,7 @@ const Results: React.FC = () => {
   }
 
   const imageUrl = session.resultImageUrl || session.originalImageUrl;
+  const hasAnnotatedImage = Boolean(session.resultImageUrl);
   const capturedAt = formatDate(session.createdAt);
   const score = session.totalComplianceScore ?? null;
   const scoreColor = score === null ? '#6B7280' : score >= 90 ? '#3D8B41' : score >= 75 ? '#e8702a' : '#DC2626';
@@ -158,13 +159,26 @@ const Results: React.FC = () => {
               <div className="lt-card overflow-hidden">
                 <div className="px-5 py-4 border-b border-lt-border flex items-center justify-between gap-4">
                   <span className="text-xs tracking-[0.15em] text-lt-dim uppercase font-medium">Shelf image</span>
-                  {capturedAt && <span className="text-[10px] text-lt-dim">{capturedAt}</span>}
+                  <div className="flex items-center gap-3">
+                    {capturedAt && <span className="text-[10px] text-lt-dim">{capturedAt}</span>}
+                    {session.resultImageUrl && (
+                      <a
+                        href={session.resultImageUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        download={`inspection-${session.sessionId}-annotated.jpg`}
+                        className="rounded-full bg-[#e8702a] px-3 py-1.5 text-[10px] font-semibold text-white hover:bg-[#d2611f]"
+                      >
+                        Download annotated image
+                      </a>
+                    )}
+                  </div>
                 </div>
                 <div className={`relative bg-lt-elevated ${imageUrl ? '' : 'aspect-video'}`}>
-                  {imageUrl ? <img src={imageUrl} alt="Analyzed shelf" className="block w-full h-auto" /> : (
+                  {imageUrl ? <img src={imageUrl} alt={hasAnnotatedImage ? 'Annotated shelf analysis' : 'Analyzed shelf'} className="block w-full h-auto" /> : (
                     <div className="absolute inset-0 flex items-center justify-center text-lt-muted">No shelf image available</div>
                   )}
-                  {imageUrl && overlayItems.map((item) => {
+                  {imageUrl && !hasAnnotatedImage && overlayItems.map((item) => {
                     const style = statusStyles[item.status];
                     return (
                       <button

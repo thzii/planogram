@@ -14,7 +14,20 @@ class CollectReferenceProductsTest(unittest.TestCase):
     def test_skips_missing_and_empty_reference_urls(self):
         planogram = {
             "products": [
-                {"productId": "p1", "referenceImageUrl": " https://cdn.example/a.jpg "},
+                {
+                    "productId": "p1",
+                    "referenceImages": [
+                        {
+                            "referenceImageId": "ref-1",
+                            "imageUrl": " https://cdn.example/a.jpg ",
+                        },
+                        {
+                            "referenceImageId": "ref-2",
+                            "imageUrl": "https://cdn.example/b.jpg",
+                        },
+                    ],
+                    "referenceImageUrl": "https://cdn.example/a.jpg",
+                },
                 {"productId": "p2", "referenceImageUrl": ""},
                 {"productId": "p3", "referenceImageUrl": None},
                 {"productId": "p4"},
@@ -24,7 +37,11 @@ class CollectReferenceProductsTest(unittest.TestCase):
         }
         self.assertEqual(
             collect_reference_products(planogram),
-            [("p1", "https://cdn.example/a.jpg")],
+            [
+                ("p1", "ref-1", "https://cdn.example/a.jpg"),
+                ("p1", "ref-2", "https://cdn.example/b.jpg"),
+                ("p1", None, "https://cdn.example/dup.jpg"),
+            ],
         )
 
     def test_empty_products_yields_empty_list(self):
@@ -33,10 +50,16 @@ class CollectReferenceProductsTest(unittest.TestCase):
 
 
 class BuildCandidateEmbeddingsTest(unittest.TestCase):
-    def test_builds_map_and_skips_failed_downloads(self):
+    def test_builds_candidates_and_skips_failed_downloads(self):
         planogram = {
             "products": [
-                {"productId": "good", "referenceImageUrl": "http://ok/img.jpg"},
+                {
+                    "productId": "good",
+                    "referenceImages": [
+                        {"referenceImageId": "good-1", "imageUrl": "http://ok/1.jpg"},
+                        {"referenceImageId": "good-2", "imageUrl": "http://ok/2.jpg"},
+                    ],
+                },
                 {"productId": "bad", "referenceImageUrl": "http://fail/img.jpg"},
                 {"productId": "skip", "referenceImageUrl": ""},
             ]
@@ -49,18 +72,24 @@ class BuildCandidateEmbeddingsTest(unittest.TestCase):
             return crop
 
         recognizer = MagicMock()
-        recognizer.extract_embeddings.return_value = [[0.1, 0.2]]
+        recognizer.extract_embeddings.return_value = [[0.1, 0.2], [0.3, 0.4]]
 
         result = build_candidate_embeddings(planogram, recognizer, download)
-        self.assertEqual(result, {"good": [0.1, 0.2]})
+        self.assertEqual(len(result), 2)
+        self.assertEqual([item.product_id for item in result], ["good", "good"])
+        self.assertEqual(
+            [item.reference_image_id for item in result],
+            ["good-1", "good-2"],
+        )
+        self.assertEqual(result[0].embedding, [0.1, 0.2])
         recognizer.extract_embeddings.assert_called_once()
         crops = recognizer.extract_embeddings.call_args[0][0]
-        self.assertEqual(len(crops), 1)
+        self.assertEqual(len(crops), 2)
 
     def test_no_fake_embeddings_when_nothing_to_embed(self):
         recognizer = MagicMock()
         result = build_candidate_embeddings({"products": [{"productId": "x"}]}, recognizer, lambda u: None)
-        self.assertEqual(result, {})
+        self.assertEqual(result, [])
         recognizer.extract_embeddings.assert_not_called()
 
 
@@ -126,13 +155,13 @@ class AuthAndFetchTest(unittest.TestCase):
 
 
 class PipelineContractTest(unittest.TestCase):
-    def test_pipeline_accepts_built_candidate_map(self):
+    def test_pipeline_accepts_built_candidate_list(self):
         detector = MagicMock()
         detector.detect.return_value = []
         recognizer = MagicMock()
         pipeline = AnalysisPipeline(detector, recognizer)
         image = np.zeros((16, 16, 3), dtype=np.uint8)
-        objects = pipeline.run(image, {"p1": [1.0, 0.0]}, [])
+        objects = pipeline.run(image, [], [])
         self.assertEqual(objects, [])
 
 

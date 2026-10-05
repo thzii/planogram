@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Callable, Sequence
 
 import numpy as np
 
 from candidate_embeddings import build_candidate_embeddings
-from domain.models import DetectedObject, ProductPrediction
+from domain.models import CandidateEmbedding, DetectedObject, ProductPrediction
 from matcher.base_matcher import BaseMatcher
 from matcher.cosine_matcher import CosineMatcher
 from recognizer.base_recognizer import BaseRecognizer
@@ -19,7 +19,7 @@ from recognizer.product_recognizer import ProductRecognizer
 class DinoCosineContext:
     """Per-inspection reference embeddings used only by this implementation."""
 
-    candidate_embeddings: Mapping[str, list[float]]
+    candidate_embeddings: Sequence[CandidateEmbedding]
 
 
 class DinoCosineRecognizer(ProductRecognizer):
@@ -62,7 +62,7 @@ class DinoCosineRecognizer(ProductRecognizer):
             raise ValueError("crops and detections must have the same length")
 
         if context is None:
-            candidates: Mapping[str, list[float]] = {}
+            candidates: Sequence[CandidateEmbedding] = []
         elif isinstance(context, DinoCosineContext):
             candidates = context.candidate_embeddings
         else:
@@ -74,7 +74,7 @@ class DinoCosineRecognizer(ProductRecognizer):
 
         predictions: list[ProductPrediction] = []
         for detection, embedding in zip(detections, embeddings):
-            match = self.matcher.match(embedding, dict(candidates))
+            match = self.matcher.match(embedding, candidates)
             # Cosine similarity is a score, not a calibrated probability. The
             # public confidence contract is bounded to [0, 1] for downstreams.
             confidence = max(0.0, min(1.0, float(match.similarity)))
