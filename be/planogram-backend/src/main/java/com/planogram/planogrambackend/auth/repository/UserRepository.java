@@ -14,20 +14,20 @@ public interface UserRepository extends BaseJpaRepository<User, String> {
 
 
     @Query(
-            value = "SELECT * FROM `USER` WHERE Username = :username",
+            value = "SELECT * FROM `user` WHERE Username = :username",
             nativeQuery = true
     )
     Optional<User> findByUsernameBypassTenant(
             @Param("username") String username
     );
 
-    @Query(
-            value = "SELECT * FROM `USER` WHERE RefreshToken = :refreshToken",
-            nativeQuery = true
-    )
-    Optional<User> findByRefreshTokenBypassTenant(
-            @Param("refreshToken") String refreshToken
-    );
+    /**
+     * Temporary fail-closed compatibility hook. The canonical user table has no
+     * refresh-token column; P0-005 replaces this with user_session lookup.
+     */
+    default Optional<User> findByRefreshTokenBypassTenant(String refreshToken) {
+        return Optional.empty();
+    }
 
 
 

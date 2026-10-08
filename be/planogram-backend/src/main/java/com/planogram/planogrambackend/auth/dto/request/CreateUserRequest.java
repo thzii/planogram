@@ -23,8 +23,8 @@ public class CreateUserRequest {
 
     @NotBlank(message = "Full name không được để trống")
     @Size(
-            max = 255,
-            message = "Full name không được vượt quá 255 ký tự"
+            max = 200,
+            message = "Full name must not exceed 200 characters"
     )
     private String fullName;
 
@@ -37,8 +37,8 @@ public class CreateUserRequest {
     private String email;
 
     @Size(
-            max = 50,
-            message = "Phone không được vượt quá 50 ký tự"
+            max = 30,
+            message = "Phone must not exceed 30 characters"
     )
     private String phone;
 

@@ -5,13 +5,19 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.List;
 
 @Repository
 public interface StoreRepository extends JpaRepository<Store, String> {
 
-    Optional<Store> findByStoreId(String storeId);
+    List<Store> findAllByOrgId(String orgId);
 
-    Optional<Store> findByStoreCode(String storeCode);
+    List<Store> findAllByOrgIdAndIsActiveTrue(String orgId);
 
-    boolean existsByStoreCode(String storeCode);
+    Optional<Store> findByStoreIdAndOrgId(String storeId, String orgId);
+
+    boolean existsByStoreCodeAndOrgId(String storeCode, String orgId);
+
+    boolean existsByStoreCodeAndOrgIdAndStoreIdNot(
+            String storeCode, String orgId, String storeId);
 }

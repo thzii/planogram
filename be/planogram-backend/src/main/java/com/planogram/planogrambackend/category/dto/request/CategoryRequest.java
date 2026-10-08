@@ -7,5 +7,7 @@ public class CategoryRequest {
 
     private String categoryName;
 
+    private String description;
+
     private Boolean isActive;
 }

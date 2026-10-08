@@ -36,7 +36,6 @@ class PlanogramMutationAuthorizationTest {
     private PlanogramRepository planograms;
     private PlanogramProductRepository selections;
     private PlanogramConfigRepository configs;
-    private OrganizationStoreRepository assignments;
     private StoreRepository stores;
     private PlanogramServiceImpl service;
     private Planogram target;
@@ -47,7 +46,6 @@ class PlanogramMutationAuthorizationTest {
         planograms = mock(PlanogramRepository.class);
         selections = mock(PlanogramProductRepository.class);
         configs = mock(PlanogramConfigRepository.class);
-        assignments = mock(OrganizationStoreRepository.class);
         stores = mock(StoreRepository.class);
         UserRepository users = mock(UserRepository.class);
         User user = new User();
@@ -57,7 +55,7 @@ class PlanogramMutationAuthorizationTest {
         service = new PlanogramServiceImpl(planograms, selections, configs, Mappers.getMapper(PlanogramMapper.class),
                 mock(ProductRepository.class), new ProductReferenceImageResponseMapper(),
                 mock(CompetitorProductRepository.class), mock(OrganizationCompetitorProductRepository.class),
-                users, assignments, stores);
+                users, stores);
         target = new Planogram();
         target.setPlanogramId("planogram-a");
         target.setOrgId("org-a");
@@ -65,10 +63,10 @@ class PlanogramMutationAuthorizationTest {
         when(planograms.findByPlanogramIdAndOrgId("planogram-a", "org-a")).thenReturn(Optional.of(target));
         when(planograms.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(configs.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store-a")).thenReturn(true);
         Store store = new Store();
         store.setStoreId("store-a");
-        when(stores.findByStoreId("store-a")).thenReturn(Optional.of(store));
+        store.setOrgId("org-a");
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.of(store));
     }
 
     @AfterEach void cleanup() {
@@ -111,7 +109,7 @@ class PlanogramMutationAuthorizationTest {
     void nonAdminsCannotBypassHttpSecurityThroughService(String role) {
         authenticate(role);
         deniedBoth(HttpStatus.FORBIDDEN);
-        verifyNoInteractions(assignments, stores);
+        verifyNoInteractions(stores);
     }
 
     @Test void unauthenticatedServiceCallsAreDenied() {
@@ -124,21 +122,21 @@ class PlanogramMutationAuthorizationTest {
         deniedBoth(HttpStatus.UNAUTHORIZED);
     }
 
-    @Test void unassignedOrInactiveAssignmentIsDenied() {
-        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store-a")).thenReturn(false);
+    @Test void storeOutsideOrganizationIsDenied() {
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.empty());
         deniedBoth(HttpStatus.FORBIDDEN);
     }
 
     @Test void inactiveStoreIsDenied() {
         Store store = new Store();
         store.setIsActive(false);
-        when(stores.findByStoreId("store-a")).thenReturn(Optional.of(store));
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.of(store));
         deniedBoth(HttpStatus.FORBIDDEN);
     }
 
     @Test void missingStoreIsDenied() {
-        when(stores.findByStoreId("store-a")).thenReturn(Optional.empty());
-        deniedBoth(HttpStatus.BAD_REQUEST);
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.empty());
+        deniedBoth(HttpStatus.FORBIDDEN);
     }
 
     @Test void anotherOrganizationsPlanogramCannotBeUpdated() {
@@ -147,7 +145,7 @@ class PlanogramMutationAuthorizationTest {
         verify(planograms).findByPlanogramIdAndOrgId("planogram-b", "org-a");
         verify(planograms, never()).findById(anyString());
         verify(planograms, never()).save(any());
-        verifyNoInteractions(assignments, stores, selections, configs);
+        verifyNoInteractions(stores, selections, configs);
     }
 
     @Test void updateCannotMoveToAnUnassignedStore() {
@@ -159,14 +157,14 @@ class PlanogramMutationAuthorizationTest {
         verify(planograms, never()).save(any());
     }
 
-    @Test void reassignmentCannotBypassRevokedOriginalStoreAssignment() {
-        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store-a")).thenReturn(false);
+    @Test void reassignmentCannotBypassChangedOriginalStoreOwnership() {
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.empty());
         PlanogramRequest request = request();
         request.setStoreId("different-store");
         assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
                 () -> service.updatePlanogram("planogram-a", request)).getStatusCode());
         verify(planograms, never()).save(any());
-        verify(assignments, never()).existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "different-store");
+        verify(stores, never()).findByStoreIdAndOrgId("different-store", "org-a");
     }
 
     @Test void validAdminCreationUsesAuthenticatedOrganization() {

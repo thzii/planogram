@@ -1,3 +1,5 @@
+-- LEGACY DATA DUMP: this file does not represent the current schema.
+-- Use be/planogram-backend/database/schema.sql for a clean installation.
 /*M!999999\- enable the sandbox mode */ 
 -- MariaDB dump 10.19-12.3.2-MariaDB, for Win64 (AMD64)
 --

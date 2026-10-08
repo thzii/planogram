@@ -7,5 +7,7 @@ public class BrandRequest {
 
     private String brandName;
 
+    private String description;
+
     private Boolean isActive;
 }

@@ -1,6 +1,6 @@
 package com.planogram.planogrambackend.planogram.entity;
 
-import com.planogram.planogrambackend.common.entity.BaseEntity;
+import com.planogram.planogrambackend.common.entity.OrganizationOwnedEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -18,7 +18,7 @@ import java.time.LocalDate;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class Planogram extends BaseEntity {
+public class Planogram extends OrganizationOwnedEntity {
 
     @Id
     @Column(name = "PlanogramID", length = 36, nullable = false)

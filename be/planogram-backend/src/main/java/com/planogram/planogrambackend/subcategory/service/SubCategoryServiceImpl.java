@@ -32,7 +32,7 @@ public class SubCategoryServiceImpl implements SubCategoryService {
         String orgId = TenantContext.getTenantId();
 
         Category category = categoryRepository
-                .findByCategoryIdAndOrgId(categoryId, orgId)
+                .findByCategoryId(categoryId)
                 .orElseThrow(() ->
                         new RuntimeException("Category not found")
                 );
@@ -87,7 +87,7 @@ public class SubCategoryServiceImpl implements SubCategoryService {
         String orgId = TenantContext.getTenantId();
 
         categoryRepository
-                .findByCategoryIdAndOrgId(categoryId, orgId)
+                .findByCategoryId(categoryId)
                 .orElseThrow(() ->
                         new RuntimeException("Category not found")
                 );

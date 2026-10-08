@@ -60,7 +60,7 @@ public class AuthServiceImpl implements AuthService {
                 jwtUtil.generateToken(
                         user.getUsername(),
                         user.getOrgId(),
-                        user.getRole()
+                        user.getRole().name()
                 );
 
         String refreshToken =
@@ -91,7 +91,7 @@ public class AuthServiceImpl implements AuthService {
         return new AuthResponse(
                 accessToken,
                 user.getUsername(),
-                user.getRole(),
+                user.getRole().name(),
                 user.getOrgId()
         );
     }
@@ -154,7 +154,7 @@ public class AuthServiceImpl implements AuthService {
                 jwtUtil.generateToken(
                         user.getUsername(),
                         user.getOrgId(),
-                        user.getRole()
+                        user.getRole().name()
                 );
 
         /*
@@ -184,7 +184,7 @@ public class AuthServiceImpl implements AuthService {
         return new AuthResponse(
                 newAccessToken,
                 user.getUsername(),
-                user.getRole(),
+                user.getRole().name(),
                 user.getOrgId()
         );
     }

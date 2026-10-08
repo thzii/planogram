@@ -22,20 +22,10 @@ public interface ProductRepository extends BaseJpaRepository<Product, String> {
             String orgId
     );
 
-    boolean existsByItemCodeAndOrgId(
-            String itemCode,
-            String orgId
-    );
-
     boolean existsBySkuCodeAndOrgIdAndProductIdNot(
             String skuCode,
             String orgId,
             String productId
     );
 
-    boolean existsByItemCodeAndOrgIdAndProductIdNot(
-            String itemCode,
-            String orgId,
-            String productId
-    );
 }

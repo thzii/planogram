@@ -3,161 +3,88 @@ package com.planogram.planogrambackend.store.service;
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import com.planogram.planogrambackend.store.dto.request.StoreRequest;
 import com.planogram.planogrambackend.store.dto.response.StoreResponse;
-import com.planogram.planogrambackend.store.entity.OrganizationStore;
 import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.mapper.StoreMapper;
-import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class StoreServiceImpl implements StoreService {
 
     private final StoreRepository storeRepository;
-    private final OrganizationStoreRepository organizationStoreRepository;
     private final StoreMapper storeMapper;
 
     @Override
     @Transactional
     public StoreResponse createStore(StoreRequest request) {
-
-        if (request.getStoreCode() == null ||
-                request.getStoreCode().isBlank()) {
-
-            throw new RuntimeException(
-                    "Store code không được để trống"
-            );
+        String orgId = requireOrganization();
+        if (request.getStoreName() == null || request.getStoreName().isBlank()) {
+            throw new RuntimeException("Store name is required");
         }
-
-        if (request.getStoreName() == null ||
-                request.getStoreName().isBlank()) {
-
-            throw new RuntimeException(
-                    "Store name không được để trống"
-            );
-        }
-
-        if (storeRepository.existsByStoreCode(request.getStoreCode())) {
-
-            throw new RuntimeException(
-                    "Store code đã tồn tại"
-            );
+        if (request.getStoreCode() != null && !request.getStoreCode().isBlank()
+                && storeRepository.existsByStoreCodeAndOrgId(request.getStoreCode(), orgId)) {
+            throw new RuntimeException("Store code already exists in this organization");
         }
 
         Store store = storeMapper.toEntity(request);
-
-        store.setStoreId(
-                java.util.UUID.randomUUID().toString()
-        );
-
+        store.setStoreId(java.util.UUID.randomUUID().toString());
+        store.setOrgId(orgId);
         if (store.getIsActive() == null) {
             store.setIsActive(true);
         }
-
-        Store savedStore = storeRepository.save(store);
-
-        return storeMapper.toResponse(savedStore);
+        return storeMapper.toResponse(storeRepository.save(store));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<StoreResponse> getAllStores() {
-
-        return storeRepository.findAll()
-                .stream()
-                .map(storeMapper::toResponse)
-                .collect(Collectors.toList());
+        return storeRepository.findAll().stream().map(storeMapper::toResponse).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<StoreResponse> getMyStores() {
-
-        String orgId = TenantContext.getTenantId();
-
-        List<OrganizationStore> organizationStores =
-                organizationStoreRepository
-                        .findAllByOrgIdAndIsActiveTrue(orgId);
-
-        return organizationStores
-                .stream()
-                .map(OrganizationStore::getStoreId)
-                .map(storeRepository::findByStoreId)
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
+        return storeRepository.findAllByOrgIdAndIsActiveTrue(requireOrganization()).stream()
                 .map(storeMapper::toResponse)
-                .collect(Collectors.toList());
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public StoreResponse getStoreById(String id) {
-
-        String orgId = TenantContext.getTenantId();
-
-        OrganizationStore organizationStore =
-                organizationStoreRepository
-                        .findByOrgIdAndStoreIdAndIsActiveTrue(
-                                orgId,
-                                id
-                        )
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Store không thuộc Organization hiện tại"
-                                )
-                        );
-
-        Store store = storeRepository
-                .findByStoreId(organizationStore.getStoreId())
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy Store"
-                        )
-                );
-
+        Store store = storeRepository.findByStoreIdAndOrgId(id, requireOrganization())
+                .filter(candidate -> Boolean.TRUE.equals(candidate.getIsActive()))
+                .orElseThrow(() -> new RuntimeException("Store not found in current organization"));
         return storeMapper.toResponse(store);
     }
 
     @Override
     @Transactional
-    public StoreResponse updateStore(
-            String id,
-            StoreRequest request
-    ) {
+    public StoreResponse updateStore(String id, StoreRequest request) {
+        String orgId = requireOrganization();
+        Store store = storeRepository.findByStoreIdAndOrgId(id, orgId)
+                .orElseThrow(() -> new RuntimeException("Store not found in current organization"));
 
-        Store store = storeRepository
-                .findByStoreId(id)
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy Store"
-                        )
-                );
-
-        if (request.getStoreCode() != null &&
-                !request.getStoreCode()
-                        .equals(store.getStoreCode()) &&
-                storeRepository.existsByStoreCode(
-                        request.getStoreCode()
-                )) {
-
-            throw new RuntimeException(
-                    "Store code đã tồn tại"
-            );
+        if (request.getStoreCode() != null && !request.getStoreCode().isBlank()
+                && storeRepository.existsByStoreCodeAndOrgIdAndStoreIdNot(
+                        request.getStoreCode(), orgId, id)) {
+            throw new RuntimeException("Store code already exists in this organization");
         }
 
-        storeMapper.updateEntityFromRequest(
-                request,
-                store
-        );
+        storeMapper.updateEntityFromRequest(request, store);
+        return storeMapper.toResponse(storeRepository.save(store));
+    }
 
-        return storeMapper.toResponse(
-                storeRepository.save(store)
-        );
+    private String requireOrganization() {
+        String orgId = TenantContext.getTenantId();
+        if (orgId == null || orgId.isBlank() || TenantContext.DEFAULT_TENANT.equals(orgId)) {
+            throw new RuntimeException("Organization context is required");
+        }
+        return orgId;
     }
 }

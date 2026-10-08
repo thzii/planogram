@@ -1,7 +1,7 @@
 package com.planogram.planogrambackend.subcategory.entity;
 
 import com.planogram.planogrambackend.category.entity.Category;
-import com.planogram.planogrambackend.common.entity.BaseEntity;
+import com.planogram.planogrambackend.common.entity.OrganizationOwnedEntity;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -19,7 +19,7 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class SubCategory extends BaseEntity {
+public class SubCategory extends OrganizationOwnedEntity {
 
     @Id
     @Column(name = "SubCategoryID", length = 36)

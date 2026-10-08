@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
-import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
 import com.planogram.planogrambackend.planogram.repository.PlanogramRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -32,7 +31,6 @@ public class InspectionServiceImpl implements InspectionService {
     private final AnalysisSessionRepository sessionRepository;
     private final InspectionProducer inspectionProducer;
     private final PlanogramService planogramService;
-    private final OrganizationStoreRepository organizationStoreRepository;
     private final PlanogramRepository planogramRepository;
     private final StoreRepository storeRepository;
 
@@ -49,7 +47,7 @@ public class InspectionServiceImpl implements InspectionService {
         var planogram = planogramService.getPlanogramById(request.getPlanogramId());
         com.planogram.planogrambackend.media.service.MediaAccess.requireOwnedUrl(request.getOriginalImageUrl());
         if (!java.util.Objects.equals(planogram.getStoreId(), request.getStoreId())
-                || !organizationStoreRepository.existsByOrgIdAndStoreIdAndIsActiveTrue(currentOrgId, request.getStoreId())) {
+                || !isActiveStoreInOrganization(request.getStoreId(), currentOrgId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Store must match the organization's planogram");
         }
         SessionContext context = new SessionContext(currentOrgId, currentUserId, request.getStoreId(), request.getPlanogramId());
@@ -119,8 +117,7 @@ public class InspectionServiceImpl implements InspectionService {
         }
         var planogram = planogramService.getPlanogramById(context.getPlanogramId());
         if (!java.util.Objects.equals(planogram.getStoreId(), context.getStoreId())
-                || !organizationStoreRepository.existsByOrgIdAndStoreIdAndIsActiveTrue(
-                        context.getOrgId(), context.getStoreId())) {
+                || !isActiveStoreInOrganization(context.getStoreId(), context.getOrgId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Inspection resource is not assigned to this organization");
         }
         if ("COMPLETED".equals(request.getStatus()) && (request.getComplianceResult() == null
@@ -180,8 +177,7 @@ public class InspectionServiceImpl implements InspectionService {
         var planogram = planogramRepository.findByPlanogramIdAndOrgId(context.getPlanogramId(), orgId)
                 .orElseThrow(this::inspectionNotFound);
         if (!orgId.equals(planogram.getOrgId()) || !context.getStoreId().equals(planogram.getStoreId())
-                || !organizationStoreRepository.existsByOrgIdAndStoreIdAndIsActiveTrue(orgId, context.getStoreId())
-                || storeRepository.findByStoreId(context.getStoreId()).isEmpty()) {
+                || !isActiveStoreInOrganization(context.getStoreId(), orgId)) {
             throw inspectionNotFound();
         }
         return session;
@@ -194,6 +190,12 @@ public class InspectionServiceImpl implements InspectionService {
 
     private ResponseStatusException inspectionNotFound() {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, "Inspection session not found");
+    }
+
+    private boolean isActiveStoreInOrganization(String storeId, String orgId) {
+        return storeRepository.findByStoreIdAndOrgId(storeId, orgId)
+                .map(store -> Boolean.TRUE.equals(store.getIsActive()))
+                .orElse(false);
     }
 
     private String currentOrgId() {

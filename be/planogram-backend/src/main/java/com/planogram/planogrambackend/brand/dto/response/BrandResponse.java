@@ -9,5 +9,7 @@ public class BrandResponse {
 
     private String brandName;
 
+    private String description;
+
     private Boolean isActive;
 }

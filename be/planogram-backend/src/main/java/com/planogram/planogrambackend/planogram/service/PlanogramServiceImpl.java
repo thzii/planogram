@@ -23,7 +23,6 @@ import com.planogram.planogrambackend.planogram.repository.PlanogramRepository;
 import com.planogram.planogrambackend.product.entity.Product;
 import com.planogram.planogrambackend.product.mapper.ProductReferenceImageResponseMapper;
 import com.planogram.planogrambackend.product.repository.ProductRepository;
-import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
 import com.planogram.planogrambackend.store.entity.Store;
 import lombok.RequiredArgsConstructor;
@@ -66,7 +65,6 @@ public class PlanogramServiceImpl implements PlanogramService {
 
     private final UserRepository userRepository;
 
-    private final OrganizationStoreRepository organizationStoreRepository;
     private final StoreRepository storeRepository;
 
     @Override
@@ -485,16 +483,9 @@ public class PlanogramServiceImpl implements PlanogramService {
             String orgId
     ) {
 
-        if (!organizationStoreRepository
-                .existsByOrgIdAndStoreIdAndIsActiveTrue(
-                        orgId,
-                        storeId
-                )) {
-
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Store is not assigned to this organization");
-        }
-        Store store = storeRepository.findByStoreId(storeId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Store not found"));
+        Store store = storeRepository.findByStoreIdAndOrgId(storeId, orgId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN, "Store does not belong to this organization"));
         if (!Boolean.TRUE.equals(store.getIsActive())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Store is inactive");
         }
@@ -987,10 +978,6 @@ public class PlanogramServiceImpl implements PlanogramService {
                 product.getSkuCode()
         );
 
-        response.setItemCode(
-                product.getItemCode()
-        );
-
         response.setProductName(
                 product.getProductName()
         );
@@ -1018,19 +1005,6 @@ public class PlanogramServiceImpl implements PlanogramService {
             response.setCategoryName(
                     product.getCategory()
                             .getCategoryName()
-            );
-        }
-
-        if (product.getSubCategory() != null) {
-
-            response.setSubCategoryId(
-                    product.getSubCategory()
-                            .getSubCategoryId()
-            );
-
-            response.setSubCategoryName(
-                    product.getSubCategory()
-                            .getSubCategoryName()
             );
         }
 

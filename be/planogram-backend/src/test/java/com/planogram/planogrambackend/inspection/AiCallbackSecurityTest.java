@@ -11,7 +11,8 @@ import com.planogram.planogrambackend.inspection.repository.AnalysisSessionRepos
 import com.planogram.planogrambackend.inspection.service.*;
 import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
-import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
+import com.planogram.planogrambackend.store.entity.Store;
+import com.planogram.planogrambackend.store.repository.StoreRepository;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -57,7 +58,7 @@ class AiCallbackSecurityTest {
     private JwtUtil jwt;
     private AnalysisSessionRepository sessions;
     private PlanogramService planograms;
-    private OrganizationStoreRepository assignments;
+    private StoreRepository stores;
     private AnalysisSession session;
 
     @Configuration
@@ -72,12 +73,12 @@ class AiCallbackSecurityTest {
         @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users) { return new JwtAuthFilter(jwt, users); }
         @Bean AnalysisSessionRepository sessions() { return mock(AnalysisSessionRepository.class); }
         @Bean PlanogramService planograms() { return mock(PlanogramService.class); }
-        @Bean OrganizationStoreRepository assignments() { return mock(OrganizationStoreRepository.class); }
+        @Bean StoreRepository stores() { return mock(StoreRepository.class); }
         @Bean InspectionService inspectionService(AnalysisSessionRepository sessions, PlanogramService planograms,
-                                                 OrganizationStoreRepository assignments) {
-            return new InspectionServiceImpl(sessions, mock(InspectionProducer.class), planograms, assignments,
+                                                 StoreRepository stores) {
+            return new InspectionServiceImpl(sessions, mock(InspectionProducer.class), planograms,
                     mock(com.planogram.planogrambackend.planogram.repository.PlanogramRepository.class),
-                    mock(com.planogram.planogrambackend.store.repository.StoreRepository.class));
+                    stores);
         }
         @Bean InspectionController inspectionController(InspectionService service) {
             return new InspectionController(service, Mappers.getMapper(InspectionMapper.class));
@@ -96,7 +97,7 @@ class AiCallbackSecurityTest {
         jwt = context.getBean(JwtUtil.class);
         sessions = context.getBean(AnalysisSessionRepository.class);
         planograms = context.getBean(PlanogramService.class);
-        assignments = context.getBean(OrganizationStoreRepository.class);
+        stores = context.getBean(StoreRepository.class);
         session = new AnalysisSession();
         session.setSessionId("session");
         session.setStatus("PENDING");
@@ -107,7 +108,7 @@ class AiCallbackSecurityTest {
         planogram.setPlanogramId("planogram");
         planogram.setStoreId("store");
         when(planograms.getPlanogramById("planogram")).thenReturn(planogram);
-        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store")).thenReturn(true);
+        when(stores.findByStoreIdAndOrgId("store", "org-a")).thenReturn(Optional.of(new Store()));
         mvc = MockMvcBuilders.webAppContextSetup(context)
                 .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
     }
@@ -134,7 +135,7 @@ class AiCallbackSecurityTest {
     @Test void missingCredentialsAndSecretAloneReturn401() throws Exception {
         mvc.perform(callback(COMPLETED)).andExpect(status().isUnauthorized());
         mvc.perform(callback(COMPLETED).header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
-        verifyNoInteractions(sessions, planograms, assignments);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @ParameterizedTest
@@ -142,20 +143,20 @@ class AiCallbackSecurityTest {
     void normalRoleJwtCannotSubmitCallback(String role) throws Exception {
         mvc.perform(callback(COMPLETED).header("Authorization", bearer(role, "org-a")))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(sessions, planograms, assignments);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @Test void invalidWorkerSecretReturns401() throws Exception {
         mvc.perform(callback(COMPLETED).header("Authorization", bearer("ADMIN", "org-a"))
                 .header(AiCallbackAuthFilter.HEADER, "invalid-fixture-secret"))
                 .andExpect(status().isUnauthorized());
-        verifyNoInteractions(sessions, planograms, assignments);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @Test void invalidJwtWithCorrectSecretReturns401() throws Exception {
         mvc.perform(callback(COMPLETED).header("Authorization", "Bearer invalid-fixture-jwt")
                 .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
-        verifyNoInteractions(sessions, planograms, assignments);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @ParameterizedTest
@@ -164,7 +165,7 @@ class AiCallbackSecurityTest {
         context.close();
         initialize(secret);
         mvc.perform(worker(COMPLETED)).andExpect(status().isUnauthorized());
-        verifyNoInteractions(sessions, planograms, assignments);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @Test void validWorkerPersistsCurrentPayloadAndReturnsExistingSuccess() throws Exception {
@@ -194,7 +195,7 @@ class AiCallbackSecurityTest {
     @Test void nonexistentSessionReturns404() throws Exception {
         mvc.perform(worker(COMPLETED.replace("\"session\"", "\"missing\""))).andExpect(status().isNotFound());
         verify(sessions, never()).save(any());
-        verifyNoInteractions(planograms, assignments);
+        verifyNoInteractions(planograms, stores);
     }
 
     @Test void otherOrganizationCannotSubmitResult() throws Exception {
@@ -229,7 +230,7 @@ class AiCallbackSecurityTest {
     }
 
     @Test void revokedStoreAssignmentPreventsPersistence() throws Exception {
-        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store")).thenReturn(false);
+        when(stores.findByStoreIdAndOrgId("store", "org-a")).thenReturn(Optional.empty());
         mvc.perform(worker(COMPLETED)).andExpect(status().isForbidden());
         verify(sessions, never()).save(any());
     }
@@ -243,7 +244,7 @@ class AiCallbackSecurityTest {
         assertEquals(state, session.getStatus());
         assertEquals(25.0, session.getTotalComplianceScore());
         verify(sessions, never()).save(any());
-        verifyNoInteractions(planograms, assignments);
+        verifyNoInteractions(planograms, stores);
     }
 
     @Test void inappropriateSessionStateReturns409() throws Exception {
@@ -261,7 +262,7 @@ class AiCallbackSecurityTest {
     @Test void reservedTenantReturns401() throws Exception {
         mvc.perform(callback(COMPLETED).header("Authorization", bearer("ADMIN", TenantContext.DEFAULT_TENANT))
                 .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
-        verifyNoInteractions(sessions, planograms, assignments);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @Test void ordinaryAuthenticationCannotBypassServiceGuard() {
@@ -276,7 +277,7 @@ class AiCallbackSecurityTest {
         SecurityContextHolder.clearContext();
         assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ResponseStatusException.class,
                 () -> service.updateSessionWithAiResult(request)).getStatusCode());
-        verifyNoInteractions(sessions, planograms, assignments);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @Test void unexpectedFailureDoesNotExposeInternalError() throws Exception {

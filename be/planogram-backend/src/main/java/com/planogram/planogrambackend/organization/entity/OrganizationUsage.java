@@ -1,6 +1,7 @@
 package com.planogram.planogrambackend.organization.entity;
 
-import com.planogram.planogrambackend.common.entity.BaseEntity;import jakarta.persistence.*;
+import com.planogram.planogrambackend.common.entity.OrganizationOwnedEntity;
+import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
@@ -9,7 +10,7 @@ import lombok.*;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class OrganizationUsage extends BaseEntity {
+public class OrganizationUsage extends OrganizationOwnedEntity {
 
     @Id
     @Column(name = "UsageID", length = 36)

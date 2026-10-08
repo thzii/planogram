@@ -19,7 +19,6 @@ import com.planogram.planogrambackend.planogram.repository.PlanogramRepository;
 import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,21 +40,18 @@ class InspectionServiceTest {
     @BeforeEach void setup() {
         repository = mock(AnalysisSessionRepository.class);
         PlanogramService planograms = mock(PlanogramService.class);
-        OrganizationStoreRepository assignments = mock(OrganizationStoreRepository.class);
         PlanogramResponse planogram = new PlanogramResponse();
         planogram.setPlanogramId("planogram");
         planogram.setStoreId("store");
         when(planograms.getPlanogramById("planogram")).thenReturn(planogram);
-        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store")).thenReturn(true);
         PlanogramRepository planogramRepository = mock(PlanogramRepository.class);
         Planogram entity = new Planogram();
         entity.setPlanogramId("planogram");entity.setOrgId("org-a");entity.setStoreId("store");
         when(planogramRepository.findByPlanogramIdAndOrgId("planogram", "org-a")).thenReturn(Optional.of(entity));
         StoreRepository stores = mock(StoreRepository.class);
-        when(stores.findByStoreId("store")).thenReturn(Optional.of(new Store()));
+        when(stores.findByStoreIdAndOrgId("store", "org-a")).thenReturn(Optional.of(new Store()));
         producer = mock(InspectionProducer.class);
-        service = new InspectionServiceImpl(repository, producer, planograms, assignments,
-                planogramRepository, stores);
+        service = new InspectionServiceImpl(repository, producer, planograms, planogramRepository, stores);
         TenantContext.setTenantId("org-a");
         SecurityContextHolder.getContext().setAuthentication(new AiWorkerAuthenticationToken("user"));
         session = new AnalysisSession();

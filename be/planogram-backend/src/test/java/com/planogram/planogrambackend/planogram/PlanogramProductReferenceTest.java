@@ -15,7 +15,6 @@ import com.planogram.planogrambackend.product.entity.Product;
 import com.planogram.planogrambackend.product.entity.ProductReferenceImage;
 import com.planogram.planogrambackend.product.mapper.ProductReferenceImageResponseMapper;
 import com.planogram.planogrambackend.product.repository.ProductRepository;
-import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +41,7 @@ class PlanogramProductReferenceTest {
         service = new PlanogramServiceImpl(planograms, selections, mock(PlanogramConfigRepository.class),
                 Mappers.getMapper(PlanogramMapper.class), products, new ProductReferenceImageResponseMapper(),
                 mock(CompetitorProductRepository.class), mock(OrganizationCompetitorProductRepository.class),
-                mock(UserRepository.class), mock(OrganizationStoreRepository.class), mock(StoreRepository.class));
+                mock(UserRepository.class), mock(StoreRepository.class));
         Planogram planogram = new Planogram();
         planogram.setPlanogramId("planogram");
         planogram.setOrgId("org-a");

@@ -1,48 +1,54 @@
 package com.planogram.planogrambackend.organization.entity;
 
-import com.planogram.planogrambackend.common.entity.BaseEntity;import jakarta.persistence.*;
-import lombok.*;
-import org.springframework.data.annotation.CreatedDate;
-import org.springframework.data.annotation.LastModifiedDate;
-import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
-import java.time.LocalDateTime;
+import com.planogram.planogrambackend.common.entity.BaseEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
-@Table(name = "ORGANIZATION")
-@EntityListeners(AuditingEntityListener.class)
+@Table(name = "organization")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class Organization {
+public class Organization extends BaseEntity {
 
     @Id
-    @Column(name = "OrgID", length = 36)
+    @Column(name = "OrgID", nullable = false, length = 64)
     private String orgId;
 
-    @Column(name = "OrgName", nullable = false)
+    @Column(name = "OrgName", nullable = false, length = 255)
     private String orgName;
 
-    @Column(name = "ContactEmail")
+    @Column(name = "ContactName", length = 150)
+    private String contactName;
+
+    @Column(name = "ContactEmail", length = 255)
     private String contactEmail;
 
-    @Column(name = "ContactPhone", length = 50)
+    @Column(name = "ContactPhone", length = 30)
     private String contactPhone;
 
-    @Column(name = "SubscriptionPlan", nullable = false, length = 50)
-    private String subscriptionPlan;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "SubscriptionPlan", nullable = false)
+    private SubscriptionPlan subscriptionPlan = SubscriptionPlan.TRIAL;
 
-    @Column(name = "Status", nullable = false, length = 50)
-    private String status;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "Status", nullable = false)
+    private OrganizationStatus status = OrganizationStatus.ACTIVE;
 
-    @CreatedDate
-    @Column(name = "CreatedAt", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
+    @Column(name = "CreatedBy", length = 64)
+    private String createdBy;
 
-    @LastModifiedDate
-    @Column(name = "UpdatedAt")
-    private LocalDateTime updatedAt;
+    @Column(name = "UpdatedBy", length = 64)
+    private String updatedBy;
 }
 
 

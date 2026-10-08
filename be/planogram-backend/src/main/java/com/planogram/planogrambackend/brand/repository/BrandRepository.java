@@ -3,20 +3,13 @@ package com.planogram.planogrambackend.brand.repository;
 import com.planogram.planogrambackend.brand.entity.Brand;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import java.util.List;
 import java.util.Optional;
 
 public interface BrandRepository extends JpaRepository<Brand, String> {
 
-    List<Brand> findAllByOrgId(String orgId);
+    Optional<Brand> findByBrandId(String brandId);
 
-    Optional<Brand> findByBrandIdAndOrgId(
-            String brandId,
-            String orgId
-    );
+    boolean existsByBrandName(String brandName);
 
-    boolean existsByBrandNameAndOrgId(
-            String brandName,
-            String orgId
-    );
+    boolean existsByBrandNameAndBrandIdNot(String brandName, String brandId);
 }

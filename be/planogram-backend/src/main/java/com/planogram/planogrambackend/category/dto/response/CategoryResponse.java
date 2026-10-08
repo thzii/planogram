@@ -9,5 +9,7 @@ public class CategoryResponse {
 
     private String categoryName;
 
+    private String description;
+
     private Boolean isActive;
 }

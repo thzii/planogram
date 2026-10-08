@@ -5,129 +5,77 @@ import com.planogram.planogrambackend.category.dto.response.CategoryResponse;
 import com.planogram.planogrambackend.category.entity.Category;
 import com.planogram.planogrambackend.category.mapper.CategoryMapper;
 import com.planogram.planogrambackend.category.repository.CategoryRepository;
-import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class CategoryServiceImpl implements CategoryService {
 
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
 
     @Override
+    @Transactional
     public CategoryResponse createCategory(CategoryRequest request) {
-
-        String orgId = TenantContext.getTenantId();
-
-        if (request.getCategoryName() == null ||
-                request.getCategoryName().trim().isEmpty()) {
-
-            throw new RuntimeException("Category name is required");
-        }
-
-        String categoryName = request.getCategoryName().trim();
-
-        if (categoryRepository.existsByCategoryNameAndOrgId(
-                categoryName,
-                orgId
-        )) {
-            throw new RuntimeException(
-                    "Category already exists: " + categoryName
-            );
+        String categoryName = requireName(request == null ? null : request.getCategoryName());
+        if (categoryRepository.existsByCategoryName(categoryName)) {
+            throw new RuntimeException("Category already exists: " + categoryName);
         }
 
         Category category = categoryMapper.toEntity(request);
-
         category.setCategoryId(UUID.randomUUID().toString());
-        category.setOrgId(orgId);
-
+        category.setCategoryName(categoryName);
+        category.setDescription(trimToNull(category.getDescription()));
         if (category.getIsActive() == null) {
             category.setIsActive(true);
         }
-
-        Category savedCategory = categoryRepository.save(category);
-
-        return categoryMapper.toResponse(savedCategory);
+        return categoryMapper.toResponse(categoryRepository.save(category));
     }
 
     @Override
     public List<CategoryResponse> getAllCategories() {
-
-        String orgId = TenantContext.getTenantId();
-
-        return categoryRepository.findAllByOrgId(orgId)
-                .stream()
-                .map(categoryMapper::toResponse)
-                .collect(Collectors.toList());
+        return categoryRepository.findAll().stream().map(categoryMapper::toResponse).toList();
     }
 
     @Override
     public CategoryResponse getCategoryById(String id) {
-
-        String orgId = TenantContext.getTenantId();
-
-        Category category = categoryRepository
-                .findByCategoryIdAndOrgId(id, orgId)
-                .orElseThrow(() ->
-                        new RuntimeException("Category not found")
-                );
-
-        return categoryMapper.toResponse(category);
+        return categoryMapper.toResponse(categoryRepository.findByCategoryId(id)
+                .orElseThrow(() -> new RuntimeException("Category not found")));
     }
 
     @Override
-    public CategoryResponse updateCategory(
-            String id,
-            CategoryRequest request
-    ) {
-
-        String orgId = TenantContext.getTenantId();
-
-        Category category = categoryRepository
-                .findByCategoryIdAndOrgId(id, orgId)
-                .orElseThrow(() ->
-                        new RuntimeException("Category not found")
-                );
-
-        if (request.getCategoryName() != null &&
-                !request.getCategoryName().trim().isEmpty()) {
-
-            String newName = request.getCategoryName().trim();
-
-            boolean duplicate =
-                    categoryRepository.existsByCategoryNameAndOrgId(
-                            newName,
-                            orgId
-                    );
-
-            if (duplicate &&
-                    !newName.equalsIgnoreCase(
-                            category.getCategoryName()
-                    )) {
-
-                throw new RuntimeException(
-                        "Category already exists: " + newName
-                );
-            }
+    @Transactional
+    public CategoryResponse updateCategory(String id, CategoryRequest request) {
+        Category category = categoryRepository.findByCategoryId(id)
+                .orElseThrow(() -> new RuntimeException("Category not found"));
+        String categoryName = requireName(request == null ? null : request.getCategoryName());
+        if (categoryRepository.existsByCategoryNameAndCategoryIdNot(categoryName, id)) {
+            throw new RuntimeException("Category already exists: " + categoryName);
         }
 
         categoryMapper.updateEntityFromRequest(request, category);
+        category.setCategoryName(categoryName);
+        category.setDescription(trimToNull(category.getDescription()));
+        return categoryMapper.toResponse(categoryRepository.save(category));
+    }
 
-        if (category.getCategoryName() != null) {
-            category.setCategoryName(
-                    category.getCategoryName().trim()
-            );
+    private String requireName(String value) {
+        String normalized = trimToNull(value);
+        if (normalized == null) {
+            throw new RuntimeException("Category name is required");
         }
+        return normalized;
+    }
 
-        Category updatedCategory =
-                categoryRepository.save(category);
-
-        return categoryMapper.toResponse(updatedCategory);
+    private String trimToNull(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

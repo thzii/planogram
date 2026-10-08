@@ -120,10 +120,11 @@ public class SecurityConfig {
 
                         /*
                          * ==============================
-                         * STORE MASTER
+                         * STORE MANAGEMENT
                          * ==============================
                          *
-                         * Store là global master data.
+                         * Store ownership is enforced by Store.OrgID in the
+                         * service layer. Route-role changes belong to P0-003.
                          *
                          * Chỉ SYSTEM_ADMIN:
                          * - Create
@@ -154,26 +155,11 @@ public class SecurityConfig {
 
                         /*
                          * ==============================
-                         * ORGANIZATION STORE
-                         * ==============================
-                         *
-                         * Chỉ SYSTEM_ADMIN được:
-                         * - Assign Store
-                         * - Xem mapping
-                         * - Remove mapping
-                         */
-
-                        .requestMatchers(
-                                "/api/organization-stores/**"
-                        ).hasRole("SYSTEM_ADMIN")
-
-                        /*
-                         * ==============================
                          * ORGANIZATION STORE VIEW
                          * ==============================
                          *
-                         * Organization users chỉ được
-                         * xem Store đã được assign.
+                         * Organization users only see stores whose OrgID
+                         * matches the authenticated organization.
                          */
                         .requestMatchers(
                                 HttpMethod.GET,

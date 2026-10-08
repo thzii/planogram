@@ -5,65 +5,47 @@ import com.planogram.planogrambackend.product.service.ProductReferenceImagePolic
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
-import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class ProductReferenceImagePolicyTest {
-    @Test void omittedOrBlankLegacyInputDoesNotRequestDeletion() {
-        ProductRequest request = new ProductRequest();
-        assertNull(ProductReferenceImagePolicy.normalizeAndValidate(request));
-        request.setReferenceImageUrl(" \t ");
-        assertNull(ProductReferenceImagePolicy.normalizeAndValidate(request));
+
+    @Test
+    void omittedImagePreservesThumbnailOnUpdate() {
+        assertNull(ProductReferenceImagePolicy.normalizeAndValidate(new ProductRequest()));
     }
 
-    @Test void trimsAndDeduplicatesExactUrlsAcrossBothInputs() {
+    @Test
+    void canonicalAndLegacyAliasesCanSpecifyTheSameThumbnail() {
         ProductRequest request = new ProductRequest();
-        request.setReferenceImageUrls(List.of(" https://example/a ", "https://example/a", "https://example/A"));
-        request.setReferenceImageUrl(" https://example/a ");
-        assertEquals(List.of("https://example/a", "https://example/A"),
+        request.setThumbnailUrl(" https://example/a ");
+        request.setReferenceImageUrl("https://example/a");
+        request.setReferenceImageUrls(List.of("https://example/a"));
+        assertEquals(List.of("https://example/a"),
                 ProductReferenceImagePolicy.normalizeAndValidate(request));
     }
 
-    @Test void oneAndTwoReferencesAreAcceptedWithoutThreeImageMinimum() {
+    @Test
+    void conflictingOrMultipleImagesAreRejectedWithoutFakePersistence() {
         ProductRequest request = new ProductRequest();
-        request.setReferenceImageUrl(" https://example/a ");
-        assertEquals(List.of("https://example/a"), ProductReferenceImagePolicy.normalizeAndValidate(request));
+        request.setThumbnailUrl("https://example/a");
+        request.setReferenceImageUrl("https://example/b");
+        assertThrows(IllegalArgumentException.class,
+                () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
+        request.setThumbnailUrl(null);
+        request.setReferenceImageUrl(null);
         request.setReferenceImageUrls(List.of("https://example/a", "https://example/b"));
-        assertEquals(2, ProductReferenceImagePolicy.normalizeAndValidate(request).size());
+        assertThrows(IllegalArgumentException.class,
+                () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
     }
 
-    @Test void maximumAppliesAfterDeduplication() {
+    @Test
+    void capacityMatchesCanonicalThumbnailColumn() {
         ProductRequest request = new ProductRequest();
-        request.setReferenceImageUrls(IntStream.range(0, 8).mapToObj(i -> "https://example/" + i).toList());
-        request.setReferenceImageUrl(" https://example/0 ");
-        assertEquals(8, ProductReferenceImagePolicy.normalizeAndValidate(request).size());
-        request.setReferenceImageUrls(IntStream.range(0, 9).mapToObj(i -> "https://example/" + i).toList());
-        assertThrows(IllegalArgumentException.class, () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
-    }
-
-    @Test void explicitReplacementCannotSilentlyAppendLegacyUrlOutsideTheList() {
-        ProductRequest request = new ProductRequest();
-        request.setReferenceImageUrls(List.of("https://example/new"));
-        request.setReferenceImageUrl("https://example/old");
-        assertThrows(IllegalArgumentException.class, () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
-    }
-
-    @Test void emptyOrInvalidExplicitListCannotBecomeDeleteAll() {
-        ProductRequest request = new ProductRequest();
-        request.setReferenceImageUrls(List.of());
-        assertThrows(IllegalArgumentException.class, () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
-        request.setReferenceImageUrls(List.of(" "));
-        assertThrows(IllegalArgumentException.class, () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
-    }
-
-    @Test void urlCapacityMatchesActualLegacyColumnIncludingUnicodeCharacters() {
-        ProductRequest request = new ProductRequest();
-        request.setReferenceImageUrl("a".repeat(1000));
-        assertEquals(1000, ProductReferenceImagePolicy.normalizeAndValidate(request).getFirst().length());
-        request.setReferenceImageUrl("a".repeat(1001));
-        assertThrows(IllegalArgumentException.class, () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
-        request.setReferenceImageUrl("\uD83D\uDE00".repeat(1000));
-        assertEquals(1, ProductReferenceImagePolicy.normalizeAndValidate(request).size());
+        request.setThumbnailUrl("a".repeat(2048));
+        assertEquals(2048, ProductReferenceImagePolicy.normalizeAndValidate(request).getFirst().length());
+        request.setThumbnailUrl("a".repeat(2049));
+        assertThrows(IllegalArgumentException.class,
+                () -> ProductReferenceImagePolicy.normalizeAndValidate(request));
     }
 }

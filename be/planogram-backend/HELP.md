@@ -35,7 +35,9 @@ already be reachable. This startup command does not start Docker services. Keep
 the current Compose configuration, including `elestio/minio:latest`, its ports,
 bucket configuration and storage volumes.
 
-Hibernate uses `ddl-auto: validate`; startup does not apply SQL migrations.
+The canonical clean-database schema is `database/schema.sql`. Run it only
+against an empty database; see `database/README.md` before migrating the legacy
+root-level dump. Hibernate uses `ddl-auto: validate`; startup does not apply SQL migrations.
 If startup reports missing properties, invalid JWT configuration, connection
 errors or schema-validation errors, resolve the owner-provided environment or
 approved schema prerequisites. Do not reset data or change `ddl-auto` to bypass

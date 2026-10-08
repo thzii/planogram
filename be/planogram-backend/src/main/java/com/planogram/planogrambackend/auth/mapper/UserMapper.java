@@ -20,6 +20,8 @@ public interface UserMapper {
     @Mapping(target = "refreshTokenExpiry", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "updatedBy", ignore = true)
     User toEntity(CreateUserRequest request);
 
     UserResponse toResponse(User entity);
@@ -35,6 +37,8 @@ public interface UserMapper {
     @Mapping(target = "isActive", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "updatedBy", ignore = true)
     void updateEntityFromRequest(
             UpdateUserRequest request,
             @MappingTarget User entity
