@@ -135,7 +135,7 @@ class PipelineContractTest(unittest.TestCase):
         image = np.zeros((16, 16, 3), dtype=np.uint8)
         objects, score, kpis = pipeline.run(image, {"p1": [1.0, 0.0]}, [])
         self.assertEqual(objects, [])
-        self.assertEqual(score, 0.0)
+        self.assertIsNone(score)  # No expectations cannot yield a compliance score.
         self.assertTrue(kpis)
 
 

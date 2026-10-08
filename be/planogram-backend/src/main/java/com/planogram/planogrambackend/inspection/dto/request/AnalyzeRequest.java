@@ -1,0 +1,16 @@
+package com.planogram.planogrambackend.inspection.dto.request;
+
+import lombok.Data;
+
+@Data
+public class AnalyzeRequest {
+    private String planogramId;
+    private String storeId;
+    private String originalImageUrl;
+
+    // Tọa độ vùng kệ
+    private Integer zoneX1;
+    private Integer zoneY1;
+    private Integer zoneX2;
+    private Integer zoneY2;
+}

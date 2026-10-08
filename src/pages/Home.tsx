@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import RevealLayer from '../components/RevealLayer';
@@ -12,34 +12,6 @@ import heroVideo from '../assets/202608230349.mp4';
 const SPOTLIGHT_R = 220;
 
 const Home: React.FC = () => {
-  /* ── Cursor spotlight state ──────────────── */
-  const mouse = useRef({ x: -999, y: -999 });
-  const smooth = useRef({ x: -999, y: -999 });
-  const rafRef = useRef<number | null>(null);
-  const [cursorPos, setCursorPos] = useState({ x: -999, y: -999 });
-
-  useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      mouse.current.x = e.clientX;
-      mouse.current.y = e.clientY;
-    };
-
-    const loop = () => {
-      smooth.current.x += (mouse.current.x - smooth.current.x) * 0.12;
-      smooth.current.y += (mouse.current.y - smooth.current.y) * 0.12;
-      setCursorPos({ x: smooth.current.x, y: smooth.current.y });
-      rafRef.current = requestAnimationFrame(loop);
-    };
-
-    window.addEventListener('mousemove', handleMouseMove);
-    rafRef.current = requestAnimationFrame(loop);
-
-    return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    };
-  }, []);
-
   return (
     <div className="min-h-screen bg-[#FAFAFA] tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
       <Navbar />
@@ -60,8 +32,6 @@ const Home: React.FC = () => {
         {/* Layer 2 — Reveal layer (z-30) */}
         <RevealLayer
           image={BG_IMAGE_2}
-          cursorX={cursorPos.x}
-          cursorY={cursorPos.y}
           spotlightR={SPOTLIGHT_R}
           bgPosition="calc(50% + 190px) center"
         />

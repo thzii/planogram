@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
 import { analyses } from '../data/analyses';
@@ -28,6 +27,8 @@ const History: React.FC = () => {
             </h1>
           </div>
 
+          <p className="mb-6 text-sm text-lt-muted">Demo history: these sample entries are not saved analysis sessions.</p>
+
           {/* Filters */}
           <div className="flex gap-2 mb-8">
             {([
@@ -52,9 +53,8 @@ const History: React.FC = () => {
           {/* Analysis List */}
           <div className="space-y-3">
             {filteredAnalyses.map((analysis) => (
-              <Link
+              <div
                 key={analysis.id}
-                to={`/results/${analysis.id}`}
                 className="lt-card lt-card-link block p-6"
               >
                 <div className="flex items-start justify-between">
@@ -91,7 +91,7 @@ const History: React.FC = () => {
                     <p className="text-lt-dim text-xs mt-1">Compliance</p>
                   </div>
                 </div>
-              </Link>
+              </div>
             ))}
           </div>
 

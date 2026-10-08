@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, LogOut } from 'lucide-react';
 import MobileMenu from './MobileMenu';
+import { apiErrorMessage } from '../api/errors';
+import { useAuth } from '../auth/authContext';
+import { productReadRoles } from '../api/auth';
 
 const navItems = [
   { label: 'Overview', path: '/overview' },
@@ -13,26 +16,23 @@ const navItems = [
 
 const Navbar: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { status, user, logout } = useAuth();
+  const isAuthenticated = status === 'authenticated' && user !== null;
+  const visibleItems = navItems.filter(item => item.path !== '/products' ||
+    (user && productReadRoles.includes(user.role)));
   const location = useLocation();
   const navigate = useNavigate();
   // Light theme across all pages — home has a hero image so inherits the same look
   const isLight = true;
 
-  useEffect(() => {
-    const checkAuth = () => {
-      const auth = localStorage.getItem('isAuthenticated');
-      setIsAuthenticated(auth === 'true');
-    };
-    checkAuth();
-    window.addEventListener('storage', checkAuth);
-    return () => window.removeEventListener('storage', checkAuth);
-  }, []);
-
-  const handleLogout = () => {
-    localStorage.removeItem('isAuthenticated');
-    setIsAuthenticated(false);
-    navigate('/');
+  const handleLogout = async () => {
+    const pending = logout();
+    navigate('/login', { replace: true });
+    try {
+      await pending;
+    } catch (error) {
+      alert(apiErrorMessage(error, 'The server could not confirm sign-out.'));
+    }
   };
 
   return (
@@ -55,7 +55,7 @@ const Navbar: React.FC = () => {
         {/* CENTER — Desktop Navigation Pill */}
         {isAuthenticated && (
           <div className={`hidden md:flex absolute left-1/2 -translate-x-1/2 backdrop-blur-md rounded-full px-2 py-1.5 items-center gap-0.5 ${isLight ? 'bg-[#0F1115]/[0.04] border border-[#0F1115]/10 shadow-sm' : 'bg-white/[0.12] border border-white/20'}`}>
-            {navItems.map((item) => {
+            {visibleItems.map((item) => {
               const isActive = location.pathname === item.path;
               return (
                 <Link
@@ -106,6 +106,7 @@ const Navbar: React.FC = () => {
         isOpen={mobileOpen} 
         onClose={() => setMobileOpen(false)}
         isAuthenticated={isAuthenticated}
+        navItems={visibleItems}
         onLogout={handleLogout}
         isLight={isLight}
       />

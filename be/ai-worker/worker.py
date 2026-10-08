@@ -1,52 +1,26 @@
 import json
 import time
-import requests
 import traceback
 from kafka import KafkaConsumer
+from kafka.structs import TopicPartition, OffsetAndMetadata
 import cv2
 import urllib.request
 import numpy as np
 
-from backend_client import auth_headers, fetch_planogram
+from backend_client import fetch_planogram, fetch_products, report_result, download_media
 from candidate_embeddings import build_candidate_embeddings
 from core.config import config
 from core.pipeline import AnalysisPipeline
+from core.compliance import compare_planogram
 from detector.yolo26_detector import YOLO26Detector
 from recognizer.dinov2_recognizer import DinoV2Recognizer
 from matcher.cosine_matcher import CosineMatcher
 
 def download_image(url: str) -> np.ndarray:
     """Downloads an image from URL and decodes it to an OpenCV BGR array, then converts to RGB."""
-    resp = urllib.request.urlopen(url)
-    image = np.asarray(bytearray(resp.read()), dtype="uint8")
+    image = np.asarray(bytearray(download_media(url)), dtype="uint8")
     image = cv2.imdecode(image, cv2.IMREAD_COLOR)
     return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-
-def report_result(session_id: str, status: str, payload: dict = None, error_msg: str = None):
-    """Sends HTTP callback to Java Backend."""
-    data = {
-        "sessionId": session_id,
-        "status": status,
-        "aiModelVersion": "YOLO26-DINOv2-Cosine-v1",
-        "processingTimeMs": 0
-    }
-    if payload:
-        data.update(payload)
-    if error_msg:
-        # Attach error to a metric log or violation if backend supports it. For now just log it.
-        print(f"Error for session {session_id}: {error_msg}")
-
-    headers = {}
-    try:
-        headers = auth_headers()
-    except Exception:
-        # Do not invent credentials; callback still attempted without Bearer if unset.
-        pass
-
-    try:
-        requests.post(config.BACKEND_API_URL, json=data, headers=headers, timeout=10)
-    except Exception as e:
-        print(f"Failed to report result to backend: {e}")
 
 def run_worker():
     print("Initializing AI Pipeline models...")
@@ -65,7 +39,7 @@ def run_worker():
         config.KAFKA_TOPIC,
         bootstrap_servers=[config.KAFKA_BROKER],
         auto_offset_reset='earliest',
-        enable_auto_commit=True,
+        enable_auto_commit=False,
         group_id='planogram-ai-worker',
         value_deserializer=lambda x: json.loads(x.decode('utf-8'))
     )
@@ -93,15 +67,26 @@ def run_worker():
                 raise ValueError("planogramId is missing")
 
             planogram = fetch_planogram(str(planogram_id))
+            if planogram.get('planogramId') != str(planogram_id):
+                raise ValueError('Planogram response identifier mismatch')
+            if planogram.get('storeId') != event.get('storeId'):
+                raise ValueError('Planogram store does not match the inspection')
+            # The planogram-only pool cannot identify out-of-planogram products.
+            # Extend the same embedding bridge with the existing tenant catalog.
+            catalog = fetch_products()
+            reference_pool = {p['productId']: p for p in catalog}
+            reference_pool.update({p['productId']: p for p in planogram.get('products') or []})
             candidate_embeddings = build_candidate_embeddings(
-                planogram, recognizer, download_image
-            )
-            expected_planogram = []
-            
-            # 3. Run Pipeline (bbox remains absolute pixel for crop/matching)
-            analyzed_objects, compliance_score, kpi_results = pipeline.run(
-                image, candidate_embeddings, expected_planogram
-            )
+                {'products': list(reference_pool.values())}, recognizer, download_image)
+            # Geometry and comparison use original pixel boxes, not rounded percentages.
+            analyzed_objects = pipeline.analyze(image, candidate_embeddings)
+            compliance, placements, compliance_score, recognition_score, kpi_results = compare_planogram(
+                planogram, pipeline.comparison_detections(analyzed_objects), candidate_embeddings)
+            missing_catalog = set(reference_pool) - set(candidate_embeddings)
+            if missing_catalog:
+                compliance['limitations'].append('Some catalog products lack usable references; unrecognized extras remain unknown.')
+            for product_result in compliance['products']:
+                product_result['productName'] = reference_pool.get(product_result['productId'], {}).get('productName')
             
             # 4. Format Output for AiResultRequest
             # Convert bbox pixel → percentage at callback boundary only.
@@ -113,7 +98,8 @@ def run_worker():
                     "objectID": obj.detection_id,
                     "productID": obj.recognition.product_id,
                     "objectType": obj.detection.class_name,
-                    "detectedRowIndex": 0, # Should be calculated in validation
+                    **placements[obj.detection_id],
+                    "recognitionSimilarity": obj.recognition.similarity,
                     "bboxX": int(round(obj.detection.bbox.x / image_width * 100)),
                     "bboxY": int(round(obj.detection.bbox.y / image_height * 100)),
                     "bboxW": int(round(obj.detection.bbox.w / image_width * 100)),
@@ -124,18 +110,35 @@ def run_worker():
             payload = {
                 "processingTimeMs": int((time.time() - start_time) * 1000),
                 "totalComplianceScore": compliance_score,
-                "complianceGrade": "A" if compliance_score > 90 else ("B" if compliance_score > 70 else "C"),
+                "complianceGrade": None, # No authoritative grade thresholds exist.
+                "recognitionScore": recognition_score,
+                "complianceResult": compliance,
+                "mediaAsset": {"imageWidth": image_width, "imageHeight": image_height},
                 "detectedObjects": detected_objs_payload,
                 "sessionKpiResults": kpi_results
             }
             
-            # 5. Report Success
-            report_result(session_id, "COMPLETED", payload)
-            print(f"Session {session_id} completed successfully.")
-            
         except Exception as e:
             traceback.print_exc()
-            report_result(session_id, "FAILED", error_msg=str(e))
+            try:
+                report_result(session_id, "FAILED", error_msg=str(e))
+            except Exception:
+                traceback.print_exc()
+                # Stop before consuming/committing later offsets after a rejected callback.
+                consumer.close(autocommit=False)
+                raise
+            consumer.commit({TopicPartition(message.topic, message.partition): OffsetAndMetadata(message.offset + 1, '')})
+            continue
+
+        try:
+            report_result(session_id, "COMPLETED", payload)
+        except Exception:
+            traceback.print_exc()
+            # Do not overwrite a potentially persisted completion with FAILED.
+            consumer.close(autocommit=False)
+            raise
+        consumer.commit({TopicPartition(message.topic, message.partition): OffsetAndMetadata(message.offset + 1, '')})
+        print(f"Session {session_id} persisted successfully.")
 
 if __name__ == "__main__":
     run_worker()

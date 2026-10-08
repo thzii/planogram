@@ -27,6 +27,7 @@ const Overview: React.FC = () => {
           </div>
 
           {/* Metrics Grid */}
+          <p className="mb-6 text-sm text-lt-muted">Demo dashboard: metrics and recent analyses are sample data.</p>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-12">
             {metrics.map((metric) => (
               <div
@@ -62,9 +63,8 @@ const Overview: React.FC = () => {
 
             <div className="space-y-3">
               {analyses.map((analysis) => (
-                <Link
+                <div
                   key={analysis.id}
-                  to={`/results/${analysis.id}`}
                   className="lt-card lt-card-link block p-5"
                 >
                   <div className="flex items-center justify-between">
@@ -85,7 +85,7 @@ const Overview: React.FC = () => {
                       <p className="text-lt-dim text-xs mt-1">Compliance</p>
                     </div>
                   </div>
-                </Link>
+                </div>
               ))}
             </div>
           </div>

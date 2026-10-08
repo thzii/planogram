@@ -1,8 +1,9 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import SecretStr
 
 class AppConfig(BaseSettings):
     # Detector Configuration
-    DETECTOR_MODEL_PATH: str = "yolo26.pt"
+    DETECTOR_MODEL_PATH: str = "models/sku110k-yolo11-n640.pt"
     DETECTOR_CONF_THRESHOLD: float = 0.5
     DETECTOR_IMAGE_SIZE: int = 640
     DETECTOR_DEVICE: str = "cpu" # 'cpu', 'cuda', or 'mps'
@@ -21,6 +22,8 @@ class AppConfig(BaseSettings):
     BACKEND_JWT_TOKEN: str = ""
     BACKEND_USERNAME: str = ""
     BACKEND_PASSWORD: str = ""
+    # Separate callback trust; application JWT still supplies authenticated tenant context.
+    AI_CALLBACK_SECRET: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

@@ -3,25 +3,28 @@ import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
 import axiosClient from '../api/axiosClient';
+import { apiErrorMessage, logApiError } from '../api/errors';
+import type { LoginResponse } from '../api/auth';
+import { useAuth } from '../auth/authContext';
 
 const Login: React.FC = () => {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const res = await axiosClient.post('/auth/login', {
+      const res = await axiosClient.post<LoginResponse>('/auth/login', {
         username: username,
         password: password
       });
-      localStorage.setItem('isAuthenticated', 'true');
-      localStorage.setItem('token', res.data.accessToken);
+      await login(res.data);
       navigate('/overview');
     } catch (err) {
-      alert('Login failed. Please check your credentials or backend server.');
-      console.error(err);
+      alert(apiErrorMessage(err, 'Login failed. Please check your credentials.'));
+      logApiError('Login request failed', err);
     }
   };
 
@@ -89,7 +92,7 @@ const Login: React.FC = () => {
           {/* Demo Note */}
           <div className="mt-8 p-4 bg-lt-elevated border border-lt-border rounded-xl">
             <p className="text-lt-muted text-xs text-center">
-              Demo mode: Enter any username and password to continue
+              Sign in using an existing backend account.
             </p>
           </div>
 

@@ -1,0 +1,288 @@
+package com.planogram.planogrambackend.inspection;
+
+import com.planogram.planogrambackend.common.multitenancy.TenantContext;
+import com.planogram.planogrambackend.common.security.*;
+import com.planogram.planogrambackend.inspection.controller.InspectionController;
+import com.planogram.planogrambackend.inspection.document.AnalysisSession;
+import com.planogram.planogrambackend.inspection.document.embedded.SessionContext;
+import com.planogram.planogrambackend.inspection.dto.request.AiResultRequest;
+import com.planogram.planogrambackend.inspection.mapper.InspectionMapper;
+import com.planogram.planogrambackend.inspection.repository.AnalysisSessionRepository;
+import com.planogram.planogrambackend.inspection.service.*;
+import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
+import com.planogram.planogrambackend.planogram.service.PlanogramService;
+import com.planogram.planogrambackend.store.repository.OrganizationStoreRepository;
+import jakarta.servlet.Filter;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
+import org.springframework.context.annotation.*;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockServletContext;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.User;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.config.annotation.EnableWebMvc;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/** Real security chain, controller and service; no Boot startup or external services. */
+class AiCallbackSecurityTest {
+    private static final String SECRET = "fixture-only-worker-secret-not-for-runtime";
+    private static final String COMPLETED = """
+            {"sessionId":"session","status":"COMPLETED","aiModelVersion":"fixture-model",
+             "processingTimeMs":123,"totalComplianceScore":50.0,"recognitionScore":90.0,
+             "complianceResult":{"modelVersion":"quantity-presence-v1","quantityScore":50.0},
+             "detectedObjects":[],"mediaAsset":{"imageWidth":640,"imageHeight":480}}
+            """;
+    private AnnotationConfigWebApplicationContext context;
+    private MockMvc mvc;
+    private JwtUtil jwt;
+    private AnalysisSessionRepository sessions;
+    private PlanogramService planograms;
+    private OrganizationStoreRepository assignments;
+    private AnalysisSession session;
+
+    @Configuration
+    @EnableWebMvc
+    @Import(SecurityConfig.class)
+    static class TestConfig {
+        @Bean JwtUtil jwtUtil() { return new JwtUtil("fixture-only-signing-key-for-tests-32bytes", 60000); }
+        @Bean UserDetailsService userDetailsService() {
+            return name -> new User(name, "unused-test-password",
+                    List.of(new SimpleGrantedAuthority("ROLE_" + name.substring("fixture-".length()))));
+        }
+        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users) { return new JwtAuthFilter(jwt, users); }
+        @Bean AnalysisSessionRepository sessions() { return mock(AnalysisSessionRepository.class); }
+        @Bean PlanogramService planograms() { return mock(PlanogramService.class); }
+        @Bean OrganizationStoreRepository assignments() { return mock(OrganizationStoreRepository.class); }
+        @Bean InspectionService inspectionService(AnalysisSessionRepository sessions, PlanogramService planograms,
+                                                 OrganizationStoreRepository assignments) {
+            return new InspectionServiceImpl(sessions, mock(InspectionProducer.class), planograms, assignments,
+                    mock(com.planogram.planogrambackend.planogram.repository.PlanogramRepository.class),
+                    mock(com.planogram.planogrambackend.store.repository.StoreRepository.class));
+        }
+        @Bean InspectionController inspectionController(InspectionService service) {
+            return new InspectionController(service, Mappers.getMapper(InspectionMapper.class));
+        }
+    }
+
+    @BeforeEach void setup() { initialize(SECRET); }
+
+    private void initialize(String secret) {
+        context = new AnnotationConfigWebApplicationContext();
+        context.setServletContext(new MockServletContext());
+        context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("fixture",
+                Map.of("AI_CALLBACK_SECRET", secret)));
+        context.register(TestConfig.class);
+        context.refresh();
+        jwt = context.getBean(JwtUtil.class);
+        sessions = context.getBean(AnalysisSessionRepository.class);
+        planograms = context.getBean(PlanogramService.class);
+        assignments = context.getBean(OrganizationStoreRepository.class);
+        session = new AnalysisSession();
+        session.setSessionId("session");
+        session.setStatus("PENDING");
+        session.setContext(new SessionContext("org-a", "user", "store", "planogram"));
+        session.setMediaAsset(new com.planogram.planogrambackend.inspection.document.embedded.MediaAsset());
+        when(sessions.findBySessionIdAndContextOrgId("session", "org-a")).thenReturn(Optional.of(session));
+        PlanogramResponse planogram = new PlanogramResponse();
+        planogram.setPlanogramId("planogram");
+        planogram.setStoreId("store");
+        when(planograms.getPlanogramById("planogram")).thenReturn(planogram);
+        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store")).thenReturn(true);
+        mvc = MockMvcBuilders.webAppContextSetup(context)
+                .addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
+    }
+
+    @AfterEach void cleanup() {
+        context.close();
+        TenantContext.clear();
+        SecurityContextHolder.clearContext();
+    }
+
+    private MockHttpServletRequestBuilder callback(String payload) {
+        return post(AiCallbackAuthFilter.PATH).contentType(MediaType.APPLICATION_JSON).content(payload);
+    }
+
+    private String bearer(String role, String org) {
+        return "Bearer " + jwt.generateToken("fixture-" + role, org, role);
+    }
+
+    private MockHttpServletRequestBuilder worker(String payload) {
+        return callback(payload).header("Authorization", bearer("FIELD_AGENT", "org-a"))
+                .header(AiCallbackAuthFilter.HEADER, SECRET);
+    }
+
+    @Test void missingCredentialsAndSecretAloneReturn401() throws Exception {
+        mvc.perform(callback(COMPLETED)).andExpect(status().isUnauthorized());
+        mvc.perform(callback(COMPLETED).header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(sessions, planograms, assignments);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
+    void normalRoleJwtCannotSubmitCallback(String role) throws Exception {
+        mvc.perform(callback(COMPLETED).header("Authorization", bearer(role, "org-a")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(sessions, planograms, assignments);
+    }
+
+    @Test void invalidWorkerSecretReturns401() throws Exception {
+        mvc.perform(callback(COMPLETED).header("Authorization", bearer("ADMIN", "org-a"))
+                .header(AiCallbackAuthFilter.HEADER, "invalid-fixture-secret"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(sessions, planograms, assignments);
+    }
+
+    @Test void invalidJwtWithCorrectSecretReturns401() throws Exception {
+        mvc.perform(callback(COMPLETED).header("Authorization", "Bearer invalid-fixture-jwt")
+                .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(sessions, planograms, assignments);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "short", "                                "})
+    void missingOrShortBackendSecretFailsClosed(String secret) throws Exception {
+        context.close();
+        initialize(secret);
+        mvc.perform(worker(COMPLETED)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(sessions, planograms, assignments);
+    }
+
+    @Test void validWorkerPersistsCurrentPayloadAndReturnsExistingSuccess() throws Exception {
+        mvc.perform(worker(COMPLETED)).andExpect(status().isOk()).andExpect(jsonPath("message").exists());
+        verify(sessions).save(session);
+        assertEquals("COMPLETED", session.getStatus());
+        assertEquals("quantity-presence-v1", session.getComplianceResult().getModelVersion());
+        assertEquals(50.0, session.getTotalComplianceScore());
+        assertEquals(90.0, session.getRecognitionScore());
+        assertEquals(123L, session.getProcessingTimeMs());
+        assertEquals("fixture-model", session.getAiModelVersion());
+        assertEquals(640, session.getMediaAsset().getImageWidth());
+        assertNotNull(session.getCompletedAt());
+        assertEquals(TenantContext.DEFAULT_TENANT, TenantContext.getTenantId());
+        assertNull(SecurityContextHolder.getContext().getAuthentication());
+    }
+
+    @Test void processingSessionAcceptsFailureResult() throws Exception {
+        session.setStatus("PROCESSING");
+        mvc.perform(worker("{\"sessionId\":\"session\",\"status\":\"FAILED\",\"failureReason\":\"Image decode failed\"}"))
+                .andExpect(status().isOk());
+        verify(sessions).save(session);
+        assertEquals("FAILED", session.getStatus());
+        assertEquals("Image decode failed", session.getFailureReason());
+    }
+
+    @Test void nonexistentSessionReturns404() throws Exception {
+        mvc.perform(worker(COMPLETED.replace("\"session\"", "\"missing\""))).andExpect(status().isNotFound());
+        verify(sessions, never()).save(any());
+        verifyNoInteractions(planograms, assignments);
+    }
+
+    @Test void otherOrganizationCannotSubmitResult() throws Exception {
+        mvc.perform(callback(COMPLETED).header("Authorization", bearer("FIELD_AGENT", "org-b"))
+                .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isNotFound());
+        verify(sessions).findBySessionIdAndContextOrgId("session", "org-b");
+        verify(sessions, never()).findBySessionId(anyString());
+        verify(sessions, never()).save(any());
+        assertEquals("PENDING", session.getStatus());
+    }
+
+    @Test void serverSideContextMustMatchAuthenticatedOrganization() throws Exception {
+        session.getContext().setOrgId("org-b");
+        mvc.perform(worker(COMPLETED)).andExpect(status().isNotFound());
+        verify(sessions, never()).save(any());
+    }
+
+    @Test void planogramOwnershipFailurePreventsPersistence() throws Exception {
+        when(planograms.getPlanogramById("planogram"))
+                .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Planogram not found"));
+        mvc.perform(worker(COMPLETED)).andExpect(status().isNotFound());
+        verify(sessions, never()).save(any());
+    }
+
+    @Test void mismatchedPlanogramStorePreventsPersistence() throws Exception {
+        PlanogramResponse other = new PlanogramResponse();
+        other.setStoreId("other-store");
+        when(planograms.getPlanogramById("planogram")).thenReturn(other);
+        mvc.perform(worker(COMPLETED)).andExpect(status().isForbidden());
+        verify(sessions, never()).save(any());
+        assertEquals("PENDING", session.getStatus());
+    }
+
+    @Test void revokedStoreAssignmentPreventsPersistence() throws Exception {
+        when(assignments.existsByOrgIdAndStoreIdAndIsActiveTrue("org-a", "store")).thenReturn(false);
+        mvc.perform(worker(COMPLETED)).andExpect(status().isForbidden());
+        verify(sessions, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"COMPLETED", "FAILED"})
+    void terminalSessionsAcknowledgeWithoutOverwriting(String state) throws Exception {
+        session.setStatus(state);
+        session.setTotalComplianceScore(25.0);
+        mvc.perform(worker(COMPLETED)).andExpect(status().isOk());
+        assertEquals(state, session.getStatus());
+        assertEquals(25.0, session.getTotalComplianceScore());
+        verify(sessions, never()).save(any());
+        verifyNoInteractions(planograms, assignments);
+    }
+
+    @Test void inappropriateSessionStateReturns409() throws Exception {
+        session.setStatus("DRAFT");
+        mvc.perform(worker(COMPLETED)).andExpect(status().isConflict());
+        verify(sessions, never()).save(any());
+    }
+
+    @Test void malformedStatusAndMissingIdReturn400() throws Exception {
+        mvc.perform(worker("{\"status\":\"FAILED\"}")).andExpect(status().isBadRequest());
+        mvc.perform(worker(COMPLETED.replace("COMPLETED", "PROCESSING"))).andExpect(status().isBadRequest());
+        verify(sessions, never()).save(any());
+    }
+
+    @Test void reservedTenantReturns401() throws Exception {
+        mvc.perform(callback(COMPLETED).header("Authorization", bearer("ADMIN", TenantContext.DEFAULT_TENANT))
+                .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(sessions, planograms, assignments);
+    }
+
+    @Test void ordinaryAuthenticationCannotBypassServiceGuard() {
+        TenantContext.setTenantId("org-a");
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                "fixture", null, List.of(new SimpleGrantedAuthority(AiWorkerAuthenticationToken.AUTHORITY))));
+        AiResultRequest request = new AiResultRequest();
+        request.setSessionId("session");
+        var service = context.getBean(InspectionService.class);
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> service.updateSessionWithAiResult(request)).getStatusCode());
+        SecurityContextHolder.clearContext();
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ResponseStatusException.class,
+                () -> service.updateSessionWithAiResult(request)).getStatusCode());
+        verifyNoInteractions(sessions, planograms, assignments);
+    }
+
+    @Test void unexpectedFailureDoesNotExposeInternalError() throws Exception {
+        when(planograms.getPlanogramById("planogram")).thenThrow(new RuntimeException("fixture-internal-details"));
+        mvc.perform(worker(COMPLETED)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("error").value("AI callback could not be applied"));
+        verify(sessions, never()).save(any());
+    }
+}

@@ -1,84 +1,164 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
-import { analyzeShelf, getSessionStatus } from '../api/inspections';
+import { analyzeShelf, getSessionStatus, saveSessionInput } from '../api/inspections';
+import type { AnalysisInput } from '../api/inspections';
+import { apiErrorMessage, logApiError } from '../api/errors';
+import { isAxiosError } from 'axios';
+
+const steps = [
+  { number: '01', label: 'Waiting for persisted result (PENDING)' },
+  { number: '02', label: 'Backend reports processing' },
+  { number: '03', label: 'Result persisted' },
+];
+
+// Share the non-cancellable POST across effect replay/remounts. Aborting a POST
+// cannot guarantee the backend has not already created its session.
+let sessionCreation: { input: string; promise: Promise<string> } | null = null;
+
+const getOrCreateSession = (input: string, data: AnalysisInput): Promise<string> => {
+  if (data.sessionId) {
+    saveSessionInput(data.sessionId, data);
+    return Promise.resolve(data.sessionId);
+  }
+  if (sessionCreation?.input === input) return sessionCreation.promise;
+  if (!data.storeId) throw new Error('Select a planogram with an assigned store before starting analysis.');
+
+  const promise = analyzeShelf({
+    planogramId: data.planogramId,
+    originalImageUrl: data.imageUrl,
+    storeId: data.storeId,
+  }).then((response) => {
+    if (typeof response.sessionId !== 'string' || !response.sessionId) {
+      throw new Error('Analysis response is missing sessionId');
+    }
+    // Do not overwrite input from a newer Analyze action.
+    if (localStorage.getItem('analysisData') === input) {
+      localStorage.setItem('analysisData', JSON.stringify({ ...data, sessionId: response.sessionId }));
+      saveSessionInput(response.sessionId, data);
+    }
+    return response.sessionId as string;
+  });
+  sessionCreation = { input, promise };
+  return promise;
+};
 
 const Processing: React.FC = () => {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
-  const sessionIdRef = useRef<string | null>(null);
-
-  const steps = [
-    { number: '01', label: 'Reading shelf image' },
-    { number: '02', label: 'Detecting products' },
-    { number: '03', label: 'Understanding product positions' },
-    { number: '04', label: 'Comparing Planogram' },
-    { number: '05', label: 'Generating compliance report' },
-  ];
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // Fake progress for UI visually
-    const progressInterval = setInterval(() => {
-      setCurrentStep((prev) => {
-        if (prev < steps.length - 2) {
-          return prev + 1;
+    let disposed = false;
+    let stopped = false;
+    let pollTimeout: ReturnType<typeof setTimeout> | undefined;
+    const controller = new AbortController();
+    let activeInput: AnalysisInput | undefined;
+    let activeSessionId: string | undefined;
+    const isCurrent = () => {
+      if (disposed || stopped || !activeInput) return false;
+      try {
+        const current: AnalysisInput = JSON.parse(localStorage.getItem('analysisData') || 'null');
+        return current?.planogramId === activeInput.planogramId &&
+          current?.imageUrl === activeInput.imageUrl &&
+          (!current.sessionId || current.sessionId === activeSessionId);
+      } catch {
+        return false;
+      }
+    };
+    const stop = () => {
+      stopped = true;
+      clearTimeout(pollTimeout);
+      controller.abort();
+    };
+
+    const poll = async (sessionId: string) => {
+      if (!isCurrent()) {
+        stop();
+        return;
+      }
+      try {
+        const result = await getSessionStatus(sessionId, controller.signal);
+        if (!isCurrent()) {
+          stop();
+          return;
         }
-        return prev;
-      });
-    }, 1500);
+        if (result.sessionId !== sessionId) {
+          stop();
+          setError('The returned session does not match the requested analysis.');
+          return;
+        }
+        setError(null);
+        if (result.status === 'COMPLETED') {
+          stop();
+          setCurrentStep(steps.length - 1);
+          navigate(`/results/${sessionId}`);
+          return;
+        }
+        if (result.status === 'FAILED') {
+          stop();
+          setError(result.failureReason || 'Analysis failed. No failure description was provided.');
+          return;
+        }
+        if (result.status !== 'PENDING' && result.status !== 'PROCESSING') {
+          stop();
+          setError(`Unsupported session status: ${result.status || 'Not provided'}`);
+          return;
+        }
+        setCurrentStep(result.status === 'PROCESSING' ? 1 : 0);
+      } catch (error) {
+        if (!isCurrent()) {
+          stop();
+          return;
+        }
+        logApiError('Polling error', error);
+        setError(apiErrorMessage(error, 'Failed to retrieve analysis status.'));
+        if (isAxiosError(error) && [401, 403, 404].includes(error.response?.status ?? 0)) {
+          stop();
+          return;
+        }
+      }
+      // Schedule only after the preceding request settles, so GETs cannot overlap.
+      pollTimeout = setTimeout(() => { void poll(sessionId); }, 3000);
+    };
 
     const initAnalysis = async () => {
       try {
         const dataStr = localStorage.getItem('analysisData');
         if (!dataStr) {
+          stop();
           navigate('/analyze');
           return;
         }
-        const data = JSON.parse(dataStr);
-        
-        // Start analysis
-        const res = await analyzeShelf({
-          planogramId: data.planogramId,
-          originalImageUrl: data.imageUrl,
-          // storeId is optional, omitted for now
-        });
-        
-        sessionIdRef.current = res.sessionId;
-        
-        // Polling status
-        const pollInterval = setInterval(async () => {
-          if (!sessionIdRef.current) return;
-          try {
-            const statusRes = await getSessionStatus(sessionIdRef.current);
-            if (statusRes.status === 'COMPLETED') {
-              clearInterval(pollInterval);
-              clearInterval(progressInterval);
-              setCurrentStep(4); // all done
-              setTimeout(() => {
-                navigate(`/results/${sessionIdRef.current}`);
-              }, 1000);
-            } else if (statusRes.status === 'FAILED') {
-              clearInterval(pollInterval);
-              clearInterval(progressInterval);
-              alert("Analysis failed.");
-              navigate('/analyze');
-            }
-          } catch (e) {
-            console.error("Polling error", e);
-          }
-        }, 3000);
+        const data: AnalysisInput = JSON.parse(dataStr);
+        if (!data?.planogramId || !data.imageUrl) throw new Error('Missing analysis input');
+        activeInput = data;
+        activeSessionId = data.sessionId;
+        const sessionId = await getOrCreateSession(dataStr, data);
+        activeSessionId = sessionId;
+        if (!isCurrent()) {
+          stop();
+          return;
+        }
+        await poll(sessionId);
 
       } catch (e) {
-        console.error("Error starting analysis", e);
-        navigate('/analyze');
+        if (disposed || stopped || (activeInput && !isCurrent())) {
+          stop();
+          return;
+        }
+        stop();
+        logApiError('Error starting analysis', e);
+        setError(apiErrorMessage(e, 'Failed to start analysis.'));
       }
     };
 
     initAnalysis();
 
     return () => {
-      clearInterval(progressInterval);
+      disposed = true;
+      stop();
     };
   }, [navigate]);
 
@@ -93,6 +173,11 @@ const Processing: React.FC = () => {
           <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text text-center mb-16" style={{ letterSpacing: '-0.04em' }}>
             Processing your shelf image
           </h1>
+
+          {error && <div className="lt-card p-5 mb-6">
+            <p role="alert" className="text-sm text-red-600">{error}</p>
+            <button onClick={() => navigate('/analyze')} className="mt-3 text-sm text-lt-text">Back to Analyze</button>
+          </div>}
 
           <div className="space-y-6">
             {steps.map((step, index) => {

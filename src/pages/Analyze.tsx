@@ -1,18 +1,25 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Upload, ArrowLeft, ChevronDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
-import type { Planogram } from '../data/planograms';
+import type { PlanogramResponse } from '../api/planograms';
 import { fetchPlanograms } from '../api/planograms';
 import { uploadMedia } from '../api/media';
+import { apiErrorMessage, logApiError } from '../api/errors';
 
 const Analyze: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPlanogram = searchParams.get('planogramId');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  const [planogramsList, setPlanogramsList] = useState<Planogram[]>([]);
+  const [planogramsList, setPlanogramsList] = useState<PlanogramResponse[]>([]);
   const [selectedPlanogram, setSelectedPlanogram] = useState('');
+  const [loadedSelection, setLoadedSelection] = useState<string | null | undefined>(undefined);
+  const loadingPlanograms = loadedSelection !== requestedPlanogram;
+  const [planogramError, setPlanogramError] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
@@ -20,13 +27,31 @@ const Analyze: React.FC = () => {
   const [isUploading, setIsUploading] = useState(false);
 
   useEffect(() => {
-    fetchPlanograms().then(data => {
+    const controller = new AbortController();
+    fetchPlanograms(controller.signal).then(data => {
+      if (controller.signal.aborted) return;
+      setPlanogramError(null);
+      setSelectedPlanogram('');
       setPlanogramsList(data);
-      if (data.length > 0) {
-        setSelectedPlanogram(data[0].id);
+      if (requestedPlanogram) {
+        if (data.some(pg => pg.planogramId === requestedPlanogram)) setSelectedPlanogram(requestedPlanogram);
+        else setPlanogramError('The selected planogram is unavailable. Choose another planogram.');
+      } else if (data.length > 0) {
+        setSelectedPlanogram(data[0].planogramId);
       }
-    }).catch(err => console.error("Failed to load planograms:", err));
-  }, []);
+    }).catch(err => {
+      if (!controller.signal.aborted) {
+        setSelectedPlanogram('');
+        setPlanogramsList([]);
+        setPlanogramError(apiErrorMessage(err, 'Failed to load planograms.'));
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoadedSelection(requestedPlanogram);
+    });
+    return () => controller.abort();
+  }, [requestedPlanogram]);
+
+  const selected = loadingPlanograms ? undefined : planogramsList.find(pg => pg.planogramId === selectedPlanogram);
 
   const handleFileSelect = (file: File) => {
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -76,20 +101,22 @@ const Analyze: React.FC = () => {
   };
 
   const handleAnalyze = async () => {
-    if (!uploadedFile || !selectedPlanogram) return;
+    if (!uploadedFile || !selected || isUploading) return;
     
     setIsUploading(true);
+    setUploadError(null);
     try {
       const minioUrl = await uploadMedia(uploadedFile, 'INSPECTION_IMAGE');
       
       localStorage.setItem('analysisData', JSON.stringify({
         planogramId: selectedPlanogram,
+        storeId: selected.storeId,
         imageUrl: minioUrl,
       }));
       navigate('/processing');
     } catch (error) {
-      console.error("Upload failed", error);
-      alert("Failed to upload image. Make sure backend is running.");
+      logApiError('Upload failed', error);
+      setUploadError(apiErrorMessage(error, 'Failed to upload image.'));
     } finally {
       setIsUploading(false);
     }
@@ -185,31 +212,36 @@ const Analyze: React.FC = () => {
                 
                 <div className="relative">
                   <select
-                    value={selectedPlanogram}
-                    onChange={(e) => setSelectedPlanogram(e.target.value)}
+                    value={loadingPlanograms ? '' : selectedPlanogram}
+                    onChange={(e) => setSearchParams({ planogramId: e.target.value })}
+                    disabled={loadingPlanograms || isUploading}
                     className="w-full bg-lt-elevated border border-lt-border rounded-xl px-4 py-3 text-lt-text text-sm appearance-none cursor-pointer focus:outline-none focus:border-[#e8702a]/40 transition-colors"
                   >
+                    <option value="" disabled>Select a planogram</option>
                     {planogramsList.map((pg) => (
-                      <option key={pg.id} value={pg.id}>
-                        {pg.name} — {pg.aisle}
+                      <option key={pg.planogramId} value={pg.planogramId}>
+                        {pg.name} — {pg.zoneName || 'Zone not provided'}
                       </option>
                     ))}
                   </select>
                   <ChevronDown className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-lt-dim pointer-events-none" />
                 </div>
 
-                {selectedPlanogram && planogramsList.find((p) => p.id === selectedPlanogram) && (
+                {loadingPlanograms && <p className="mt-3 text-sm text-lt-muted">Loading planograms...</p>}
+                {!loadingPlanograms && planogramError && <p role="alert" className="mt-3 text-sm text-red-600">{planogramError}</p>}
+                {!loadingPlanograms && !planogramError && planogramsList.length === 0 && <p className="mt-3 text-sm text-lt-muted">No planograms available.</p>}
+                {selected && (
                   <div className="mt-4 p-4 bg-lt-elevated rounded-xl border border-lt-border">
                     <div className="flex items-center justify-between text-sm">
                       <span className="text-lt-muted">Category</span>
                       <span className="text-lt-text font-medium">
-                        {planogramsList.find((p) => p.id === selectedPlanogram)?.category}
+                        {[...new Set(selected.products.map(p => p.categoryName).filter(Boolean))].join(', ') || 'Not provided'}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-sm mt-2">
                       <span className="text-lt-muted">Layout</span>
                       <span className="text-lt-text font-medium">
-                        {planogramsList.find((p) => p.id === selectedPlanogram)?.rows} × {planogramsList.find((p) => p.id === selectedPlanogram)?.columns}
+                        {selected.layout?.rows ?? '—'} × {selected.layout?.columns ?? '—'}
                       </span>
                     </div>
                   </div>
@@ -243,11 +275,12 @@ const Analyze: React.FC = () => {
 
               <button
                 onClick={handleAnalyze}
-                disabled={!uploadedImage || isUploading || planogramsList.length === 0}
+                disabled={!uploadedImage || isUploading || loadingPlanograms || !selected}
                 className="w-full bg-[#e8702a] hover:bg-[#d2611f] disabled:bg-lt-elevated disabled:text-lt-dim disabled:cursor-not-allowed text-white text-sm font-medium px-6 py-3 rounded-full transition-all hover:scale-[1.02] active:scale-95 hover:shadow-lg hover:shadow-[#e8702a]/25 focus:outline-none flex justify-center items-center"
               >
                 {isUploading ? 'Uploading & Preparing...' : 'Analyze Shelf'}
               </button>
+              {uploadError && <p role="alert" className="text-sm text-red-600">{uploadError}</p>}
             </div>
           </div>
         </div>

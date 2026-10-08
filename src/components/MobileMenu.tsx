@@ -6,19 +6,12 @@ interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
   isAuthenticated: boolean;
+  navItems: readonly { label: string; path: string }[];
   onLogout: () => void;
   isLight?: boolean;
 }
 
-const navItems = [
-  { label: 'Overview', path: '/overview' },
-  { label: 'Analyze', path: '/analyze' },
-  { label: 'Planograms', path: '/planograms' },
-  { label: 'Products', path: '/products' },
-  { label: 'History', path: '/history' },
-];
-
-const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticated, onLogout, isLight }) => {
+const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticated, navItems, onLogout, isLight }) => {
   const location = useLocation();
 
   if (!isOpen) return null;
