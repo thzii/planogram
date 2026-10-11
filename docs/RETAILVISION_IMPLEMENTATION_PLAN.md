@@ -1,10 +1,37 @@
 # RetailVision Implementation Plan
 
-Updated: 2026-10-08
+Updated: 2026-10-11
 
-P0-001 and the P0-002A core organization/user/store slice are complete. The next
-task is P0-002B. Tasks must be completed in dependency order and existing working
-AI/media/security behavior must remain covered.
+P0-001, P0-002A, P0-002B1, P0-002B2A, P0-002B3A, P0-002B4, P0-003, P0-004,
+P0-005, P0-DB-VERIFY, P0-002B2B, and P0-007 are complete. P0-AI-E2E closed the real
+MariaDB/Kafka/MinIO/YOLO/DINOv2 technical gate. The overall E2E task remains
+PARTIAL because recognition and placement quality have no labeled benchmark,
+and browser rendering could not be run in this session. Results UI now renders
+the persisted v2 block snapshot without recalculating compliance. P3-005 adds
+the real tenant/store-scoped MongoDB History API and replaces the demo History
+screen with filterable, paginated inspection snapshots.
+Existing working AI/media/security behavior must remain covered.
+
+Business Demo MVP focus is now Product registration, Planogram authoring, and
+Inspection execution. Organization Registration, Staff/Role management UI,
+legacy cutover, Dashboard, and Reports are intentionally deferred. The seeded
+development ADMIN remains the demo identity; existing authorization is not
+bypassed.
+
+MVP-DEMO-E2E verified the real canonical flow from login through Product,
+embeddings, Planogram, Inspection, Results API, and History. The technical
+API/data/AI path passed. Overall status remains PARTIAL because no browser
+instance was available and the selected shelf fixture had no labeled placement
+ground truth.
+
+## Business Demo MVP
+
+| ID | Status | Priority | Description | Affected modules | Dependencies | Acceptance criteria | Tests |
+|---|---|---|---|---|---|---|---|
+| MVP-PRODUCT-REGISTER | DONE | Critical | Register SKU, upload multiple reference images, select thumbnail, observe real embedding lifecycle, retry FAILED, and return to recognition-aware Catalog | frontend Product Catalog/registration, existing Product/Image/Embedding APIs | P0-002B1, P0-002B2A/B, P0-004, P0-007 | ADMIN completes Create -> Upload -> Embed -> READY -> Catalog without Postman/SQL; tenant comes from JWT; failed upload preserves Product; READY is derived only from persisted READY embeddings | frontend lint/build; focused backend 34/34; live canonical API with 2 images and 2 READY embeddings; UI browser E2E NOT RUN |
+| MVP-PLANOGRAM-BUILDER | DONE | Critical | Create and edit Store-owned Planograms as shelf rows containing ordered SKU blocks | frontend Planogram Builder/detail preview, existing canonical Planogram APIs | P0-002B3A, P0-003, P2-001 | ADMIN selects Store, authors multiple shelves, repeats/reorders/moves/edits/deletes SKU blocks, saves 1-based row/order values, reloads the same layout, and sees a shelf preview without Postman/SQL | frontend lint/build; backend 257 tests with 0 failures/errors and 6 conditional skips; live canonical create/update/reload smoke; UI browser E2E NOT RUN |
+| MVP-RESULTS-V2 | DONE | Critical | Render authoritative block-compliance-v2 inspection results while preserving quantity-presence-v1 history | frontend Results, inspection API contract | P3-002, MVP-PLANOGRAM-BUILDER | Completed sessions show block score/counters, shelf rows, expected/matched/unmatched observed blocks, status reasons, limitations, quantity separately, and linked status-colored detections; null scores remain unavailable; unsupported versions fail safely | frontend lint/build; real session API contract verified; browser E2E NOT RUN because no browser instance was available |
+| MVP-DEMO-E2E | PARTIAL | Critical | Verify Login -> Product/embeddings -> Planogram -> Inspection -> Results -> History against the persistent canonical local stack | MariaDB, MongoDB, Kafka, MinIO, backend, AI worker, frontend | MVP-PRODUCT-REGISTER, MVP-PLANOGRAM-BUILDER, MVP-RESULTS-V2, P3-003, P3-005 | Technical API/data/AI flow passes without mocks or schema reset; browser rendering and labeled placement accuracy are reported independently | real Product with 2 READY embeddings; 2-row/3-block Planogram; COMPLETED snapshot-v1 session using comparator 2.0.0; backend 272 tests; worker 69 tests; frontend lint/build; browser NOT RUN |
 
 ## P0 — Database and security
 
@@ -12,12 +39,18 @@ AI/media/security behavior must remain covered.
 |---|---|---|---|---|---|---|---|
 | P0-001 | DONE | Critical | Lock the canonical schema and prevent automatic ORM mutation | `database/schema.sql`, JPA config, database tests | None | Exactly 13 expected tables; ownership/image/session columns are asserted; legacy tables excluded; `ddl-auto=validate` | `SchemaContractTest` |
 | P0-002A | DONE | Critical | Align Organization, User, Store, and `user_store`; remove legacy `organization_store` runtime mapping | common entity, organization, store, auth, planogram, inspection | P0-001 | Four core tables map canonical columns; Store uses direct `OrgID`; assignments reject cross-organization resources; code and focused tests pass | `CoreEntityMappingTest`, `StoreServiceOwnershipTest`, `UserStoreServiceTest`, existing security regression tests |
-| P0-002B | TODO | Critical | Align remaining relational entities and repositories with the canonical schema | brand, category, product, product images/embeddings, planogram | P0-002A | No entity/query references removed tables or nonexistent columns; clean-schema Hibernate validation passes | MariaDB schema integration test plus repository tests |
-| P0-003 | TODO | Critical | Complete staff Store authorization using `user_store` | store/auth/planogram/inspection | P0-002A | ADMIN sees its org stores; staff sees only assigned active stores; cross-store ID changes return 404/403 consistently | service + HTTP authorization matrix |
-| P0-004 | TODO | Critical | Rebuild tenant checks around authenticated user and relational ownership, including global Brand/Category | security/services/repositories | P0-002B, P0-003 | Organization A cannot read/mutate B resources; client headers/query parameters cannot select tenant | IDOR tests for every resource |
-| P0-005 | TODO | High | Replace user-row refresh token with hashed `user_session` records | auth | P0-002A | Rotation, logout, expiry, revocation, multiple devices; raw refresh token never persisted/returned | lifecycle and repository tests |
-| P0-006 | TODO | High | Produce a reviewed non-destructive migration from the legacy dump | database migrations | P0-002B, owner data decisions | Dry run reports conflicts; no drop/reset; deduplication and ownership decisions documented | disposable MariaDB migration test |
-| P0-007 | TODO | High | Complete local deployment definition without embedding secrets | Compose/env/docs | P0-002B | MariaDB, MongoDB, Kafka, MinIO, backend prerequisites documented/health-checked | compose config and startup smoke test |
+| P0-002B1 | DONE | Critical | Align global Brand/Category and organization-scoped Product with the canonical schema | brand, category, product, frontend product contract | P0-002A | Canonical columns and relationships mapped; SKU uniqueness and all Product reads/writes are organization-scoped; legacy Product columns are not queried | `CatalogEntityMappingTest`, `GlobalCatalogServiceTest`, `ProductServiceReferenceTest`, Product/Planogram compatibility tests |
+| P0-002B2A | DONE | Critical | Align `product_image` and `product_image_embedding`; add organization-safe multi-image CRUD and thumbnail management | product images/embeddings, media, frontend API contract | P0-002B1 | Canonical image/embedding mappings; multiple images and metadata persist; disable is non-destructive; thumbnail is independently selectable; ownership derives through Product | `ProductImageEntityMappingTest`, `ProductImageServiceTest`, media/Product regression tests |
+| P0-002B2B | DONE | Critical | Connect persisted image embeddings to the AI candidate pipeline | product embedding API, AI worker | P0-002B2A | Upload creates PROCESSING job; real worker persists validated READY/FAILED result; retry reuses the row; candidates are exact-contract ACTIVE organization data; matcher supports MAX over multiple references | lifecycle/security tests plus real MariaDB/Kafka/MinIO/DINOv2 embedding and inspection run |
+| P0-002B3A | DONE | Critical | Align Planogram and `planogram_product` blocks with store-derived organization ownership | planogram, inspection compatibility, frontend planogram contract | P0-002B1, P0-002A | Canonical columns mapped; ownership derives through Store; repeated SKU blocks and 1-based row/order are representable; cross-organization Product assignment is rejected | mapping/schema/service/authorization/inspection regression tests |
+| P0-002B4 | DONE | Critical | Isolate remaining non-canonical relational mappings | SubCategory, competitor, organization usage, Planogram compatibility | P0-002B3A | At completion, runtime JPA inventory contained only 11 entities mapped to canonical tables; P0-005 subsequently added canonical `user_session`; four obsolete repositories are removed; legacy routes fail explicitly with 410; competitor IDs remain Mongo PlanogramConfig metadata | `LegacyRelationalIsolationTest`, schema/Product/Planogram/Store/Inspection regressions; live MariaDB validation passed in P0-DB-VERIFY |
+| P0-003 | DONE | Critical | Complete staff Store authorization using `user_store` | store/auth/planogram/inspection | P0-002A | ADMIN sees its organization Stores without assignments; FIELD_AGENT/SALES_MANAGER see and operate only on active assigned Stores; Planogram and Inspection derive the same policy through Store; cross-organization access remains denied | `StoreAccessServiceTest`, assignment integrity, Planogram/Inspection service and HTTP regressions |
+| P0-004 | DONE | Critical | Complete tenant/IDOR authorization matrix around authenticated user and relational ownership | security/services/repositories | P0-002B4, P0-003 | JWT role/OrgID is bound to the active user; tenant resources and parent-child IDs are scoped; Store assignments are retained; global Brand/Category writes require SYSTEM_ADMIN; worker routes require tenant JWT plus secret | authorization matrix plus JWT/global catalog/Product/media/Planogram/Inspection/worker/Store regression tests |
+| P0-005 | DONE | High | Replace user-row refresh token with hashed `user_session` records | auth, minimal frontend identity contract | P0-002A | Canonical session mapping, SHA-256 hash-at-rest for high-entropy tokens, rotation under pessimistic locking, per-session logout/revocation, multiple devices, active user/organization and role/OrgID validation; concurrent lock losers fail closed | Unit lifecycle tests plus live MariaDB login/refresh/logout, ten concurrent rotation repetitions, Hibernate validation, and full backend regression pass |
+| P0-DB-VERIFY | DONE | Critical | Verify canonical MariaDB schema, runtime ORM, repositories, and authentication lifecycle | database, JPA, auth | P0-001 through P0-005 | Unchanged canonical SQL imports into an isolated MariaDB 11.4 database; all 12 runtime entities validate; canonical relationship graph, keys, tenant isolation, and session lifecycle work against the real engine | `MariaDbCanonicalIntegrationTest`, `PlanogrambackendApplicationTests`, full backend suite 260/260 |
+| P0-AI-E2E | PARTIAL | Critical | Verify the real canonical AI pipeline without migration/cutover | MariaDB, MongoDB, Kafka, MinIO, backend, worker, frontend | P0-002B2B, P0-DB-VERIFY | Technical pipeline PASS; quality, placement compliance, and browser verification reported independently | real models/infrastructure/API; backend 254 tests after task changes; worker 65 tests; frontend build |
+| P0-006 | PARTIAL | High | Produce a reviewed non-destructive migration from the legacy dump | database migrations | P0-002B4, owner data decisions | P0-006A/B prepared scripts and disposable rehearsal; unresolved ownership/media/security exceptions keep cutover NO-GO | disposable MariaDB migration rehearsal and exception manifest |
+| P0-007 | DONE | High | Complete persistent, secret-safe local development environment | Compose/env/scripts/docs/local seed | P0-002B4 | Dedicated canonical MariaDB and dev MongoDB persist with health checks; existing Kafka/MinIO are reused safely; guarded ADMIN seed and repeatable startup/stop/backup procedures work without touching legacy MariaDB or Atlas | idempotent initialization; 13-table check; Hibernate/backend/ADMIN/Kafka/MinIO/worker/frontend smoke; seeder tests |
 
 ## P1 — Authentication and organization
 
@@ -33,39 +66,32 @@ AI/media/security behavior must remain covered.
 
 | ID | Status | Priority | Description | Affected modules | Dependencies | Acceptance criteria | Tests |
 |---|---|---|---|---|---|---|---|
-| P2-001 | TODO | High | Align Product CRUD DTO/entity/API with new columns and status behavior | product/frontend | P0-002, P0-004 | Org-scoped SKU uniqueness; create/update/disable/list/search/filter | repository/service/API tests |
-| P2-002 | TODO | High | Implement `product_image` upload/metadata/thumbnail lifecycle | product/media/frontend | P2-001 | Multiple images, explicit thumbnail, ownership checks, no orphaned metadata | service/media/security tests |
-| P2-003 | TODO | High | Implement embedding jobs and `product_image_embedding` status/version lifecycle | product/AI worker | P2-002 | PROCESSING→READY/FAILED, model/version uniqueness, reusable vectors | contract + worker tests |
+| P2-001 | PARTIAL | High | Complete Product CRUD status/search/filter UX on top of the aligned canonical Product model | product/frontend | P0-002B1, P0-004 | Create/list/search/filter and the demo registration flow are complete; update and disable UX remain | service/API plus MVP registration smoke; update/disable UI tests pending |
+| P2-002 | PARTIAL | High | Complete Product image management UI on top of the canonical upload/metadata/thumbnail backend | product/media/frontend | P2-001, P0-002B2A | MVP upload/list/preview/thumbnail is complete; non-destructive image-disable UX remains | focused backend plus live multi-upload/thumbnail smoke; browser E2E pending |
+| P2-003 | PARTIAL | High | Operationalize embedding jobs and `product_image_embedding` status/version lifecycle | product/AI worker | P0-002B2B | Registration UI polls PROCESSING/READY/FAILED and exposes FAILED retry; deployment-wide reprocessing/operations remain | contract, focused backend, and live two-image READY integration tests |
 | P2-004 | TODO | Medium | Implement global Brand/Category administration policy | brand/category/frontend | P0-004 | Access policy is explicit; product references validated; no fake tenant column | security/service tests |
-| P2-005 | TODO | High | Align Planogram CRUD/items with store-derived organization ownership | planogram/frontend | P0-003, P2-001 | Create/update/list-by-store; fields match schema; items can represent repeated SKU positions | service/API tests |
-| P2-006 | TODO | Medium | Add lifecycle transitions, preview, and duplicate planogram | planogram/frontend | P2-005 | Valid DRAFT/ACTIVE transitions; activation validation; copied code/ID unique | transition/UI tests |
+| P2-005 | PARTIAL | High | Complete Planogram CRUD UX on the aligned store-owned model | planogram/frontend | P0-003, P2-001 | MVP visual create/edit/reload and shelf preview are complete; remaining work is an explicit store-filtered API/listing plus delete/disable policy | backend regression, frontend lint/build, and live canonical Builder smoke pass; browser E2E pending |
+| P2-006 | PARTIAL | Medium | Add lifecycle transitions, preview, and duplicate planogram | planogram/frontend | P2-005 | Shelf preview is complete; valid DRAFT/ACTIVE transition policy, activation validation, and duplicate Planogram remain | Builder preview smoke passes; transition/duplicate tests pending |
 
 ## P3 — AI inspection
 
 | ID | Status | Priority | Description | Affected modules | Dependencies | Acceptance criteria | Tests |
 |---|---|---|---|---|---|---|---|
-| P3-001 | TODO | High | Adapt worker candidate loading to persisted multi-image embeddings while retaining recognizer interface | AI worker/product API | P2-003 | All active org SKUs are candidates; new SKU requires no model retraining; DINO can later be replaced by GCD | interface/contract/integration tests |
-| P3-002 | TODO | High | Define comparator semantics for CORRECT/MISPLACED/MISSING/EXTRA/UNKNOWN | comparator/planogram | P2-005 | Each status has deterministic documented rules; unavailable dimensions are explicit | table-driven comparator tests |
-| P3-003 | TODO | High | Persist immutable inspection history and planogram snapshot | inspection/database | P2-005 | Context, actor, images, status, timestamp, detections, issues, model/version, snapshot are immutable/history-safe | persistence/integration tests |
+| P3-001 | DONE | High | Adapt worker candidate loading to persisted multi-image embeddings while retaining recognizer interface | AI worker/product API | P2-003 | Persisted organization-wide multi-reference loading is verified without changing the recognizer abstraction | interface/contract tests plus real DINOv2 multi-reference candidate and inspection run |
+| P3-002 | DONE | High | Implement deterministic block-level CORRECT/MISPLACED/MISSING/EXTRA/UNKNOWN/AMBIGUOUS comparison | AI worker comparator, Mongo inspection contract, frontend API/Results UI | P2-005 | Expected blocks remain distinct; visible rows and consecutive SKU runs form observed blocks; repeated SKU, row/order errors and uncertainty are explicit; primary score uses evaluatable expected blocks; quantity remains supplementary; historical v1 snapshots remain readable and visually distinct | 20 focused comparator scenarios; worker 66/66; backend 260 tests (0 failures/errors, 6 conditional skips); frontend lint/build; real-model v2 callback/persistence/API smoke |
+| P3-003 | DONE | High | Persist immutable inspection history and planogram snapshot | inspection Mongo contract, Kafka event, AI worker, Results metadata | P2-005 | Snapshot-v1 captures Store/Planogram/Product block metadata and comparator inputs before queueing; worker consumes that frozen input; terminal callbacks cannot overwrite results; Results prefers snapshot data; legacy sessions remain readable without fabricated metadata | focused backend 71/71; full backend 264 tests with 0 failures/errors and 6 conditional skips; worker 69/69; frontend lint/build |
 | P3-004 | TODO | Medium | Add annotated image generation/upload | worker/media/frontend | P3-002 | Worker produces protected annotated asset; original retained; UI fallback remains | image/security tests |
-| P3-005 | TODO | High | Add inspection list/filter API and replace demo History | inspection/frontend | P3-003 | Tenant/store/user authorization; pagination; date/status/store filters | API/UI tests |
+| P3-005 | DONE | High | Add inspection list/filter API and replace demo History | inspection/frontend | P3-003 | Tenant/store/user authorization; stable pagination; Store/Planogram/status/date filters; immutable metadata; History-to-Results navigation | focused query/service/security tests; backend 272 tests with 0 failures/errors and 6 conditional skips; frontend lint/build; live local Mongo/API snapshot verification; browser UI NOT RUN |
 | P3-006 | TODO | Medium | Harden asynchronous job lifecycle | worker/backend/Kafka | P3-003 | PROCESSING heartbeat/state, retry/idempotency, poison-message handling, observable failure | worker/integration tests |
 
 ### Minimal inspection persistence decision
 
-Do not add `shelf_check` and `check_result` immediately: the current application
-already persists `ANALYSIS_SESSION` in MongoDB. P3-003 must first decide whether
-Mongo remains the authoritative inspection store. If MariaDB is required, add
-only:
-
-- `shelf_check`: IDs for organization/store/planogram/user, original and
-  annotated ObjectKeys/URLs, processing status/timestamps, model/version, and a
-  planogram snapshot JSON/version.
-- `check_result`: child rows (or one validated JSON payload if query needs do not
-  justify rows) for prediction, confidence, bounding box, and issue status.
-
-The decision must be based on reporting/query requirements and include a safe
-migration from existing Mongo sessions; duplicate persistence is not acceptable.
+MongoDB `ANALYSIS_SESSION` remains the single authoritative inspection store.
+P3-003 embeds versioned `inspection-snapshot-v1` business input beside the
+existing media/result snapshot, so adding duplicate `shelf_check`/`check_result`
+tables is not justified. Reporting/list requirements should add Mongo indexes
+and projections in P3-005. A future move to MariaDB would require an explicit
+migration rather than dual writes.
 
 ## P4 — Dashboard and reports
 
@@ -87,10 +113,46 @@ migration from existing Mongo sessions; duplicate persistence is not acceptable.
 
 ## Next task acceptance criteria
 
-**P0-002B — Align remaining relational entities and repositories** is next.
-Align Brand and Category as global reference data, then Product,
-`product_image`, `product_image_embedding`, Planogram, and Planogram items.
-Remove or isolate mappings that have no canonical table (including SubCategory,
-legacy competitor mappings, and OrganizationUsage). Finish with repository tests
-and Hibernate `validate` against a clean canonical MariaDB. Do not migrate or
-drop legacy data in this task.
+**Next recommended task:** P3-006 should harden the asynchronous PROCESSING,
+heartbeat, retry, idempotency, and poison-message lifecycle. P3-004 annotated
+image generation remains an independent medium-priority task; the established
+IDs have not been renamed. A labeled placement dataset is still required before
+claiming placement accuracy. Legacy cutover remains NO-GO until the P0-006
+exception and credential-rotation decisions close.
+
+### P3-005 verification
+
+- `GET /api/inspections` accepts zero-based `page`, bounded `size` (1-100),
+  optional `storeId`, `planogramId`, `status`, `createdFrom`, and `createdTo`.
+  Results are ordered by `CreatedAt DESC, SessionID DESC` for a stable tie-break.
+- Both count and content queries require JWT-derived `Context.OrgID` and the
+  current user's accessible Store IDs. A requested inaccessible Store is denied
+  before MongoDB is queried; the frontend never supplies an Organization ID.
+- List projection returns only identifiers, timestamps, frozen Store/Planogram/
+  Zone labels, lifecycle state, version fields, v2 block score, quantity KPI,
+  and FAILED reason. It excludes media, detections, bounding boxes, expected/
+  observed/matched blocks, and other full result data.
+- Snapshot-v1 labels come only from `InspectionSnapshot`. Legacy rows retain
+  context IDs and missing labels remain missing. Quantity-presence-v1 is never
+  presented as Block Compliance; null/UNAVAILABLE v2 scores remain null.
+- The History screen uses the real endpoint, persists filters/page in the URL,
+  handles loading/empty/error states, and links each row to the existing Results
+  route without recalculating historical output.
+- Backend startup against local MariaDB 11.4 completed Hibernate validation;
+  the full suite reported 272 tests, 0 failures, 0 errors, and 6 conditional
+  MariaDB integration skips. Frontend lint and production build passed.
+- Local disposable verification created session
+  `3e793195-579f-44cd-8361-af13c4095623`, confirmed snapshot-v1 directly in
+  MongoDB, then temporarily renamed and restored its demo Planogram. Detail and
+  list retained the original frozen name and agreed on session metadata. The
+  local worker/model was not started, so live AI completion is NOT RUN and the
+  verification session remains PENDING. Browser UI verification is NOT RUN
+  because the browser runtime reported no available browser instance.
+
+P3-002 real-model smoke session
+`4e2736e7-1081-413f-b566-d41298b8dd64` completed through the local
+MariaDB/Kafka/MinIO/YOLO/DINOv2/backend/worker path and persisted comparator
+version `2.0.0`, three expected-block snapshots, eight observed-block snapshots,
+and a complete match result. Its block score was `0.0` (zero correct and three
+missing expected blocks) for the unmatched demo image/planogram pair. This
+verifies execution and persistence only; it is not a placement-accuracy claim.

@@ -8,6 +8,20 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.venv*/
+**/__pycache__/
+*.py[cod]
+
+# Local datasets, generated model-training previews, and IDE metadata.
+/data/
+/detector/artifacts/
+/.metals/
+/-
+
+# AI worker runtime configuration is local-only. Keep the template tracked.
+be/ai-worker/.env
+be/ai-worker/.env.*
+!be/ai-worker/.env.example
 dist
 dist-ssr
 *.local
