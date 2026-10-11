@@ -10,6 +10,7 @@ import Planograms from './pages/Planograms';
 import PlanogramDetail from './pages/PlanogramDetail';
 import CreatePlanogram from './pages/CreatePlanogram';
 import Products from './pages/Products';
+import RegisterProduct from './pages/RegisterProduct';
 import History from './pages/History';
 import Research from './pages/Research';
 import AuthProvider from './auth/AuthProvider';
@@ -32,10 +33,15 @@ function App() {
             <Route path="/planograms" element={<Planograms />} />
             <Route element={<ProtectedRoute roles={['ADMIN']} />}>
               <Route path="/planograms/create" element={<CreatePlanogram />} />
+              <Route path="/planograms/:id/edit" element={<CreatePlanogram />} />
             </Route>
             <Route path="/planograms/:id" element={<PlanogramDetail />} />
             <Route element={<ProtectedRoute roles={productReadRoles} />}>
               <Route path="/products" element={<Products />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={['ADMIN']} />}>
+              <Route path="/products/new" element={<RegisterProduct />} />
+              <Route path="/products/:id/setup" element={<RegisterProduct />} />
             </Route>
             <Route path="/history" element={<History />} />
           </Route>

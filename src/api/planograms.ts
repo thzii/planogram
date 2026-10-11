@@ -4,19 +4,19 @@ import type { ProductResponse } from './products';
 export interface PlanogramProductRequest {
   productId: string;
   expectedQuantity: number | null;
-  expectedRow: number | null;
-  expectedOrder: number | null;
+  expectedRow: number;
+  expectedOrder: number;
   expectedPosition: string | null;
 }
 
 export interface PlanogramRequest {
   storeId: string;
-  brandId: string | null;
   code: string;
   name: string;
+  description: string | null;
   zoneCode: string | null;
   zoneName: string | null;
-  validFrom: string | null;
+  validFrom: string;
   validTo: string | null;
   status: 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'EXPIRED';
   layout: { rows: number; columns: number };
@@ -33,6 +33,22 @@ export const createPlanogram = async (request: PlanogramRequest, signal?: AbortS
     throw new Error('The server did not return a valid planogram identifier. Check the planogram list before retrying.');
   }
   return data.planogramId;
+};
+
+export const updatePlanogram = async (
+  id: string,
+  request: PlanogramRequest,
+  signal?: AbortSignal,
+): Promise<PlanogramResponse> => {
+  const { data } = await axiosClient.put<PlanogramResponse>(
+    `/planograms/${encodeURIComponent(id)}`,
+    request,
+    { signal },
+  );
+  if (!data || data.planogramId !== id) {
+    throw new Error('The server did not confirm the updated Planogram. Reload it before retrying.');
+  }
+  return data;
 };
 
 export interface PlanogramProductResponse extends ProductResponse {
@@ -65,12 +81,16 @@ export interface PlanogramResponse {
   brandId: string | null;
   code: string;
   name: string;
+  description: string | null;
   zoneCode: string | null;
   zoneName: string | null;
   validFrom: string | null;
   validTo: string | null;
   status: string;
   createdBy: string | null;
+  createdAt: string | null;
+  updatedBy: string | null;
+  updatedAt: string | null;
   layout: { rows: number | null; columns: number | null } | null;
   products: PlanogramProductResponse[];
   competitorProducts: CompetitorProductResponse[];

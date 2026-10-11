@@ -6,10 +6,12 @@ import SectionLabel from '../components/SectionLabel';
 import { fetchPlanogram } from '../api/planograms';
 import type { PlanogramResponse } from '../api/planograms';
 import { apiErrorMessage } from '../api/errors';
+import { useAuth } from '../auth/authContext';
 
 const PlanogramDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [planogram, setPlanogram] = useState<PlanogramResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -66,6 +68,12 @@ const PlanogramDetail: React.FC = () => {
   const handleAnalyze = () => {
     navigate(`/analyze?planogramId=${encodeURIComponent(planogram.planogramId)}`);
   };
+
+  const rowCount = Math.max(1, planogram.layout?.rows ?? 0,
+    ...planogram.products.map(product => product.expectedRow ?? 0));
+  const shelves = Array.from({ length: rowCount }, (_, index) => planogram.products
+    .filter(product => (product.expectedRow ?? 1) === index + 1)
+    .sort((left, right) => (left.expectedOrder ?? 0) - (right.expectedOrder ?? 0)));
 
   return (
     <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
@@ -129,6 +137,25 @@ const PlanogramDetail: React.FC = () => {
           <div className="lt-card p-6 mb-8">
             <SectionLabel className="mb-6">Expected Shelf Layout</SectionLabel>
 
+            <div className="space-y-4 mb-8">
+              {shelves.map((blocks, rowIndex) => (
+                <div key={rowIndex} className="rounded-xl border-2 border-[#0F1115]/15 bg-lt-elevated p-3">
+                  <p className="text-[10px] uppercase tracking-[0.18em] text-lt-dim mb-2">Shelf {rowIndex + 1}</p>
+                  <div className="flex gap-2 min-h-24 overflow-x-auto">
+                    {blocks.length === 0 ? <div className="flex-1 grid place-items-center text-xs text-lt-dim border border-dashed border-lt-border rounded-lg">Empty</div> : blocks.map((block, blockIndex) => (
+                      <div key={block.planogramProductId} className="min-w-32 flex-1 max-w-52 rounded-lg bg-white border border-lt-border p-3 text-center">
+                        {(block.thumbnailUrl || block.referenceImageUrl) && <MediaImage src={block.thumbnailUrl || block.referenceImageUrl!} alt="" className="w-full h-16 object-contain mb-2" />}
+                        <p className="text-[10px] text-lt-dim">Block {blockIndex + 1}</p>
+                        <p className="font-medium text-sm text-lt-text truncate">{block.productName || block.productId}</p>
+                        <p className="text-[10px] font-mono text-lt-muted truncate">{block.skuCode || block.productId}</p>
+                        <p className="mt-1 text-[10px] text-[#e8702a]">Qty {block.expectedQuantity ?? 1}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-lt-muted">
                 <thead><tr>{['Product', 'SKU', 'Quantity', 'Row', 'Order', 'Position'].map(label => <th key={label} className="p-3">{label}</th>)}</tr></thead>
@@ -154,6 +181,12 @@ const PlanogramDetail: React.FC = () => {
 
           {/* Actions */}
           <div className="flex gap-4">
+            {user?.role === 'ADMIN' && <Link
+              to={`/planograms/${encodeURIComponent(planogram.planogramId)}/edit`}
+              className="bg-[#0F1115] hover:bg-black text-white text-sm font-medium px-6 py-3 rounded-full transition-colors flex items-center"
+            >
+              Edit Planogram
+            </Link>}
             <button
               onClick={handleAnalyze}
               className="bg-[#e8702a] hover:bg-[#d2611f] text-white text-sm font-medium px-6 py-3 rounded-full transition-all hover:scale-[1.02] active:scale-95 hover:shadow-lg hover:shadow-[#e8702a]/25 focus:outline-none"

@@ -70,7 +70,9 @@ const refreshAccessToken = (previousToken: string, version: number): Promise<str
       if (!data || typeof data.accessToken !== 'string' || !data.accessToken.trim() ||
           typeof data.username !== 'string' || !data.username.trim() ||
           typeof data.role !== 'string' || !data.role.trim() ||
-          typeof data.orgId !== 'string' || !data.orgId.trim()) {
+          (data.role === 'SYSTEM_ADMIN'
+            ? data.orgId !== null
+            : typeof data.orgId !== 'string' || !data.orgId.trim())) {
         throw new Error('Invalid refresh response.');
       }
       localStorage.setItem('token', data.accessToken);

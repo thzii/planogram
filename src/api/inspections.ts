@@ -52,10 +52,44 @@ export interface SessionResultResponse {
   context: { orgID: string; userID: string; storeID: string; planogramID: string } | null;
   mediaAsset: { originalImageUrl: string | null; resultImageUrl: string | null; fileSize: number | null;
     imageWidth: number | null; imageHeight: number | null; qualityWarnings: string[] | null } | null;
+  inspectionSnapshot: InspectionSnapshot | null;
   createdAt: string | null;
   completedAt: string | null;
   detectedObjects: DetectedObject[] | null;
   sessionKpiResults: SessionKpiResult[] | null;
+}
+
+export interface InspectionSnapshot {
+  snapshotVersion: string;
+  capturedAt: string | null;
+  storeId: string;
+  storeCode: string | null;
+  storeName: string | null;
+  planogramId: string;
+  planogramCode: string | null;
+  planogramName: string | null;
+  planogramDescription: string | null;
+  zoneCode: string | null;
+  zoneName: string | null;
+  validFrom: string | null;
+  validTo: string | null;
+  planogramStatus: string | null;
+  layout: { rows: number | null; columns: number | null } | null;
+  products: InspectionProductBlockSnapshot[];
+  competitorProductIds: string[];
+  kpiRules: Record<string, unknown>;
+  targetMetrics: Record<string, unknown>;
+}
+
+export interface InspectionProductBlockSnapshot {
+  planogramProductId: string | null;
+  productId: string;
+  skuCode: string | null;
+  productName: string | null;
+  expectedQuantity: number | null;
+  expectedRow: number | null;
+  expectedOrder: number | null;
+  expectedPosition: string | null;
 }
 
 export interface ProductCompliance {
@@ -76,7 +110,20 @@ export interface ProductCompliance {
 
 export interface ComplianceResult {
   modelVersion: string;
+  comparatorVersion?: string;
   scoreScope: string;
+  blockComplianceStatus?: 'AVAILABLE' | 'PARTIAL' | 'UNAVAILABLE';
+  blockComplianceScore?: number | null;
+  totalExpectedBlocks?: number;
+  totalObservedBlocks?: number;
+  totalEvaluatableExpectedBlocks?: number;
+  correctBlocks?: number;
+  missingBlocks?: number;
+  misplacedBlocks?: number;
+  extraBlocks?: number;
+  unknownObjects?: number;
+  ambiguousBlocks?: number;
+  unevaluableBlocks?: number;
   quantityScore: number | null;
   expectedUnits: number | null;
   matchedUnits: number | null;
@@ -88,7 +135,52 @@ export interface ComplianceResult {
   rowInferenceMethod: string;
   orderInferenceMethod: string;
   limitations: string[];
+  evaluationLimitations?: string[];
   products: ProductCompliance[];
+  expectedBlocks?: ExpectedBlockResult[];
+  observedBlocks?: ObservedBlockResult[];
+  matchedBlocks?: MatchedBlockResult[];
+}
+
+export interface ExpectedBlockResult {
+  expectedBlockId: string;
+  planogramProductId: string | null;
+  productId: string;
+  productName: string | null;
+  expectedRow: number | null;
+  expectedOrder: number | null;
+  expectedQuantity: number | null;
+  expectedPosition: string | null;
+  status: string;
+  matchedObservedBlockId: string | null;
+  reason: string | null;
+  evaluable: boolean;
+}
+
+export interface ObservedBlockResult {
+  observedBlockId: string;
+  productId: string | null;
+  observedRow: number | null;
+  inferredGroupIndex: number;
+  observedOrder: number;
+  actualQuantity: number;
+  objectIds: string[];
+  boundingBoxes: BoundingBox[];
+  status: string;
+  matchedExpectedBlockId: string | null;
+  reason: string | null;
+}
+
+export interface MatchedBlockResult {
+  expectedBlockId: string;
+  observedBlockId: string;
+  productId: string;
+  expectedRow: number;
+  expectedOrder: number;
+  observedRow: number | null;
+  observedOrder: number;
+  status: string;
+  reason: string | null;
 }
 
 export interface AnalyzeResponse {
@@ -96,6 +188,47 @@ export interface AnalyzeResponse {
   sessionId: string;
   status: string;
   message: string;
+}
+
+export type InspectionStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+
+export interface InspectionHistoryItem {
+  sessionId: string;
+  createdAt: string | null;
+  completedAt: string | null;
+  storeId: string | null;
+  storeName: string | null;
+  planogramId: string | null;
+  planogramName: string | null;
+  zoneCode: string | null;
+  zoneName: string | null;
+  status: InspectionStatus;
+  snapshotVersion: string | null;
+  complianceModelVersion: string | null;
+  comparatorVersion: string | null;
+  blockComplianceScore: number | null;
+  quantityScore: number | null;
+  failureReason: string | null;
+}
+
+export interface InspectionHistoryPage {
+  content: InspectionHistoryItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+export interface InspectionHistoryFilters {
+  page?: number;
+  size?: number;
+  storeId?: string;
+  planogramId?: string;
+  status?: InspectionStatus;
+  createdFrom?: string;
+  createdTo?: string;
 }
 
 // Submitted metadata is local context, not extra backend response fields.
@@ -128,5 +261,16 @@ export const analyzeShelf = async (request: AnalyzeRequest): Promise<AnalyzeResp
 
 export const getSessionStatus = async (sessionId: string, signal?: AbortSignal): Promise<SessionResultResponse> => {
   const response = await axiosClient.get<SessionResultResponse>(`/inspections/${encodeURIComponent(sessionId)}`, { signal });
+  return response.data;
+};
+
+export const fetchInspectionHistory = async (
+  filters: InspectionHistoryFilters,
+  signal?: AbortSignal,
+): Promise<InspectionHistoryPage> => {
+  const response = await axiosClient.get<InspectionHistoryPage>('/inspections', {
+    params: filters,
+    signal,
+  });
   return response.data;
 };
