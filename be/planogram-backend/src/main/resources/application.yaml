@@ -24,7 +24,7 @@ spring:
     uri: ${MONGODB_URI}
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -48,3 +48,9 @@ jwt:
 
 server:
   port: 8080
+
+# Hibernate 7 may render driver-provided JDBC metadata including credentials at
+# INFO during startup. Keep connection diagnostics secret-safe.
+logging:
+  level:
+    org.hibernate.orm.connections.pooling: WARN

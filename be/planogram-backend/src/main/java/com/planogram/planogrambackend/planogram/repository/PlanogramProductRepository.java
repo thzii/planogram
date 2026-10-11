@@ -11,17 +11,13 @@ import java.util.Optional;
 public interface PlanogramProductRepository
         extends JpaRepository<PlanogramProduct, String> {
 
-    List<PlanogramProduct> findAllByPlanogramId(String planogramId);
+    List<PlanogramProduct> findAllByPlanogramPlanogramIdOrderByExpectedRowAscExpectedOrderAscCreatedAtAsc(
+            String planogramId);
 
-    Optional<PlanogramProduct> findByPlanogramProductIdAndPlanogramId(
+    Optional<PlanogramProduct> findByPlanogramProductIdAndPlanogramPlanogramId(
             String planogramProductId,
             String planogramId
     );
 
-    boolean existsByPlanogramIdAndProductId(
-            String planogramId,
-            String productId
-    );
-
-    void deleteAllByPlanogramId(String planogramId);
+    void deleteAllByPlanogramPlanogramId(String planogramId);
 }

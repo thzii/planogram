@@ -5,6 +5,7 @@ import com.planogram.planogrambackend.brand.repository.BrandRepository;
 import com.planogram.planogrambackend.category.entity.Category;
 import com.planogram.planogrambackend.category.repository.CategoryRepository;
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
+import com.planogram.planogrambackend.media.service.MediaAccess;
 import com.planogram.planogrambackend.product.dto.request.ProductRequest;
 import com.planogram.planogrambackend.product.entity.Product;
 import com.planogram.planogrambackend.product.mapper.ProductMapper;
@@ -15,6 +16,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
 import java.util.Optional;
@@ -64,6 +67,7 @@ class ProductServiceReferenceTest {
     @AfterEach
     void cleanup() {
         TenantContext.clear();
+        SecurityContextHolder.clearContext();
     }
 
     @Test
@@ -123,6 +127,22 @@ class ProductServiceReferenceTest {
         assertThrows(RuntimeException.class, () -> service.getProductById("product"));
         assertThrows(RuntimeException.class, () -> service.updateProduct("product", request()));
         verify(products, times(2)).findByProductIdAndOrgId("product", "org-b");
+        verify(products, never()).save(any());
+    }
+
+    @Test
+    void managedThumbnailReferencesMustBelongToCurrentOrganization() {
+        SecurityContextHolder.getContext().setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated("admin", null, List.of()));
+        ProductRequest request = request();
+        request.setThumbnailUrl(MediaAccess.PREFIX
+                + "org-b/products/11111111-1111-4111-8111-111111111111.png");
+        request.setThumbnailObjectKey(
+                "organizations/org-b/products/11111111-1111-4111-8111-111111111111.png");
+
+        var exception = assertThrows(org.springframework.web.server.ResponseStatusException.class,
+                () -> service.createProduct(request));
+        assertEquals(403, exception.getStatusCode().value());
         verify(products, never()).save(any());
     }
 

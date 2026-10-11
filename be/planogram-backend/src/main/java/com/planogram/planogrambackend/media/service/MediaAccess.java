@@ -39,4 +39,16 @@ public final class MediaAccess {
         }
         return "organizations/" + org + "/" + folder + "/" + id;
     }
+
+    public static void requireOwnedObjectKey(String objectKey) {
+        String prefix = "organizations/" + organization() + "/";
+        if (objectKey == null || !objectKey.startsWith(prefix)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Media is not owned by this organization");
+        }
+        String[] parts = objectKey.substring("organizations/".length()).split("/", -1);
+        if (parts.length != 3) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid media object key");
+        }
+        objectKey(parts[0], parts[1], parts[2]);
+    }
 }

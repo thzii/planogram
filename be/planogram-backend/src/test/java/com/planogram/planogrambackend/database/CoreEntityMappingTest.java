@@ -16,7 +16,6 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
@@ -53,7 +52,7 @@ class CoreEntityMappingTest {
     }
 
     @Test
-    void userMatchesCanonicalColumnsAndKeepsSessionStateTransient() {
+    void userMatchesCanonicalColumnsWithoutLegacySessionState() {
         assertEquals("`user`", User.class.getAnnotation(Table.class).name());
         assertColumn(User.class, "userId", "UserID", false, 64);
         assertColumn(User.class, "orgId", "OrgID", true, 64);
@@ -64,8 +63,8 @@ class CoreEntityMappingTest {
         assertColumn(User.class, "phone", "Phone", true, 30);
         assertEnumString(User.class, "role", UserRole.class,
                 Set.of("SYSTEM_ADMIN", "ADMIN", "SALES_MANAGER", "FIELD_AGENT", "TRIAL_USER"));
-        assertNotNull(field(User.class, "refreshToken").getAnnotation(Transient.class));
-        assertNotNull(field(User.class, "refreshTokenExpiry").getAnnotation(Transient.class));
+        assertThrows(NoSuchFieldException.class, () -> User.class.getDeclaredField("refreshToken"));
+        assertThrows(NoSuchFieldException.class, () -> User.class.getDeclaredField("refreshTokenExpiry"));
     }
 
     @Test

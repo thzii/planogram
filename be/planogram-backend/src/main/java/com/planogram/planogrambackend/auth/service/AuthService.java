@@ -8,7 +8,8 @@ public interface AuthService {
 
     AuthResponse login(
             LoginRequest request,
-            HttpServletResponse response
+            HttpServletResponse response,
+            String deviceInfo
     );
 
     AuthResponse refreshToken(

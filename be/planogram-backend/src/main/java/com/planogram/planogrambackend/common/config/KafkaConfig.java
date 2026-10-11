@@ -1,6 +1,5 @@
 package com.planogram.planogrambackend.common.config;
 
-import com.planogram.planogrambackend.inspection.dto.event.InspectionRequestEvent;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringSerializer;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,7 +20,7 @@ public class KafkaConfig {
     private String bootstrapServers;
 
     @Bean
-    public ProducerFactory<String, InspectionRequestEvent> producerFactory() {
+    public ProducerFactory<String, Object> producerFactory() {
 
         Map<String, Object> configProps = new HashMap<>();
 
@@ -44,8 +43,8 @@ public class KafkaConfig {
     }
 
     @Bean
-    public KafkaTemplate<String, InspectionRequestEvent> kafkaTemplate(
-            ProducerFactory<String, InspectionRequestEvent> producerFactory
+    public KafkaTemplate<String, Object> kafkaTemplate(
+            ProducerFactory<String, Object> producerFactory
     ) {
         return new KafkaTemplate<>(producerFactory);
     }

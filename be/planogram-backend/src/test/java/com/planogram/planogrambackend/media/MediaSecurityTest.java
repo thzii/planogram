@@ -2,6 +2,7 @@ package com.planogram.planogrambackend.media;
 
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import com.planogram.planogrambackend.common.security.*;
+import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.media.controller.MinioController;
 import com.planogram.planogrambackend.media.enums.MediaPurpose;
 import com.planogram.planogrambackend.media.mapper.MediaMapper;
@@ -55,7 +56,10 @@ class MediaSecurityTest {
         @Bean UserDetailsService users() {
             return name -> new User(name, "unused", List.of(new SimpleGrantedAuthority("ROLE_" + name)));
         }
-        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users) { return new JwtAuthFilter(jwt, users); }
+        @Bean UserRepository userRepository() { return SecurityTestFixtures.userRepository(); }
+        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users, UserRepository repository) {
+            return new JwtAuthFilter(jwt, users, repository);
+        }
         @Bean MinioClient storage() { return mock(MinioClient.class); }
         @Bean MinioService service(MinioClient client) { return new MinioServiceImpl(client, "legacy-test", "private-test"); }
         @Bean MinioController controller(MinioService service) {
@@ -95,10 +99,12 @@ class MediaSecurityTest {
     @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER", "SYSTEM_ADMIN"})
     void uploadRoleAndPurposeBoundaries(String role) throws Exception {
         boolean inspector = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role);
+        int inspectionStatus = inspector ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
         mvc.perform(multipart("/api/media/upload").file(file("a.png", "image/png", png)).param("purpose", "INSPECTION_IMAGE")
-                .header("Authorization", jwt(role, "org-a"))).andExpect(status().is(inspector ? 200 : 403));
+                .header("Authorization", jwt(role, "org-a"))).andExpect(status().is(inspectionStatus));
+        int productStatus = "ADMIN".equals(role) ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
         mvc.perform(multipart("/api/media/upload").file(file("a.png", "image/png", png)).param("purpose", "PRODUCT_REFERENCE")
-                .header("Authorization", jwt(role, "org-a"))).andExpect(status().is("ADMIN".equals(role) ? 200 : 403));
+                .header("Authorization", jwt(role, "org-a"))).andExpect(status().is(productStatus));
     }
 
     @Test void uploadDerivesTenantAndIgnoresClientFilenameBucketAndObjectKey() throws Exception {
@@ -177,5 +183,21 @@ class MediaSecurityTest {
         request.setReferenceImageUrl(url("org-a", "products"));
         assertEquals(List.of(url("org-a", "products")), ProductReferenceImagePolicy.normalizeAndValidate(request));
         assertThrows(ResponseStatusException.class, () -> MediaAccess.requireOwnedUrl(url("org-b", "inspections")));
+    }
+
+    @Test void cleanupDeletesOnlyAnOwnedValidatedObjectKey() throws Exception {
+        TenantContext.setTenantId("org-a");
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken("u", null, List.of()));
+        String key = "organizations/org-a/products/" + ID;
+
+        service.deleteFile(key);
+
+        var args = ArgumentCaptor.forClass(RemoveObjectArgs.class);
+        verify(storage).removeObject(args.capture());
+        assertEquals("private-test", args.getValue().bucket());
+        assertEquals(key, args.getValue().object());
+        assertThrows(ResponseStatusException.class,
+                () -> service.deleteFile("organizations/org-b/products/" + ID));
     }
 }

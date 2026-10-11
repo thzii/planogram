@@ -1,6 +1,7 @@
 package com.planogram.planogrambackend.media.service;
 
 import com.planogram.planogrambackend.media.enums.MediaPurpose;
+import com.planogram.planogrambackend.media.dto.StoredMedia;
 import io.minio.*;
 import io.minio.errors.ErrorResponseException;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,7 +46,7 @@ public class MinioServiceImpl implements MinioService {
         }
     }
 
-    @Override public String uploadFile(MultipartFile file, MediaPurpose purpose) throws Exception {
+    @Override public StoredMedia upload(MultipartFile file, MediaPurpose purpose) throws Exception {
         String org = MediaAccess.organization();
         var auth = SecurityContextHolder.getContext().getAuthentication();
         boolean admin = auth.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
@@ -91,7 +92,18 @@ public class MinioServiceImpl implements MinioService {
             minioClient.putObject(PutObjectArgs.builder().bucket(bucketName).object(key)
                     .stream(input, bytes.length, -1).contentType(mime).build());
         }
-        return MediaAccess.PREFIX + org + "/" + purpose.getFolder() + "/" + id;
+        return new StoredMedia(
+                MediaAccess.PREFIX + org + "/" + purpose.getFolder() + "/" + id,
+                key,
+                file.getOriginalFilename(),
+                mime,
+                (long) bytes.length);
+    }
+
+    @Override public void deleteFile(String objectKey) throws Exception {
+        MediaAccess.requireOwnedObjectKey(objectKey);
+        requirePrivateBucket(false);
+        minioClient.removeObject(RemoveObjectArgs.builder().bucket(bucketName).object(objectKey).build());
     }
 
     @Override public byte[] readFile(String org, String folder, String id) throws Exception {

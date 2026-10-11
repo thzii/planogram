@@ -1,5 +1,6 @@
 package com.planogram.planogrambackend.inspection.dto.event;
 
+import com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -15,6 +16,7 @@ public class InspectionRequestEvent {
     private String planogramId;
     private String storeId;
     private String originalImageUrl;
+    private InspectionSnapshot inspectionSnapshot;
 
     private Integer zoneX1;
     private Integer zoneY1;

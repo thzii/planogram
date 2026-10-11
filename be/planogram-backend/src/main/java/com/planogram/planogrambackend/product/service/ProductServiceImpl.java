@@ -5,6 +5,7 @@ import com.planogram.planogrambackend.brand.repository.BrandRepository;
 import com.planogram.planogrambackend.category.entity.Category;
 import com.planogram.planogrambackend.category.repository.CategoryRepository;
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
+import com.planogram.planogrambackend.media.service.MediaAccess;
 import com.planogram.planogrambackend.product.dto.request.ProductRequest;
 import com.planogram.planogrambackend.product.dto.response.ProductResponse;
 import com.planogram.planogrambackend.product.entity.Product;
@@ -14,6 +15,8 @@ import com.planogram.planogrambackend.product.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.UUID;
@@ -87,7 +90,7 @@ public class ProductServiceImpl implements ProductService {
 
     private Product findOwnedProduct(String id, String orgId) {
         return productRepository.findByProductIdAndOrgId(id, orgId)
-                .orElseThrow(() -> new RuntimeException("Product not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
     }
 
     private Brand resolveBrand(String brandId) {
@@ -110,13 +113,22 @@ public class ProductServiceImpl implements ProductService {
         product.setBarcode(ProductReferenceImagePolicy.trimToNull(request.getBarcode()));
         product.setDescription(ProductReferenceImagePolicy.trimToNull(request.getDescription()));
         if (request.getThumbnailObjectKey() != null) {
-            product.setThumbnailObjectKey(
-                    ProductReferenceImagePolicy.trimToNull(request.getThumbnailObjectKey()));
+            String objectKey = ProductReferenceImagePolicy.trimToNull(request.getThumbnailObjectKey());
+            if (objectKey != null && objectKey.startsWith("organizations/")) {
+                MediaAccess.requireOwnedObjectKey(objectKey);
+            }
+            product.setThumbnailObjectKey(objectKey);
         }
     }
 
     private void applyThumbnail(Product product, List<String> thumbnailUrls) {
-        if (thumbnailUrls != null) product.setThumbnailUrl(thumbnailUrls.getFirst());
+        if (thumbnailUrls != null) {
+            String thumbnailUrl = thumbnailUrls.getFirst();
+            if (thumbnailUrl.startsWith(MediaAccess.PREFIX)) {
+                MediaAccess.requireOwnedUrl(thumbnailUrl);
+            }
+            product.setThumbnailUrl(thumbnailUrl);
+        }
     }
 
     private ProductResponse toResponse(Product product) {

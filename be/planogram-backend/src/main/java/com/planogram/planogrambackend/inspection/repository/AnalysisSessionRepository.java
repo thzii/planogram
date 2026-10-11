@@ -6,7 +6,7 @@ import org.springframework.stereotype.Repository;
 import java.util.Optional;
 
 @Repository
-public interface AnalysisSessionRepository extends BaseMongoRepository<AnalysisSession, String> {
+public interface AnalysisSessionRepository extends BaseMongoRepository<AnalysisSession, String>, AnalysisSessionHistoryRepository {
     Optional<AnalysisSession> findBySessionId(String sessionId);
     Optional<AnalysisSession> findBySessionIdAndContextOrgId(String sessionId, String orgId);
 

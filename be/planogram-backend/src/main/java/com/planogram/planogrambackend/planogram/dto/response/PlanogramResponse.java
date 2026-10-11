@@ -4,6 +4,7 @@ import com.planogram.planogrambackend.competitor.dto.response.CompetitorProductR
 import lombok.Data;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +21,8 @@ public class PlanogramResponse {
 
     private String name;
 
+    private String description;
+
     private String zoneCode;
 
     private String zoneName;
@@ -31,6 +34,12 @@ public class PlanogramResponse {
     private String status;
 
     private String createdBy;
+
+    private LocalDateTime createdAt;
+
+    private String updatedBy;
+
+    private LocalDateTime updatedAt;
 
     private PlanogramLayoutResponse layout;
 

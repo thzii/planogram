@@ -18,6 +18,7 @@ public class StoreServiceImpl implements StoreService {
 
     private final StoreRepository storeRepository;
     private final StoreMapper storeMapper;
+    private final StoreAccessService storeAccessService;
 
     @Override
     @Transactional
@@ -49,7 +50,7 @@ public class StoreServiceImpl implements StoreService {
     @Override
     @Transactional(readOnly = true)
     public List<StoreResponse> getMyStores() {
-        return storeRepository.findAllByOrgIdAndIsActiveTrue(requireOrganization()).stream()
+        return storeAccessService.getAccessibleActiveStores().stream()
                 .map(storeMapper::toResponse)
                 .toList();
     }
@@ -57,9 +58,7 @@ public class StoreServiceImpl implements StoreService {
     @Override
     @Transactional(readOnly = true)
     public StoreResponse getStoreById(String id) {
-        Store store = storeRepository.findByStoreIdAndOrgId(id, requireOrganization())
-                .filter(candidate -> Boolean.TRUE.equals(candidate.getIsActive()))
-                .orElseThrow(() -> new RuntimeException("Store not found in current organization"));
+        Store store = storeAccessService.requireAccessibleStore(id, true);
         return storeMapper.toResponse(store);
     }
 

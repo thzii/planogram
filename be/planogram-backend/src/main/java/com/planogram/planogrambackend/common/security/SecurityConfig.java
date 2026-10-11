@@ -61,7 +61,8 @@ public class SecurityConfig {
                                     || ("PUT".equals(request.getMethod()) && path.startsWith("/api/planograms/"))
                                     || ("POST".equals(request.getMethod()) && "/api/media/upload".equals(path))
                                     || ("GET".equals(request.getMethod()) && path.startsWith("/api/media/files/"))
-                                    || ("GET".equals(request.getMethod()) && path.startsWith("/api/inspections/"));
+                                    || ("GET".equals(request.getMethod()) && path.startsWith("/api/inspections/"))
+                                    || path.startsWith(AiCallbackAuthFilter.AI_PATH_PREFIX);
                         }
                 ).defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(), request -> true))
 
@@ -86,16 +87,25 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.POST, AiCallbackAuthFilter.PATH)
                         .hasAuthority(AiWorkerAuthenticationToken.AUTHORITY)
+                        .requestMatchers("/api/ai/**")
+                        .hasAuthority(AiWorkerAuthenticationToken.AUTHORITY)
 
                         .requestMatchers(HttpMethod.GET, "/api/inspections/*")
+                        .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
+
+                        .requestMatchers(HttpMethod.POST, "/api/inspections/analyze")
                         .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
 
                         .requestMatchers(HttpMethod.POST, "/api/media/upload")
                         .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/media/files/**").authenticated()
 
-                        .requestMatchers(HttpMethod.POST, "/api/planograms").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/planograms/*").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/planograms")
+                        .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
+                        .requestMatchers(HttpMethod.PUT, "/api/planograms/*")
+                        .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/api/planograms", "/api/planograms/*")
+                        .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
 
                         /*
                          * ==============================
@@ -141,12 +151,12 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/api/stores"
-                        ).hasRole("SYSTEM_ADMIN")
+                        ).hasRole("ADMIN")
 
                         .requestMatchers(
                                 HttpMethod.PUT,
                                 "/api/stores/*"
-                        ).hasRole("SYSTEM_ADMIN")
+                        ).hasRole("ADMIN")
 
                         .requestMatchers(
                                 HttpMethod.DELETE,
@@ -235,14 +245,23 @@ public class SecurityConfig {
                          * GET:
                          * ADMIN / FIELD_AGENT / SALES_MANAGER
                          *
-                         * POST / PUT / DELETE:
-                         * ADMIN
+                         * Global Brand/Category writes are SYSTEM_ADMIN only.
+                         * Organization-scoped Product writes are ADMIN only.
                          */
 
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/brands/**",
-                                "/api/categories/**",
+                                "/api/categories/**"
+                        ).hasAnyRole(
+                                "SYSTEM_ADMIN",
+                                "ADMIN",
+                                "FIELD_AGENT",
+                                "SALES_MANAGER"
+                        )
+
+                        .requestMatchers(
+                                HttpMethod.GET,
                                 "/api/subcategories/**",
                                 "/api/products/**"
                         ).hasAnyRole(
@@ -253,24 +272,37 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.POST,
-                                "/api/brands/**",
-                                "/api/categories/**",
+                                "/api/brands",
+                                "/api/categories"
+                        ).hasRole("SYSTEM_ADMIN")
+
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/api/brands/*",
+                                "/api/categories/*"
+                        ).hasRole("SYSTEM_ADMIN")
+
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/api/brands/*",
+                                "/api/categories/*"
+                        ).hasRole("SYSTEM_ADMIN")
+
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/api/categories/*/subcategories",
                                 "/api/subcategories/**",
                                 "/api/products/**"
                         ).hasRole("ADMIN")
 
                         .requestMatchers(
                                 HttpMethod.PUT,
-                                "/api/brands/**",
-                                "/api/categories/**",
                                 "/api/subcategories/**",
                                 "/api/products/**"
                         ).hasRole("ADMIN")
 
                         .requestMatchers(
                                 HttpMethod.DELETE,
-                                "/api/brands/**",
-                                "/api/categories/**",
                                 "/api/subcategories/**",
                                 "/api/products/**"
                         ).hasRole("ADMIN")

@@ -8,16 +8,20 @@ import com.planogram.planogrambackend.inspection.document.embedded.SessionContex
 import com.planogram.planogrambackend.inspection.dto.request.AiResultRequest;
 import com.planogram.planogrambackend.inspection.dto.request.AnalyzeRequest;
 import com.planogram.planogrambackend.inspection.document.embedded.MediaAsset;
+import com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot;
 import com.planogram.planogrambackend.inspection.repository.AnalysisSessionRepository;
 import com.planogram.planogrambackend.inspection.service.InspectionProducer;
 import com.planogram.planogrambackend.inspection.service.InspectionServiceImpl;
 import com.planogram.planogrambackend.inspection.mapper.InspectionMapper;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
 import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
+import com.planogram.planogrambackend.planogram.dto.response.PlanogramLayoutResponse;
+import com.planogram.planogrambackend.planogram.dto.response.PlanogramProductResponse;
 import com.planogram.planogrambackend.planogram.entity.Planogram;
 import com.planogram.planogrambackend.planogram.repository.PlanogramRepository;
 import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
+import com.planogram.planogrambackend.store.service.StoreAccessService;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,22 +40,41 @@ class InspectionServiceTest {
     private InspectionServiceImpl service;
     private AnalysisSession session;
     private InspectionProducer producer;
+    private StoreAccessService access;
+    private Store planogramStore;
+    private PlanogramResponse planogramResponse;
 
     @BeforeEach void setup() {
         repository = mock(AnalysisSessionRepository.class);
         PlanogramService planograms = mock(PlanogramService.class);
-        PlanogramResponse planogram = new PlanogramResponse();
-        planogram.setPlanogramId("planogram");
-        planogram.setStoreId("store");
-        when(planograms.getPlanogramById("planogram")).thenReturn(planogram);
+        planogramResponse = new PlanogramResponse();
+        planogramResponse.setPlanogramId("planogram");
+        planogramResponse.setStoreId("store");
+        planogramResponse.setCode("PG-OLD");
+        planogramResponse.setName("Frozen planogram");
+        PlanogramLayoutResponse layout = new PlanogramLayoutResponse();layout.setRows(1);layout.setColumns(1);
+        planogramResponse.setLayout(layout);
+        PlanogramProductResponse product = new PlanogramProductResponse();
+        product.setPlanogramProductId("block-1");product.setProductId("product-1");
+        product.setSkuCode("SKU-OLD");product.setProductName("Frozen product");
+        product.setExpectedRow(1);product.setExpectedOrder(1);product.setExpectedQuantity(2);
+        planogramResponse.setProducts(List.of(product));
+        when(planograms.getPlanogramById("planogram")).thenReturn(planogramResponse);
         PlanogramRepository planogramRepository = mock(PlanogramRepository.class);
         Planogram entity = new Planogram();
-        entity.setPlanogramId("planogram");entity.setOrgId("org-a");entity.setStoreId("store");
-        when(planogramRepository.findByPlanogramIdAndOrgId("planogram", "org-a")).thenReturn(Optional.of(entity));
+        planogramStore = new Store();planogramStore.setStoreId("store");planogramStore.setOrgId("org-a");
+        planogramStore.setStoreCode("STORE-OLD");planogramStore.setStoreName("Frozen store");
+        planogramStore.setIsActive(true);
+        entity.setPlanogramId("planogram");entity.setStore(planogramStore);
+        when(planogramRepository.findByPlanogramIdAndStoreOrgId("planogram", "org-a")).thenReturn(Optional.of(entity));
         StoreRepository stores = mock(StoreRepository.class);
-        when(stores.findByStoreIdAndOrgId("store", "org-a")).thenReturn(Optional.of(new Store()));
+        when(stores.findByStoreIdAndOrgId("store", "org-a")).thenReturn(Optional.of(planogramStore));
+        access = mock(StoreAccessService.class);
+        when(access.currentOrganizationId()).thenReturn("org-a");
+        when(access.currentUserId()).thenReturn("user-id");
+        when(access.requireAccessibleStore("store", true)).thenReturn(planogramStore);
         producer = mock(InspectionProducer.class);
-        service = new InspectionServiceImpl(repository, producer, planograms, planogramRepository, stores);
+        service = new InspectionServiceImpl(repository, producer, planograms, planogramRepository, stores, access);
         TenantContext.setTenantId("org-a");
         SecurityContextHolder.getContext().setAuthentication(new AiWorkerAuthenticationToken("user"));
         session = new AnalysisSession();
@@ -83,11 +106,66 @@ class InspectionServiceTest {
                         && "org-a".equals(event.getOrgId())
                         && "planogram".equals(event.getPlanogramId())
                         && "store".equals(event.getStoreId())
+                        && event.getInspectionSnapshot() == created.getInspectionSnapshot()
                         && request.getOriginalImageUrl().equals(event.getOriginalImageUrl())));
         assertEquals("PENDING", created.getStatus());
         assertEquals("PENDING", Mappers.getMapper(InspectionMapper.class).toAnalyzeResponse(created).getStatus());
         assertEquals("PENDING", Mappers.getMapper(InspectionMapper.class).toSessionResultResponse(created).getStatus());
         assertNull(created.getCompletedAt());
+        assertEquals("user-id", created.getContext().getUserId());
+        assertEquals("inspection-snapshot-v1", created.getInspectionSnapshot().getSnapshotVersion());
+        assertEquals("Frozen store", created.getInspectionSnapshot().getStoreName());
+        assertEquals("Frozen planogram", created.getInspectionSnapshot().getPlanogramName());
+        assertEquals("SKU-OLD", created.getInspectionSnapshot().getProducts().getFirst().getSkuCode());
+        assertEquals(created.getCreatedAt(), created.getInspectionSnapshot().getCapturedAt());
+        assertSame(created.getInspectionSnapshot(),
+                Mappers.getMapper(InspectionMapper.class).toSessionResultResponse(created).getInspectionSnapshot());
+    }
+
+    @Test void productPlanogramAndStoreChangesDoNotMutateCreatedSnapshot() {
+        authenticateReader();
+        AnalyzeRequest request = new AnalyzeRequest();
+        request.setPlanogramId("planogram");request.setStoreId("store");
+        request.setOriginalImageUrl("/api/media/files/org-a/inspections/11111111-1111-4111-8111-111111111111.png");
+        when(repository.save(any(AnalysisSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        AnalysisSession created = service.createAnalysisSession(request);
+
+        planogramStore.setStoreName("Renamed store");
+        planogramResponse.setName("Edited planogram");
+        planogramResponse.getProducts().getFirst().setSkuCode("SKU-NEW");
+        planogramResponse.getProducts().getFirst().setProductName("Edited product");
+
+        assertEquals("Frozen store", created.getInspectionSnapshot().getStoreName());
+        assertEquals("Frozen planogram", created.getInspectionSnapshot().getPlanogramName());
+        assertEquals("SKU-OLD", created.getInspectionSnapshot().getProducts().getFirst().getSkuCode());
+        assertEquals("Frozen product", created.getInspectionSnapshot().getProducts().getFirst().getProductName());
+    }
+
+    @Test
+    void unassignedStaffCannotCreateInspection() {
+        authenticateReader();
+        AnalyzeRequest request = new AnalyzeRequest();
+        request.setPlanogramId("planogram");
+        request.setStoreId("store");
+        request.setOriginalImageUrl("/api/media/files/org-a/inspections/11111111-1111-4111-8111-111111111111.png");
+        when(access.requireAccessibleStore("store", true)).thenThrow(
+                new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
+                        "Store access is not allowed"));
+
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.createAnalysisSession(request)).getStatusCode().value());
+        verify(repository, never()).save(any());
+        verifyNoInteractions(producer);
+    }
+
+    @Test
+    void unassignedStaffCannotReadInspection() {
+        authenticateReader();
+        doThrow(new ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN,
+                "Store access is not allowed")).when(access).assertCanAccessStore(planogramStore);
+
+        assertEquals(403, assertThrows(ResponseStatusException.class,
+                () -> service.getSessionById("session")).getStatusCode().value());
     }
 
     @Test void lookupIsScopedToAuthenticatedOrganization() {
@@ -149,6 +227,68 @@ class InspectionServiceTest {
         assertEquals(100.0, response.getRecognitionScore());
         assertEquals("planogram", response.getContext().getPlanogramId());
         assertNotNull(response.getCompletedAt());
+    }
+
+    @Test void blockComparisonSnapshotIsPersistedWithoutRecalculation() {
+        AiResultRequest request = new AiResultRequest();
+        request.setSessionId("session");
+        request.setStatus("COMPLETED");
+        request.setTotalComplianceScore(100.0);
+        ComplianceResult comparison = new ComplianceResult();
+        comparison.setModelVersion("block-compliance-v2");
+        comparison.setComparatorVersion("2.0.0");
+        comparison.setBlockComplianceStatus("AVAILABLE");
+        comparison.setBlockComplianceScore(100.0);
+        comparison.setEvaluationLimitations(List.of());
+        ComplianceResult.ExpectedBlockResult expected = new ComplianceResult.ExpectedBlockResult();
+        expected.setExpectedBlockId("block-1");
+        expected.setProductId("product-1");
+        expected.setStatus("CORRECT");
+        expected.setEvaluable(true);
+        comparison.setExpectedBlocks(List.of(expected));
+        comparison.setObservedBlocks(List.of());
+        comparison.setMatchedBlocks(List.of());
+        request.setComplianceResult(comparison);
+
+        service.updateSessionWithAiResult(request);
+
+        verify(repository).save(session);
+        var response = Mappers.getMapper(InspectionMapper.class).toSessionResultResponse(session);
+        assertSame(comparison, response.getComplianceResult());
+        assertEquals("2.0.0", response.getComplianceResult().getComparatorVersion());
+        assertEquals("block-1", response.getComplianceResult().getExpectedBlocks().getFirst().getExpectedBlockId());
+    }
+
+    @Test void callbackUsesFrozenSnapshotAfterCurrentPlanogramChanges() {
+        InspectionSnapshot snapshot = new InspectionSnapshot();
+        snapshot.setSnapshotVersion("inspection-snapshot-v1");snapshot.setCapturedAt(java.time.Instant.now());
+        snapshot.setStoreId("store");snapshot.setPlanogramId("planogram");snapshot.setProducts(List.of());
+        session.setInspectionSnapshot(snapshot);
+        AiResultRequest request = new AiResultRequest();request.setSessionId("session");request.setStatus("COMPLETED");
+        ComplianceResult result = new ComplianceResult();result.setModelVersion("quantity-presence-v1");
+        request.setComplianceResult(result);
+
+        service.updateSessionWithAiResult(request);
+
+        verify(repository).save(session);
+        assertEquals("COMPLETED", session.getStatus());
+    }
+
+    @Test void failedInspectionRetainsFrozenMetadataAndFailureReason() {
+        InspectionSnapshot snapshot = new InspectionSnapshot();
+        snapshot.setSnapshotVersion("inspection-snapshot-v1");snapshot.setCapturedAt(java.time.Instant.now());
+        snapshot.setStoreId("store");snapshot.setStoreName("Frozen store");
+        snapshot.setPlanogramId("planogram");snapshot.setPlanogramName("Frozen planogram");snapshot.setProducts(List.of());
+        session.setInspectionSnapshot(snapshot);
+        AiResultRequest request = new AiResultRequest();request.setSessionId("session");request.setStatus("FAILED");
+        request.setFailureReason("Image decode failed");
+
+        service.updateSessionWithAiResult(request);
+
+        assertSame(snapshot, session.getInspectionSnapshot());
+        assertEquals("Frozen store", session.getInspectionSnapshot().getStoreName());
+        assertEquals("FAILED", session.getStatus());
+        assertEquals("Image decode failed", session.getFailureReason());
     }
 
     @Test void lostAcknowledgementRetryDoesNotOverwriteCompletedResult() {

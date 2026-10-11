@@ -5,6 +5,7 @@ import com.planogram.planogrambackend.inspection.document.embedded.SessionKpiRes
 import com.planogram.planogrambackend.inspection.document.embedded.ComplianceResult;
 import com.planogram.planogrambackend.inspection.document.embedded.MediaAsset;
 import com.planogram.planogrambackend.inspection.document.embedded.SessionContext;
+import com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot;
 import java.time.Instant;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,6 +27,7 @@ public class SessionResultResponse {
     private String failureReason;
     private SessionContext context;
     private MediaAsset mediaAsset;
+    private InspectionSnapshot inspectionSnapshot;
     private Instant createdAt;
     private Instant completedAt;
     private String complianceGrade;

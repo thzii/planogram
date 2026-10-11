@@ -62,16 +62,27 @@ class SchemaContractTest {
         assertTableContains(schema, "user", "OrgID");
         assertTableContains(schema, "product", "OrgID");
         assertTableContains(schema, "user_store", "UserID", "StoreID");
-        assertTableContains(schema, "product_image", "ImageURL", "ObjectKey", "Status");
+        assertTableContains(schema, "product_image", "ProductImageID", "ProductID", "ImageURL", "ObjectKey",
+                "OriginalFileName", "MimeType", "FileSizeBytes", "Status", "CreatedAt", "CreatedBy",
+                "UpdatedAt", "UpdatedBy");
         assertTableContains(schema, "product_image_embedding",
-                "ModelName", "ModelVersion", "VectorDimension", "Status");
+                "EmbeddingID", "ProductImageID", "ModelName", "ModelVersion", "EmbeddingType",
+                "VectorDimension", "EmbeddingData", "VectorRef", "PreprocessingVersion", "Status",
+                "CreatedAt", "CreatedBy", "uq_image_model_embedding");
+        assertTableContains(schema, "planogram",
+                "PlanogramID", "StoreID", "Code", "Name", "Description", "ZoneCode", "ZoneName",
+                "ValidFrom", "ValidTo", "Status", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy",
+                "uq_planogram_store_code");
         assertTableContains(schema, "planogram_product",
-                "ExpectedQuantity", "ExpectedRow", "ExpectedOrder", "ExpectedPosition");
+                "PlanogramProductID", "PlanogramID", "ProductID", "ExpectedQuantity", "ExpectedRow",
+                "ExpectedOrder", "ExpectedPosition", "CreatedAt", "CreatedBy", "UpdatedAt", "UpdatedBy");
         assertTableContains(schema, "user_session", "RefreshTokenHash", "ExpiresAt", "RevokedAt");
 
         assertTableDoesNotContain(schema, "brand", "OrgID");
         assertTableDoesNotContain(schema, "category", "OrgID");
         assertTableDoesNotContain(schema, "planogram", "OrgID", "BrandID");
+        assertTableDoesNotContain(schema, "product_image", "OrgID");
+        assertTableDoesNotContain(schema, "product_image_embedding", "OrgID", "UpdatedAt", "UpdatedBy");
     }
 
     @Test

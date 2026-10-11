@@ -3,6 +3,7 @@ package com.planogram.planogrambackend.inspection.service;
 import com.planogram.planogrambackend.inspection.dto.event.InspectionRequestEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
@@ -11,9 +12,10 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class InspectionProducer {
 
-    private static final String TOPIC = "retailvision.inspection.requests";
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
-    private final KafkaTemplate<String, InspectionRequestEvent> kafkaTemplate;
+    @Value("${INSPECTION_KAFKA_TOPIC:retailvision.inspection.requests}")
+    private String topic;
 
     public void sendAnalysisRequest(InspectionRequestEvent event) {
 
@@ -23,7 +25,7 @@ public class InspectionProducer {
         );
 
         kafkaTemplate.send(
-                TOPIC,
+                topic,
                 event.getSessionId(),
                 event
         );

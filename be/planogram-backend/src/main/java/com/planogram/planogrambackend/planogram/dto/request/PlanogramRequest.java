@@ -17,6 +17,8 @@ public class PlanogramRequest {
 
     private String name;
 
+    private String description;
+
     private String zoneCode;
 
     private String zoneName;

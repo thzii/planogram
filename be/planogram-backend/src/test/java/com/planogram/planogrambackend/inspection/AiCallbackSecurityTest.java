@@ -2,6 +2,7 @@ package com.planogram.planogrambackend.inspection;
 
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import com.planogram.planogrambackend.common.security.*;
+import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.inspection.controller.InspectionController;
 import com.planogram.planogrambackend.inspection.document.AnalysisSession;
 import com.planogram.planogrambackend.inspection.document.embedded.SessionContext;
@@ -13,6 +14,7 @@ import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
 import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
+import com.planogram.planogrambackend.store.service.StoreAccessService;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -42,6 +44,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Real security chain, controller and service; no Boot startup or external services. */
@@ -52,6 +55,23 @@ class AiCallbackSecurityTest {
              "processingTimeMs":123,"totalComplianceScore":50.0,"recognitionScore":90.0,
              "complianceResult":{"modelVersion":"quantity-presence-v1","quantityScore":50.0},
              "detectedObjects":[],"mediaAsset":{"imageWidth":640,"imageHeight":480}}
+            """;
+    private static final String BLOCK_COMPLETED = """
+            {"sessionId":"session","status":"COMPLETED","aiModelVersion":"fixture-block-model",
+             "processingTimeMs":123,"totalComplianceScore":100.0,"recognitionScore":90.0,
+             "complianceResult":{"modelVersion":"block-compliance-v2","comparatorVersion":"2.0.0",
+              "scoreScope":"BLOCK_PLACEMENT","blockComplianceStatus":"AVAILABLE",
+              "blockComplianceScore":100.0,"evaluationLimitations":[],
+              "expectedBlocks":[{"expectedBlockId":"expected-1","planogramProductId":"pp-1",
+               "productId":"product-1","expectedRow":1,"expectedOrder":1,"expectedQuantity":2,
+               "status":"CORRECT","matchedObservedBlockId":"observed-1-1","evaluable":true}],
+              "observedBlocks":[{"observedBlockId":"observed-1-1","productId":"product-1",
+               "observedRow":1,"inferredGroupIndex":1,"observedOrder":1,"actualQuantity":2,
+               "objectIds":["object-1","object-2"],"boundingBoxes":[{"x":1,"y":2,"w":3,"h":4}],
+               "status":"CORRECT","matchedExpectedBlockId":"expected-1"}],
+              "matchedBlocks":[{"expectedBlockId":"expected-1","observedBlockId":"observed-1-1",
+               "productId":"product-1","expectedRow":1,"expectedOrder":1,"observedRow":1,
+               "observedOrder":1,"status":"CORRECT"}]},"detectedObjects":[]}
             """;
     private AnnotationConfigWebApplicationContext context;
     private MockMvc mvc;
@@ -70,15 +90,19 @@ class AiCallbackSecurityTest {
             return name -> new User(name, "unused-test-password",
                     List.of(new SimpleGrantedAuthority("ROLE_" + name.substring("fixture-".length()))));
         }
-        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users) { return new JwtAuthFilter(jwt, users); }
+        @Bean UserRepository userRepository() { return SecurityTestFixtures.userRepository(); }
+        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users, UserRepository repository) {
+            return new JwtAuthFilter(jwt, users, repository);
+        }
         @Bean AnalysisSessionRepository sessions() { return mock(AnalysisSessionRepository.class); }
         @Bean PlanogramService planograms() { return mock(PlanogramService.class); }
         @Bean StoreRepository stores() { return mock(StoreRepository.class); }
+        @Bean StoreAccessService storeAccess() { return mock(StoreAccessService.class); }
         @Bean InspectionService inspectionService(AnalysisSessionRepository sessions, PlanogramService planograms,
-                                                 StoreRepository stores) {
+                                                 StoreRepository stores, StoreAccessService storeAccess) {
             return new InspectionServiceImpl(sessions, mock(InspectionProducer.class), planograms,
                     mock(com.planogram.planogrambackend.planogram.repository.PlanogramRepository.class),
-                    stores);
+                    stores, storeAccess);
         }
         @Bean InspectionController inspectionController(InspectionService service) {
             return new InspectionController(service, Mappers.getMapper(InspectionMapper.class));
@@ -138,11 +162,21 @@ class AiCallbackSecurityTest {
         verifyNoInteractions(sessions, planograms, stores);
     }
 
+    @Test void workerCatalogApiRequiresJwtAndWorkerSecret() throws Exception {
+        String path = "/api/ai/recognition/candidates";
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).header("Authorization", bearer("ADMIN", "org-a")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(path).header("Authorization", bearer("ADMIN", "org-a"))
+                        .header(AiCallbackAuthFilter.HEADER, SECRET))
+                .andExpect(status().isNotFound());
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
     void normalRoleJwtCannotSubmitCallback(String role) throws Exception {
         mvc.perform(callback(COMPLETED).header("Authorization", bearer(role, "org-a")))
-                .andExpect(status().isForbidden());
+                .andExpect(status().is("SYSTEM_ADMIN".equals(role) ? 401 : 403));
         verifyNoInteractions(sessions, planograms, stores);
     }
 
@@ -183,6 +217,27 @@ class AiCallbackSecurityTest {
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
+    @Test void validWorkerPersistsCompleteBlockSnapshot() throws Exception {
+        mvc.perform(worker(BLOCK_COMPLETED)).andExpect(status().isOk());
+        verify(sessions).save(session);
+        var result = session.getComplianceResult();
+        assertEquals("block-compliance-v2", result.getModelVersion());
+        assertEquals("2.0.0", result.getComparatorVersion());
+        assertEquals("expected-1", result.getExpectedBlocks().getFirst().getExpectedBlockId());
+        assertEquals(2, result.getObservedBlocks().getFirst().getObjectIds().size());
+        assertEquals(1.0, result.getObservedBlocks().getFirst().getBoundingBoxes().getFirst().getX());
+        assertEquals("CORRECT", result.getMatchedBlocks().getFirst().getStatus());
+    }
+
+    @Test void incompleteBlockSnapshotIsRejected() throws Exception {
+        String incomplete = """
+                {"sessionId":"session","status":"COMPLETED",
+                 "complianceResult":{"modelVersion":"block-compliance-v2"}}
+                """;
+        mvc.perform(worker(incomplete)).andExpect(status().isBadRequest());
+        verify(sessions, never()).save(any());
+    }
+
     @Test void processingSessionAcceptsFailureResult() throws Exception {
         session.setStatus("PROCESSING");
         mvc.perform(worker("{\"sessionId\":\"session\",\"status\":\"FAILED\",\"failureReason\":\"Image decode failed\"}"))
@@ -198,12 +253,10 @@ class AiCallbackSecurityTest {
         verifyNoInteractions(planograms, stores);
     }
 
-    @Test void otherOrganizationCannotSubmitResult() throws Exception {
+    @Test void mismatchedOrganizationClaimCannotSubmitResult() throws Exception {
         mvc.perform(callback(COMPLETED).header("Authorization", bearer("FIELD_AGENT", "org-b"))
-                .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isNotFound());
-        verify(sessions).findBySessionIdAndContextOrgId("session", "org-b");
-        verify(sessions, never()).findBySessionId(anyString());
-        verify(sessions, never()).save(any());
+                .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(sessions, planograms, stores);
         assertEquals("PENDING", session.getStatus());
     }
 

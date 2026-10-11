@@ -3,16 +3,24 @@ package com.planogram.planogrambackend.auth.service;
 import com.planogram.planogrambackend.auth.dto.request.LoginRequest;
 import com.planogram.planogrambackend.auth.dto.response.AuthResponse;
 import com.planogram.planogrambackend.auth.entity.User;
+import com.planogram.planogrambackend.auth.entity.UserRole;
+import com.planogram.planogrambackend.auth.entity.UserSession;
 import com.planogram.planogrambackend.auth.repository.UserRepository;
+import com.planogram.planogrambackend.auth.repository.UserSessionRepository;
 import com.planogram.planogrambackend.common.security.JwtUtil;
+import com.planogram.planogrambackend.organization.entity.OrganizationStatus;
+import com.planogram.planogrambackend.organization.repository.OrganizationRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
@@ -22,251 +30,186 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
-
     private static final int REFRESH_TOKEN_EXPIRATION_DAYS = 7;
-
     private static final String REFRESH_COOKIE_NAME = "refreshToken";
 
     private final AuthenticationManager authenticationManager;
-
     private final JwtUtil jwtUtil;
-
     private final UserRepository userRepository;
+    private final UserSessionRepository sessionRepository;
+    private final OrganizationRepository organizationRepository;
+    private final RefreshTokenCodec refreshTokenCodec;
+
+    @Value("${AUTH_REFRESH_COOKIE_SECURE:false}")
+    private boolean refreshCookieSecure;
+
+    @Value("${AUTH_REFRESH_COOKIE_SAME_SITE:Lax}")
+    private String refreshCookieSameSite = "Lax";
 
     @Override
-    public AuthResponse login(
-            LoginRequest request,
-            HttpServletResponse response
-    ) {
+    @Transactional
+    public AuthResponse login(LoginRequest request, HttpServletResponse response, String deviceInfo) {
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(
+                request.getUsername(), request.getPassword()));
 
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        request.getUsername(),
-                        request.getPassword()
-                )
-        );
+        User user = userRepository.findByUsernameBypassTenant(request.getUsername())
+                .orElseThrow(() -> unauthorized("Invalid credentials"));
+        validateUserAndOrganization(user);
 
-        User user = userRepository
-                .findByUsernameBypassTenant(
-                        request.getUsername()
-                )
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "User not found"
-                        )
-                );
+        RefreshTokenCodec.IssuedRefreshToken refreshToken = refreshTokenCodec.issue();
+        LocalDateTime now = LocalDateTime.now();
+        UserSession session = new UserSession();
+        session.setSessionId(UUID.randomUUID().toString());
+        session.setUser(user);
+        session.setRefreshTokenHash(refreshToken.hash());
+        session.setExpiresAt(now.plusDays(REFRESH_TOKEN_EXPIRATION_DAYS));
+        session.setDeviceInfo(normalizeDeviceInfo(deviceInfo));
+        session.setCreatedAt(now);
 
-        String accessToken =
-                jwtUtil.generateToken(
-                        user.getUsername(),
-                        user.getOrgId(),
-                        user.getRole().name()
-                );
-
-        String refreshToken =
-                generateRefreshToken();
-
-        user.setRefreshToken(
-                refreshToken
-        );
-
-        user.setRefreshTokenExpiry(
-                LocalDateTime.now()
-                        .plusDays(
-                                REFRESH_TOKEN_EXPIRATION_DAYS
-                        )
-        );
-
-        user.setLastLoginAt(
-                LocalDateTime.now()
-        );
-
+        user.setLastLoginAt(now);
         userRepository.save(user);
+        sessionRepository.saveAndFlush(session);
 
-        setRefreshTokenCookie(
-                response,
-                refreshToken
-        );
-
-        return new AuthResponse(
-                accessToken,
-                user.getUsername(),
-                user.getRole().name(),
-                user.getOrgId()
-        );
+        String accessToken = issueAccessToken(user);
+        setRefreshTokenCookie(response, refreshToken.rawValue());
+        return response(accessToken, user);
     }
 
     @Override
-    public AuthResponse refreshToken(
-            String refreshToken,
-            HttpServletResponse response
-    ) {
-
-        if (refreshToken == null
-                || refreshToken.isBlank()) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Refresh token is missing"
-            );
-        }
-
-        User user = userRepository
-                .findByRefreshTokenBypassTenant(
-                        refreshToken
-                )
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "Invalid refresh token"
-                        )
-                );
-
-        if (!Boolean.TRUE.equals(user.getIsActive())) {
-            user.setRefreshToken(null);
-            user.setRefreshTokenExpiry(null);
-            userRepository.save(user);
+    @Transactional
+    public AuthResponse refreshToken(String rawRefreshToken, HttpServletResponse response) {
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
             clearRefreshTokenCookie(response);
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid");
+            throw unauthorized("Refresh token is missing");
         }
 
-        if (user.getRefreshTokenExpiry() == null
-                || user.getRefreshTokenExpiry()
-                .isBefore(
-                        LocalDateTime.now()
-                )) {
-
-            user.setRefreshToken(null);
-
-            user.setRefreshTokenExpiry(null);
-
-            userRepository.save(user);
-
+        String tokenHash;
+        try {
+            tokenHash = refreshTokenCodec.hash(rawRefreshToken);
+        } catch (IllegalArgumentException exception) {
             clearRefreshTokenCookie(response);
-
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Refresh token expired"
-            );
+            throw unauthorized("Invalid refresh token");
         }
 
-        String newAccessToken =
-                jwtUtil.generateToken(
-                        user.getUsername(),
-                        user.getOrgId(),
-                        user.getRole().name()
-                );
-
-        /*
-         * Rotate refresh token.
-         */
-        String newRefreshToken =
-                generateRefreshToken();
-
-        user.setRefreshToken(
-                newRefreshToken
-        );
-
-        user.setRefreshTokenExpiry(
-                LocalDateTime.now()
-                        .plusDays(
-                                REFRESH_TOKEN_EXPIRATION_DAYS
-                        )
-        );
-
-        userRepository.save(user);
-
-        setRefreshTokenCookie(
-                response,
-                newRefreshToken
-        );
-
-        return new AuthResponse(
-                newAccessToken,
-                user.getUsername(),
-                user.getRole().name(),
-                user.getOrgId()
-        );
-    }
-
-    @Override
-    public void logout(
-            String refreshToken,
-            HttpServletResponse response
-    ) {
-
-        if (refreshToken != null
-                && !refreshToken.isBlank()) {
-
-            userRepository
-                    .findByRefreshTokenBypassTenant(
-                            refreshToken
-                    )
-                    .ifPresent(user -> {
-
-                        user.setRefreshToken(null);
-
-                        user.setRefreshTokenExpiry(null);
-
-                        userRepository.save(user);
+        UserSession session;
+        try {
+            session = sessionRepository.findByRefreshTokenHashForUpdate(tokenHash)
+                    .orElseThrow(() -> {
+                        clearRefreshTokenCookie(response);
+                        return unauthorized("Invalid refresh token");
                     });
+        } catch (PessimisticLockingFailureException exception) {
+            clearRefreshTokenCookie(response);
+            throw unauthorized("Refresh token rotation is already in progress");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (session.getRevokedAt() != null) {
+            clearRefreshTokenCookie(response);
+            throw unauthorized("Refresh token is revoked");
+        }
+        if (session.getExpiresAt() == null || !session.getExpiresAt().isAfter(now)) {
+            clearRefreshTokenCookie(response);
+            throw unauthorized("Refresh token expired");
         }
 
+        User user = session.getUser();
+        try {
+            validateUserAndOrganization(user);
+        } catch (ResponseStatusException exception) {
+            clearRefreshTokenCookie(response);
+            throw exception;
+        }
+
+        RefreshTokenCodec.IssuedRefreshToken replacement = refreshTokenCodec.issue();
+        session.setRefreshTokenHash(replacement.hash());
+        session.setExpiresAt(now.plusDays(REFRESH_TOKEN_EXPIRATION_DAYS));
+        sessionRepository.saveAndFlush(session);
+
+        String accessToken = issueAccessToken(user);
+        setRefreshTokenCookie(response, replacement.rawValue());
+        return response(accessToken, user);
+    }
+
+    @Override
+    @Transactional
+    public void logout(String rawRefreshToken, HttpServletResponse response) {
+        if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+            String tokenHash;
+            try {
+                tokenHash = refreshTokenCodec.hash(rawRefreshToken);
+            } catch (IllegalArgumentException exception) {
+                clearRefreshTokenCookie(response);
+                return;
+            }
+            sessionRepository.findByRefreshTokenHashForUpdate(tokenHash).ifPresent(session -> {
+                if (session.getRevokedAt() == null) {
+                    session.setRevokedAt(LocalDateTime.now());
+                    sessionRepository.save(session);
+                }
+            });
+        }
         clearRefreshTokenCookie(response);
     }
 
-    private String generateRefreshToken() {
-        return UUID.randomUUID().toString();
+    private void validateUserAndOrganization(User user) {
+        if (user == null || !Boolean.TRUE.equals(user.getIsActive()) || user.getRole() == null) {
+            throw unauthorized("User is not active");
+        }
+        if (user.getRole() == UserRole.SYSTEM_ADMIN) {
+            if (user.getOrgId() != null) {
+                throw unauthorized("SYSTEM_ADMIN organization is invalid");
+            }
+            return;
+        }
+        if (user.getOrgId() == null || user.getOrgId().isBlank()) {
+            throw unauthorized("User organization is invalid");
+        }
+        boolean activeOrganization = organizationRepository.findById(user.getOrgId())
+                .map(organization -> organization.getStatus() == OrganizationStatus.ACTIVE)
+                .orElse(false);
+        if (!activeOrganization) {
+            throw unauthorized("Organization is not active");
+        }
     }
 
-    private void setRefreshTokenCookie(
-            HttpServletResponse response,
-            String refreshToken
-    ) {
-
-        ResponseCookie cookie =
-                ResponseCookie
-                        .from(
-                                REFRESH_COOKIE_NAME,
-                                refreshToken
-                        )
-                        .httpOnly(true)
-                        .secure(false)
-                        .sameSite("Lax")
-                        .path("/api/auth")
-                        .maxAge(
-                                Duration.ofDays(
-                                        REFRESH_TOKEN_EXPIRATION_DAYS
-                                )
-                        )
-                        .build();
-
-        response.addHeader(
-                HttpHeaders.SET_COOKIE,
-                cookie.toString()
-        );
+    private String issueAccessToken(User user) {
+        return jwtUtil.generateToken(user.getUsername(), user.getOrgId(), user.getRole().name());
     }
 
-    private void clearRefreshTokenCookie(
-            HttpServletResponse response
-    ) {
+    private AuthResponse response(String accessToken, User user) {
+        return new AuthResponse(accessToken, user.getUsername(), user.getRole().name(), user.getOrgId());
+    }
 
-        ResponseCookie cookie =
-                ResponseCookie
-                        .from(
-                                REFRESH_COOKIE_NAME,
-                                ""
-                        )
-                        .httpOnly(true)
-                        .secure(false)
-                        .sameSite("Lax")
-                        .path("/api/auth")
-                        .maxAge(Duration.ZERO)
-                        .build();
+    private String normalizeDeviceInfo(String value) {
+        if (value == null) return null;
+        String normalized = value.replace('\r', ' ').replace('\n', ' ').trim();
+        if (normalized.isEmpty()) return null;
+        return normalized.substring(0, Math.min(normalized.length(), 500));
+    }
 
-        response.addHeader(
-                HttpHeaders.SET_COOKIE,
-                cookie.toString()
-        );
+    private ResponseStatusException unauthorized(String reason) {
+        return new ResponseStatusException(HttpStatus.UNAUTHORIZED, reason);
+    }
+
+    private void setRefreshTokenCookie(HttpServletResponse response, String refreshToken) {
+        ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE_NAME, refreshToken)
+                .httpOnly(true)
+                .secure(refreshCookieSecure)
+                .sameSite(refreshCookieSameSite)
+                .path("/api/auth")
+                .maxAge(Duration.ofDays(REFRESH_TOKEN_EXPIRATION_DAYS))
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
+
+    private void clearRefreshTokenCookie(HttpServletResponse response) {
+        ResponseCookie cookie = ResponseCookie.from(REFRESH_COOKIE_NAME, "")
+                .httpOnly(true)
+                .secure(refreshCookieSecure)
+                .sameSite(refreshCookieSameSite)
+                .path("/api/auth")
+                .maxAge(Duration.ZERO)
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
 }

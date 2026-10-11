@@ -18,11 +18,10 @@ public class StoreController {
     private final StoreService storeService;
 
     /*
-     * SYSTEM_ADMIN
-     * Tạo Store master.
+     * Organization ADMIN creates a Store owned by the authenticated tenant.
      */
     @PostMapping
-    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<StoreResponse> createStore(
             @RequestBody StoreRequest request
     ) {
@@ -74,11 +73,10 @@ public class StoreController {
     }
 
     /*
-     * SYSTEM_ADMIN
-     * Cập nhật Store master.
+     * Organization ADMIN updates a Store owned by the authenticated tenant.
      */
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('SYSTEM_ADMIN')")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<StoreResponse> updateStore(
             @PathVariable String id,
             @RequestBody StoreRequest request

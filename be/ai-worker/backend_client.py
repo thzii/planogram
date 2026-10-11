@@ -1,7 +1,7 @@
 """Authenticated calls to the existing Spring Planogram API (JWT Bearer)."""
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Sequence
 from threading import RLock
 from urllib.parse import urljoin
 from urllib.parse import urlsplit
@@ -154,7 +154,7 @@ def callback_headers() -> Dict[str, str]:
 def report_result(session_id: str, status: str, payload: dict | None = None, error_msg: str | None = None):
     """Return only after the backend accepts persistence; propagate all failures."""
     data = {'sessionId': session_id, 'status': status,
-            'aiModelVersion': 'YOLO11n-SKU110K-640-DINOv2-Cosine-compliance-v1', 'processingTimeMs': 0}
+            'aiModelVersion': 'YOLO11n-SKU110K-640-DINOv2-Cosine-block-compliance-v2', 'processingTimeMs': 0}
     if payload:
         data.update(payload)
     if error_msg:
@@ -178,3 +178,51 @@ def fetch_products() -> list[dict]:
     if not isinstance(data, list) or any(not isinstance(p, dict) or not p.get('productId') for p in data):
         raise ValueError('Product API returned an invalid catalog')
     return [product for product in data if product.get('isActive') is not False]
+
+
+def fetch_candidate_embeddings() -> list[dict]:
+    """Fetch the authenticated organization's compatible persisted embeddings."""
+    response = _authorized_request(
+        "get",
+        urljoin(_base_url(), "api/ai/recognition/candidates"),
+        callback=True,
+        params={
+            "modelName": config.RECOGNIZER_MODEL_NAME,
+            "modelVersion": config.RECOGNIZER_MODEL_VERSION,
+            "embeddingType": config.RECOGNIZER_EMBEDDING_TYPE,
+            "preprocessingVersion": config.RECOGNIZER_PREPROCESSING_VERSION,
+            "vectorDimension": config.RECOGNIZER_VECTOR_DIMENSION,
+        },
+        timeout=30,
+    )
+    data = _response_json(response)
+    if not isinstance(data, list) or any(not isinstance(candidate, dict) for candidate in data):
+        raise ValueError("Embedding candidate API returned an invalid payload")
+    return data
+
+
+def report_embedding_result(
+    embedding_id: str,
+    status: str,
+    *,
+    model_name: str,
+    model_version: str,
+    embedding_type: str,
+    preprocessing_version: str,
+    vector: Optional[Sequence[float]] = None,
+    failure_reason: Optional[str] = None,
+):
+    """Persist a worker result only through the tenant-scoped worker API."""
+    data: Dict[str, Any] = {
+        "status": status,
+        "modelName": model_name,
+        "modelVersion": model_version,
+        "embeddingType": embedding_type,
+        "preprocessingVersion": preprocessing_version,
+    }
+    if vector is not None:
+        data["vector"] = list(vector)
+    if failure_reason:
+        data["failureReason"] = failure_reason
+    url = urljoin(_base_url(), f"api/ai/product-image-embeddings/{embedding_id}/result")
+    _authorized_request("post", url, callback=True, json=data, timeout=30)

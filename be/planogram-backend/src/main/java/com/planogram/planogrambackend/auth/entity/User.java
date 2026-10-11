@@ -7,7 +7,6 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 import lombok.*;
 import java.time.LocalDateTime;
 
@@ -57,14 +56,6 @@ public class User extends BaseEntity {
 
     @Column(name = "UpdatedBy", length = 64)
     private String updatedBy;
-
-    /** Compatibility state only. Persistence moves to user_session in P0-005. */
-    @Transient
-    private String refreshToken;
-
-    /** Compatibility state only. Persistence moves to user_session in P0-005. */
-    @Transient
-    private LocalDateTime refreshTokenExpiry;
 
     public void setRole(String role) {
         this.role = role == null ? null : UserRole.valueOf(role.trim().toUpperCase());

@@ -5,6 +5,7 @@ import com.planogram.planogrambackend.inspection.dto.request.AiResultRequest;
 import com.planogram.planogrambackend.inspection.dto.request.AnalyzeRequest;
 import com.planogram.planogrambackend.inspection.dto.response.AnalyzeResponse;
 import com.planogram.planogrambackend.inspection.dto.response.SessionResultResponse;
+import com.planogram.planogrambackend.inspection.dto.response.InspectionHistoryPageResponse;
 import com.planogram.planogrambackend.inspection.mapper.InspectionMapper;
 import com.planogram.planogrambackend.inspection.service.InspectionService;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Map;
+import java.time.Instant;
+import org.springframework.format.annotation.DateTimeFormat;
 
 @RestController
 @RequestMapping("/api/inspections")
@@ -21,6 +24,19 @@ public class InspectionController {
 
     private final InspectionService inspectionService;
     private final InspectionMapper inspectionMapper;
+
+    @GetMapping
+    public ResponseEntity<InspectionHistoryPageResponse> getHistory(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String storeId,
+            @RequestParam(required = false) String planogramId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant createdTo) {
+        return ResponseEntity.ok(inspectionService.getHistory(
+                page, size, storeId, planogramId, status, createdFrom, createdTo));
+    }
 
     @PostMapping("/analyze")
     public ResponseEntity<AnalyzeResponse> createAnalysisSession(@RequestBody AnalyzeRequest request) {

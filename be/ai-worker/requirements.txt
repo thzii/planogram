@@ -6,3 +6,4 @@ torchvision>=0.15.0
 kafka-python>=2.0.0
 requests>=2.0.0
 opencv-python-headless>=4.0.0
+numpy>=1.26.0

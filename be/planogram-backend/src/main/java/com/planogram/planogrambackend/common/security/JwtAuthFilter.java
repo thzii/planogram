@@ -1,5 +1,8 @@
 package com.planogram.planogrambackend.common.security;
 
+import com.planogram.planogrambackend.auth.entity.User;
+import com.planogram.planogrambackend.auth.entity.UserRole;
+import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -15,6 +18,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.Objects;
 
 @Component
 @RequiredArgsConstructor
@@ -22,6 +26,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Override
     protected void doFilterInternal(
@@ -43,16 +48,23 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             try {
                 String username = jwtUtil.extractUsername(jwt);
                 String orgId = jwtUtil.extractOrgId(jwt);
+                String tokenRole = jwtUtil.extractRole(jwt);
 
-                if (username == null || orgId == null) {
+                if (username == null) {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     return;
                 }
 
+                User user = userRepository.findByUsernameBypassTenant(username)
+                        .filter(candidate -> Boolean.TRUE.equals(candidate.getIsActive()))
+                        .orElseThrow();
                 UserDetails userDetails =
                         userDetailsService.loadUserByUsername(username);
 
-                if (!jwtUtil.isTokenValid(jwt, userDetails)) {
+                if (!jwtUtil.isTokenValid(jwt, userDetails)
+                        || user.getRole() == null
+                        || !user.getRole().name().equals(tokenRole)
+                        || !matchesOrganizationClaim(user, orgId)) {
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     return;
                 }
@@ -61,7 +73,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                  * JWT đã được verify thành công.
                  * Lúc này mới set tenant context.
                  */
-                TenantContext.setTenantId(orgId);
+                if (user.getRole() != UserRole.SYSTEM_ADMIN) {
+                    TenantContext.setTenantId(orgId);
+                }
 
                 UsernamePasswordAuthenticationToken authToken =
                         new UsernamePasswordAuthenticationToken(
@@ -93,5 +107,14 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
             TenantContext.clear();
         }
+    }
+
+    private boolean matchesOrganizationClaim(User user, String tokenOrgId) {
+        if (user.getRole() == UserRole.SYSTEM_ADMIN) {
+            return user.getOrgId() == null && (tokenOrgId == null || tokenOrgId.isBlank());
+        }
+        return user.getOrgId() != null
+                && !user.getOrgId().isBlank()
+                && Objects.equals(user.getOrgId(), tokenOrgId);
     }
 }

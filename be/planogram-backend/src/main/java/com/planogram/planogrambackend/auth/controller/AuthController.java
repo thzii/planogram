@@ -6,6 +6,7 @@ import com.planogram.planogrambackend.auth.dto.response.UserResponse;
 import com.planogram.planogrambackend.auth.service.AuthService;
 import com.planogram.planogrambackend.auth.service.UserService;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -27,12 +28,14 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
             @RequestBody LoginRequest request,
-            HttpServletResponse response
+            HttpServletResponse response,
+            HttpServletRequest httpRequest
     ) {
         return ResponseEntity.ok(
                 authService.login(
                         request,
-                        response
+                        response,
+                        httpRequest.getHeader("User-Agent")
                 )
         );
     }

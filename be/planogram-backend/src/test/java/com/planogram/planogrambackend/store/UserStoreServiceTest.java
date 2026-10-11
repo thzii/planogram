@@ -109,10 +109,47 @@ class UserStoreServiceTest {
         assertEquals(expected, service.getActiveStoresForUser("user-a"));
     }
 
+    @Test
+    void duplicateActiveAssignmentIsRejected() {
+        User user = user("user-a", "org-a");
+        User admin = user("admin-a", "org-a");
+        Store store = store("store-a", "org-a");
+        UserStore existing = new UserStore();
+        existing.setIsActive(true);
+        when(users.findByUserIdAndOrgId("user-a", "org-a")).thenReturn(Optional.of(user));
+        when(users.findByUserIdAndOrgId("admin-a", "org-a")).thenReturn(Optional.of(admin));
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.of(store));
+        when(assignments.findByIdUserIdAndIdStoreId("user-a", "store-a"))
+                .thenReturn(Optional.of(existing));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> service.assignUserToStore("user-a", "store-a", "admin-a"));
+        verify(assignments, never()).save(any());
+    }
+
+    @Test
+    void inactiveUserOrStoreCannotBeAssigned() {
+        User inactive = user("user-a", "org-a");
+        inactive.setIsActive(false);
+        when(users.findByUserIdAndOrgId("user-a", "org-a")).thenReturn(Optional.of(inactive));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.assignUserToStore("user-a", "store-a", "admin-a"));
+
+        User active = user("user-a", "org-a");
+        when(users.findByUserIdAndOrgId("user-a", "org-a")).thenReturn(Optional.of(active));
+        Store inactiveStore = store("store-a", "org-a");
+        inactiveStore.setIsActive(false);
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.of(inactiveStore));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.assignUserToStore("user-a", "store-a", "admin-a"));
+        verify(assignments, never()).save(any());
+    }
+
     private static User user(String id, String orgId) {
         User user = new User();
         user.setUserId(id);
         user.setOrgId(orgId);
+        user.setIsActive(true);
         return user;
     }
 
@@ -120,6 +157,7 @@ class UserStoreServiceTest {
         Store store = new Store();
         store.setStoreId(id);
         store.setOrgId(orgId);
+        store.setIsActive(true);
         return store;
     }
 }

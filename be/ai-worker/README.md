@@ -40,16 +40,41 @@ Original and product reference images use this same download boundary; model,
 embedding and matching logic are unchanged. The current worker does not upload
 annotated images, and this patch does not add that feature.
 
+New inspection events include `inspection-snapshot-v1`. The worker validates its
+Store/Planogram identifiers and uses the embedded layout and Product blocks as
+the comparator input, so edits made after queueing cannot change that inspection.
+Events created before P3-003 keep the authenticated Planogram API fallback; the
+worker never backfills or recomputes completed historical sessions.
+
 ## Pipeline metadata and inspection states
 
 New terminal callbacks describe the current configured pipeline as
-`YOLO11n-SKU110K-640-DINOv2-Cosine-compliance-v1`: the existing YOLO11 Nano
+`YOLO11n-SKU110K-640-DINOv2-Cosine-block-compliance-v2`: the existing YOLO11 Nano
 SKU-110K checkpoint at `models/sku110k-yolo11-n640.pt`, image size 640, DINOv2
 and cosine matching with the existing compliance pipeline. This is descriptive
 metadata, not a checkpoint selector or the compliance contract identifier.
-The compliance contract remains `quantity-presence-v1`. Detector confidence
-remains 0.5 and recognition similarity threshold remains 0.85. If the configured
-pipeline is deliberately changed later, its descriptive label needs review too.
+The compliance contract is `block-compliance-v2`. It groups visible objects into
+geometric shelf rows, groups consecutive identical ProductIDs into observed
+blocks, and matches those blocks against the immutable expected-block snapshot.
+Quantity/presence metrics from v1 remain in the snapshot as supplementary KPIs.
+Detector confidence remains 0.5 and recognition similarity threshold remains
+0.85. If the configured pipeline is deliberately changed later, its descriptive
+label needs review too.
+
+Row mapping is deliberately conservative: top-to-bottom geometric groups receive
+1-based Planogram rows only when their count agrees with `layout.rows`. Missing
+visible rows, ambiguous vertical grouping, invalid ExpectedRow/ExpectedOrder, and
+missing compatible embeddings produce explicit UNAVAILABLE/AMBIGUOUS results.
+Consecutive detections with the same ProductID form one observed block. Therefore,
+adjacent expected blocks with the same ProductID are AMBIGUOUS when the image has
+no observable boundary; the comparator never fabricates a split.
+
+Within a mapped row, ProductID occurrences are paired and order inversions are
+MISPLACED. Missing or extra blocks do not shift all later blocks into false order
+errors. Remaining same-SKU blocks on another row are MISPLACED; unmatched expected
+and recognized blocks are MISSING and EXTRA. The primary score is Correct Expected
+Blocks / Evaluatable Expected Blocks. Historical `quantity-presence-v1` sessions
+remain readable and are never recalculated.
 
 The backend stores callback `aiModelVersion` in `AnalysisSession.AiModelVersion`.
 It does not validate that label against an allowlist. The current Results response

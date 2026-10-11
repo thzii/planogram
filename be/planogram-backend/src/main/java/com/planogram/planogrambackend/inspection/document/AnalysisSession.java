@@ -69,6 +69,9 @@ public class AnalysisSession implements TenantAware {
     @Field("MediaAsset")
     private MediaAsset mediaAsset;
 
+    @Field("InspectionSnapshot")
+    private InspectionSnapshot inspectionSnapshot;
+
     @Field("DetectedObject")
     private List<DetectedObject> detectedObjects;
 

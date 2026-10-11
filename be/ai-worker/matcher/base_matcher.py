@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Dict
+from typing import List, Dict, Union
 
 from domain.models import RecognitionResult, Product
 
@@ -10,7 +10,7 @@ class BaseMatcher(ABC):
     """
 
     @abstractmethod
-    def match(self, embedding: List[float], candidate_embeddings: Dict[str, List[float]]) -> RecognitionResult:
+    def match(self, embedding: List[float], candidate_embeddings: Dict[str, Union[List[float], List[List[float]]]]) -> RecognitionResult:
         """
         Matches an extracted embedding against a dictionary of candidate embeddings.
         

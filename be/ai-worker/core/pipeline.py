@@ -38,7 +38,9 @@ class AnalysisPipeline:
     def comparison_detections(objects):
         return [{'objectID': obj.detection_id,
                  'productID': None if obj.recognition.is_unknown else obj.recognition.product_id,
-                 'bbox': obj.detection.bbox.model_dump()} for obj in objects]
+                 'bbox': obj.detection.bbox.model_dump(),
+                 'recognitionSimilarity': obj.recognition.similarity,
+                 'detectorConfidence': obj.detection.confidence} for obj in objects]
 
     def analyze(self, image: np.ndarray, candidate_embeddings: Dict[str, List[float]]) -> List[AnalyzedObject]:
         """Detect, crop, embed and match, keeping original pixel geometry."""

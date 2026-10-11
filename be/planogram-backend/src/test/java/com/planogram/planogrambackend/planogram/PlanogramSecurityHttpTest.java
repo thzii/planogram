@@ -2,6 +2,7 @@ package com.planogram.planogrambackend.planogram;
 
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import com.planogram.planogrambackend.common.security.*;
+import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.planogram.controller.PlanogramController;
 import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
@@ -44,7 +45,10 @@ class PlanogramSecurityHttpTest {
             return username -> new User(username, "unused-test-password",
                     List.of(new SimpleGrantedAuthority("ROLE_" + username.substring("fixture-".length()))));
         }
-        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users) { return new JwtAuthFilter(jwt, users); }
+        @Bean UserRepository userRepository() { return SecurityTestFixtures.userRepository(); }
+        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users, UserRepository repository) {
+            return new JwtAuthFilter(jwt, users, repository);
+        }
         @Bean PlanogramService planogramService() { return mock(PlanogramService.class); }
         @Bean PlanogramController planogramController(PlanogramService service) { return new PlanogramController(service); }
     }
@@ -82,11 +86,12 @@ class PlanogramSecurityHttpTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
-    void postAndPutEnforceAdminRoleWithRealJwtFilter(String role) throws Exception {
-        int expected = "ADMIN".equals(role) ? 200 : 403;
+    void postAndPutAllowOrganizationAdminAndStaffRolesWithRealJwtFilter(String role) throws Exception {
+        boolean allowed = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role);
+        int expected = allowed ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
         mvc.perform(mutation(false).header("Authorization", bearer(role))).andExpect(status().is(expected));
         mvc.perform(mutation(true).header("Authorization", bearer(role))).andExpect(status().is(expected));
-        if (!"ADMIN".equals(role)) {
+        if (!allowed) {
             verify(service, never()).createPlanogram(any());
             verify(service, never()).updatePlanogram(anyString(), any());
         }
@@ -112,16 +117,29 @@ class PlanogramSecurityHttpTest {
     }
 
     @Test void adminClaimCannotOverrideCurrentUserAuthority() throws Exception {
-        String token = jwt.generateToken("fixture-FIELD_AGENT", "org-a", "ADMIN");
-        mvc.perform(mutation(false).header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
-        mvc.perform(mutation(true).header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        String token = jwt.generateToken("fixture-TRIAL_USER", "org-a", "ADMIN");
+        mvc.perform(mutation(false).header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        mvc.perform(mutation(true).header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(service);
+    }
+
+    @Test void systemAdminWithoutTenantCannotUsePlanogramEndpoints() throws Exception {
+        String token = "Bearer " + jwt.generateToken(
+                "fixture-SYSTEM_ADMIN", null, "SYSTEM_ADMIN");
+        mvc.perform(get("/api/planograms").header("Authorization", token))
+                .andExpect(status().isForbidden());
+        mvc.perform(mutation(false).header("Authorization", token))
+                .andExpect(status().isForbidden());
         verifyNoInteractions(service);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
-    void authenticatedReadPolicyRemainsUnchanged(String role) throws Exception {
-        mvc.perform(get("/api/planograms").header("Authorization", bearer(role))).andExpect(status().isOk());
-        mvc.perform(get("/api/planograms/fixture-planogram").header("Authorization", bearer(role))).andExpect(status().isOk());
+    void readsRequireAnOrganizationRoleCoveredByStorePolicy(String role) throws Exception {
+        int expected = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role)
+                ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
+        mvc.perform(get("/api/planograms").header("Authorization", bearer(role))).andExpect(status().is(expected));
+        mvc.perform(get("/api/planograms/fixture-planogram").header("Authorization", bearer(role)))
+                .andExpect(status().is(expected));
     }
 }

@@ -1,5 +1,5 @@
 import numpy as np
-from typing import List, Dict
+from typing import List, Dict, Union
 
 from matcher.base_matcher import BaseMatcher
 from domain.models import RecognitionResult
@@ -13,7 +13,7 @@ class CosineMatcher(BaseMatcher):
     def __init__(self):
         self.threshold = config.RECOGNIZER_MATCHING_THRESHOLD
 
-    def match(self, embedding: List[float], candidate_embeddings: Dict[str, List[float]]) -> RecognitionResult:
+    def match(self, embedding: List[float], candidate_embeddings: Dict[str, Union[List[float], List[List[float]]]]) -> RecognitionResult:
         """
         Calculates dot product (cosine similarity for normalized vectors) between 
         the target embedding and all candidate embeddings.
@@ -26,15 +26,23 @@ class CosineMatcher(BaseMatcher):
                 threshold_used=self.threshold
             )
 
-        target_vec = np.array(embedding)
+        target_vec = np.asarray(embedding, dtype=np.float64)
+        if target_vec.ndim != 1 or not np.all(np.isfinite(target_vec)):
+            raise ValueError("Query embedding must be a finite one-dimensional vector")
         
         best_product_id = None
         best_similarity = -1.0
         
-        for p_id, ref_vec in candidate_embeddings.items():
-            ref_vec_np = np.array(ref_vec)
-            # Since vectors are L2-normalized in DINOv2 recognizer, dot product equals cosine similarity
-            similarity = float(np.dot(target_vec, ref_vec_np))
+        for p_id, raw_references in candidate_embeddings.items():
+            ref_array = np.asarray(raw_references, dtype=np.float64)
+            if ref_array.ndim == 1:
+                ref_array = ref_array.reshape(1, -1)
+            if ref_array.ndim != 2 or ref_array.shape[1] != target_vec.size:
+                raise ValueError(f"Embedding dimension mismatch for product {p_id}")
+            if ref_array.shape[0] == 0 or not np.all(np.isfinite(ref_array)):
+                raise ValueError(f"Invalid reference embeddings for product {p_id}")
+            # MAX gives every SKU one score regardless of how many references it owns.
+            similarity = float(np.max(ref_array @ target_vec))
             
             if similarity > best_similarity:
                 best_similarity = similarity

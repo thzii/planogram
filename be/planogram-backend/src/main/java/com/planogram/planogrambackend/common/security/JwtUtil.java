@@ -47,7 +47,9 @@ public class JwtUtil {
 
         Map<String, Object> claims = new HashMap<>();
 
-        claims.put("OrgID", orgId);
+        if (orgId != null && !orgId.isBlank()) {
+            claims.put("OrgID", orgId);
+        }
         claims.put("role", role);
 
         return Jwts.builder()

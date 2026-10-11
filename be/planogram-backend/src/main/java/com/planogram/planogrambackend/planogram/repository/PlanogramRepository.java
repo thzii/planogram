@@ -11,21 +11,23 @@ import java.util.Optional;
 public interface PlanogramRepository
         extends BaseJpaRepository<Planogram, String> {
 
-    List<Planogram> findAllByOrgId(String orgId);
+    List<Planogram> findAllByStoreOrgId(String orgId);
 
-    Optional<Planogram> findByPlanogramIdAndOrgId(
+    List<Planogram> findAllByStoreStoreIdIn(List<String> storeIds);
+
+    Optional<Planogram> findByPlanogramIdAndStoreOrgId(
             String planogramId,
             String orgId
     );
 
-    boolean existsByCodeAndOrgId(
-            String code,
-            String orgId
+    boolean existsByStoreStoreIdAndCode(
+            String storeId,
+            String code
     );
 
-    boolean existsByCodeAndOrgIdAndPlanogramIdNot(
+    boolean existsByStoreStoreIdAndCodeAndPlanogramIdNot(
+            String storeId,
             String code,
-            String orgId,
             String planogramId
     );
 }

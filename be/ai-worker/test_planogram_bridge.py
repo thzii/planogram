@@ -139,5 +139,50 @@ class PipelineContractTest(unittest.TestCase):
         self.assertTrue(kpis)
 
 
+class InspectionSnapshotBridgeTest(unittest.TestCase):
+    def test_snapshot_is_used_without_fetching_mutable_planogram(self):
+        import worker
+
+        event = {
+            "planogramId": "pg-1",
+            "storeId": "store-1",
+            "inspectionSnapshot": {
+                "snapshotVersion": "inspection-snapshot-v1",
+                "planogramId": "pg-1",
+                "storeId": "store-1",
+                "planogramName": "Frozen name",
+                "layout": {"rows": 1, "columns": 2},
+                "products": [{"planogramProductId": "block-1", "productId": "p1",
+                              "skuCode": "SKU-OLD", "productName": "Frozen product",
+                              "expectedRow": 1, "expectedOrder": 1, "expectedQuantity": 2}],
+                "competitorProductIds": [],
+                "kpiRules": {},
+                "targetMetrics": {},
+            },
+        }
+        with patch.object(worker, "fetch_planogram") as fetch:
+            result = worker.planogram_input_for_event(event)
+        fetch.assert_not_called()
+        self.assertEqual(result["name"], "Frozen name")
+        self.assertEqual(result["products"][0]["skuCode"], "SKU-OLD")
+
+    def test_legacy_event_retains_mutable_fetch_fallback(self):
+        import worker
+
+        with patch.object(worker, "fetch_planogram", return_value={"planogramId": "pg-legacy"}) as fetch:
+            result = worker.planogram_input_for_event({"planogramId": "pg-legacy"})
+        fetch.assert_called_once_with("pg-legacy")
+        self.assertEqual(result["planogramId"], "pg-legacy")
+
+    def test_mismatched_snapshot_identifiers_are_rejected(self):
+        import worker
+
+        event = {"planogramId": "pg-1", "storeId": "store-1", "inspectionSnapshot": {
+            "snapshotVersion": "inspection-snapshot-v1", "planogramId": "pg-other",
+            "storeId": "store-1", "layout": {}, "products": []}}
+        with self.assertRaises(ValueError):
+            worker.planogram_input_for_event(event)
+
+
 if __name__ == "__main__":
     unittest.main()

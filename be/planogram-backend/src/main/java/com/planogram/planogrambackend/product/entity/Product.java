@@ -8,14 +8,18 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "product", uniqueConstraints = @UniqueConstraint(
@@ -47,8 +51,7 @@ public class Product extends OrganizationOwnedEntity {
     @Column(name = "Barcode", length = 100)
     private String barcode;
 
-    @Lob
-    @Column(name = "Description")
+    @Column(name = "Description", columnDefinition = "TEXT")
     private String description;
 
     @Column(name = "ThumbnailURL", length = 2048)
@@ -65,4 +68,8 @@ public class Product extends OrganizationOwnedEntity {
 
     @Column(name = "UpdatedBy", length = 64)
     private String updatedBy;
+
+    @OneToMany(mappedBy = "product", fetch = FetchType.LAZY)
+    @OrderBy("createdAt ASC")
+    private List<ProductImage> images = new ArrayList<>();
 }

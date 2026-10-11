@@ -1,4 +1,39 @@
 services:
+  mariadb-canonical:
+    image: mariadb:11.4.13
+    container_name: retailvision-mariadb-canonical
+    ports:
+      - "33307:3306"
+    environment:
+      MARIADB_ROOT_PASSWORD: ${CANONICAL_MARIADB_ROOT_PASSWORD:?Set CANONICAL_MARIADB_ROOT_PASSWORD in the local .env}
+      MARIADB_DATABASE: retailvision_dev
+      MARIADB_USER: rv_dev
+      MARIADB_PASSWORD: ${CANONICAL_MARIADB_PASSWORD:?Set CANONICAL_MARIADB_PASSWORD in the local .env}
+    volumes:
+      - retailvision_mariadb_canonical_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+
+  mongodb-dev:
+    image: mongo:8
+    container_name: retailvision-mongodb-dev
+    ports:
+      - "37018:27017"
+    volumes:
+      - retailvision_mongodb_dev_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+    restart: unless-stopped
+
   minio:
     image: elestio/minio:latest
     container_name: retail-vision-minio
@@ -38,5 +73,11 @@ services:
       - kafka_data:/var/lib/kafka/data
 
 volumes:
+  retailvision_mariadb_canonical_data:
+    name: retailvision_mariadb_canonical_data
+    driver: local
+  retailvision_mongodb_dev_data:
+    name: retailvision_mongodb_dev_data
+    driver: local
   kafka_data:
     driver: local

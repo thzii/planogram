@@ -7,8 +7,9 @@ import cv2
 import urllib.request
 import numpy as np
 
-from backend_client import fetch_planogram, fetch_products, report_result, download_media
-from candidate_embeddings import build_candidate_embeddings
+from backend_client import (download_media, fetch_candidate_embeddings, fetch_planogram,
+                            fetch_products, report_embedding_result, report_result)
+from candidate_embeddings import parse_persisted_candidates, require_usable_candidates
 from core.config import config
 from core.pipeline import AnalysisPipeline
 from core.compliance import compare_planogram
@@ -20,7 +21,94 @@ def download_image(url: str) -> np.ndarray:
     """Downloads an image from URL and decodes it to an OpenCV BGR array, then converts to RGB."""
     image = np.asarray(bytearray(download_media(url)), dtype="uint8")
     image = cv2.imdecode(image, cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError("Image could not be decoded")
     return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
+
+def planogram_input_for_event(event: dict) -> dict:
+    """Use the creation-time snapshot; fetch mutable data only for legacy queued events."""
+    snapshot = event.get("inspectionSnapshot")
+    if snapshot is None:
+        planogram_id = event.get("planogramId")
+        if not planogram_id:
+            raise ValueError("planogramId is missing")
+        return fetch_planogram(str(planogram_id))
+    if not isinstance(snapshot, dict) or snapshot.get("snapshotVersion") != "inspection-snapshot-v1":
+        raise ValueError("Inspection snapshot version is unsupported")
+    if snapshot.get("planogramId") != event.get("planogramId") or snapshot.get("storeId") != event.get("storeId"):
+        raise ValueError("Inspection snapshot identifiers do not match the event")
+    products = snapshot.get("products")
+    layout = snapshot.get("layout")
+    if not isinstance(products, list) or any(
+            not isinstance(item, dict) or not item.get("productId") for item in products):
+        raise ValueError("Inspection snapshot products are invalid")
+    if not isinstance(layout, dict):
+        raise ValueError("Inspection snapshot layout is invalid")
+    return {
+        "planogramId": snapshot.get("planogramId"),
+        "storeId": snapshot.get("storeId"),
+        "code": snapshot.get("planogramCode"),
+        "name": snapshot.get("planogramName"),
+        "zoneCode": snapshot.get("zoneCode"),
+        "zoneName": snapshot.get("zoneName"),
+        "layout": layout,
+        "products": products,
+        "competitorProducts": snapshot.get("competitorProductIds") or [],
+        "kpiRules": snapshot.get("kpiRules") or {},
+        "targetMetrics": snapshot.get("targetMetrics") or {},
+    }
+
+
+def _embedding_contract(event: dict) -> dict:
+    contract = {
+        "model_name": event.get("modelName"),
+        "model_version": event.get("modelVersion"),
+        "embedding_type": event.get("embeddingType"),
+        "preprocessing_version": event.get("preprocessingVersion"),
+    }
+    expected = {
+        "model_name": config.RECOGNIZER_MODEL_NAME,
+        "model_version": config.RECOGNIZER_MODEL_VERSION,
+        "embedding_type": config.RECOGNIZER_EMBEDDING_TYPE,
+        "preprocessing_version": config.RECOGNIZER_PREPROCESSING_VERSION,
+    }
+    if contract != expected or event.get("vectorDimension") != config.RECOGNIZER_VECTOR_DIMENSION:
+        raise ValueError("Embedding job model contract is incompatible with this worker")
+    return contract
+
+
+def process_embedding_event(event: dict, recognizer: DinoV2Recognizer) -> None:
+    """Generate one real embedding and report READY/FAILED using the event's contract."""
+    embedding_id = event.get("embeddingId")
+    if not embedding_id:
+        raise ValueError("Embedding job is missing embeddingId")
+    contract = {
+        "model_name": event.get("modelName"),
+        "model_version": event.get("modelVersion"),
+        "embedding_type": event.get("embeddingType"),
+        "preprocessing_version": event.get("preprocessingVersion"),
+    }
+    try:
+        contract = _embedding_contract(event)
+        image_url = event.get("imageUrl")
+        if not image_url:
+            raise ValueError("Embedding job is missing imageUrl")
+        embeddings = recognizer.extract_embeddings([download_image(image_url)])
+        if len(embeddings) != 1:
+            raise ValueError("Recognizer did not return exactly one embedding")
+        vector = np.asarray(embeddings[0], dtype=np.float64)
+        if vector.ndim != 1 or vector.size != config.RECOGNIZER_VECTOR_DIMENSION:
+            raise ValueError("Generated embedding dimension mismatch")
+        if not np.all(np.isfinite(vector)) or not np.isclose(np.linalg.norm(vector), 1.0, atol=0.01):
+            raise ValueError("Generated embedding is invalid or not L2-normalized")
+    except Exception as error:
+        # A rejected FAILED callback propagates so Kafka does not commit this job.
+        report_embedding_result(embedding_id, "FAILED", failure_reason=str(error), **contract)
+        return
+    # Do not convert a callback/network failure into a generation failure. Leaving
+    # the offset uncommitted lets the idempotent READY callback be retried.
+    report_embedding_result(embedding_id, "READY", vector=vector.tolist(), **contract)
 
 def run_worker():
     print("Initializing AI Pipeline models...")
@@ -37,16 +125,27 @@ def run_worker():
     print(f"Connecting to Kafka broker at {config.KAFKA_BROKER}...")
     consumer = KafkaConsumer(
         config.KAFKA_TOPIC,
+        config.KAFKA_EMBEDDING_TOPIC,
         bootstrap_servers=[config.KAFKA_BROKER],
         auto_offset_reset='earliest',
         enable_auto_commit=False,
-        group_id='planogram-ai-worker',
+        group_id=config.KAFKA_CONSUMER_GROUP,
         value_deserializer=lambda x: json.loads(x.decode('utf-8'))
     )
     
     print("Worker is ready. Waiting for messages...")
     for message in consumer:
         event = message.value
+        if event.get("eventType") == "PRODUCT_IMAGE_EMBEDDING":
+            try:
+                process_embedding_event(event, recognizer)
+            except Exception:
+                traceback.print_exc()
+                consumer.close(autocommit=False)
+                raise
+            consumer.commit({TopicPartition(message.topic, message.partition): OffsetAndMetadata(message.offset + 1, '')})
+            print(f"Embedding {event.get('embeddingId')} persisted successfully.")
+            continue
         session_id = event.get('sessionId')
         if not session_id:
             continue
@@ -63,21 +162,16 @@ def run_worker():
             image = download_image(image_url)
 
             planogram_id = event.get("planogramId")
-            if not planogram_id:
-                raise ValueError("planogramId is missing")
-
-            planogram = fetch_planogram(str(planogram_id))
+            planogram = planogram_input_for_event(event)
             if planogram.get('planogramId') != str(planogram_id):
                 raise ValueError('Planogram response identifier mismatch')
             if planogram.get('storeId') != event.get('storeId'):
                 raise ValueError('Planogram store does not match the inspection')
-            # The planogram-only pool cannot identify out-of-planogram products.
-            # Extend the same embedding bridge with the existing tenant catalog.
             catalog = fetch_products()
             reference_pool = {p['productId']: p for p in catalog}
             reference_pool.update({p['productId']: p for p in planogram.get('products') or []})
-            candidate_embeddings = build_candidate_embeddings(
-                {'products': list(reference_pool.values())}, recognizer, download_image)
+            candidate_embeddings = require_usable_candidates(
+                parse_persisted_candidates(fetch_candidate_embeddings()))
             # Geometry and comparison use original pixel boxes, not rounded percentages.
             analyzed_objects = pipeline.analyze(image, candidate_embeddings)
             compliance, placements, compliance_score, recognition_score, kpi_results = compare_planogram(

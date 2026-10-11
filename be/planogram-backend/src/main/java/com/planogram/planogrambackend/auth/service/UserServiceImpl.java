@@ -5,6 +5,7 @@ import com.planogram.planogrambackend.auth.dto.request.UpdateUserRequest;
 import com.planogram.planogrambackend.auth.dto.response.UserResponse;
 import com.planogram.planogrambackend.auth.dto.request.UserStatusRequest;
 import com.planogram.planogrambackend.auth.entity.User;
+import com.planogram.planogrambackend.auth.entity.UserRole;
 import com.planogram.planogrambackend.auth.mapper.UserMapper;
 import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.auth.service.UserService;
@@ -12,8 +13,10 @@ import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Set;
@@ -201,13 +204,6 @@ public class UserServiceImpl implements UserService {
         user.setIsActive(active);
 
 
-        if (!active) {
-
-            user.setRefreshToken(null);
-
-            user.setRefreshTokenExpiry(null);
-        }
-
         User updatedUser = userRepository.save(user);
 
         return userMapper.toResponse(updatedUser);
@@ -234,10 +230,6 @@ public class UserServiceImpl implements UserService {
 
         user.setIsActive(false);
 
-        user.setRefreshToken(null);
-
-        user.setRefreshTokenExpiry(null);
-
         userRepository.save(user);
     }
 
@@ -252,18 +244,29 @@ public class UserServiceImpl implements UserService {
                         .getAuthentication()
                         .getName();
 
-        String orgId = getCurrentOrgId();
+        String orgId = TenantContext.getTenantId();
 
         User user = userRepository
-                .findByUsernameAndOrgId(
-                        username,
-                        orgId
-                )
+                .findByUsernameBypassTenant(username)
                 .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy user hiện tại"
-                        )
+                        new ResponseStatusException(
+                                HttpStatus.UNAUTHORIZED,
+                                "Authenticated user is unavailable")
                 );
+
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Authenticated user is unavailable");
+        }
+        if (user.getRole() == UserRole.SYSTEM_ADMIN) {
+            if (user.getOrgId() != null || !TenantContext.DEFAULT_TENANT.equals(orgId)) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "SYSTEM_ADMIN organization context is invalid");
+            }
+        } else if (user.getOrgId() == null || !user.getOrgId().equals(orgId)) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Authenticated organization is invalid");
+        }
 
         return userMapper.toResponse(user);
     }
@@ -274,7 +277,7 @@ public class UserServiceImpl implements UserService {
 
         String orgId = TenantContext.getTenantId();
 
-        if (orgId == null || orgId.isBlank()) {
+        if (orgId == null || orgId.isBlank() || TenantContext.DEFAULT_TENANT.equals(orgId)) {
 
             throw new RuntimeException(
                     "Không xác định được Organization hiện tại"

@@ -21,16 +21,6 @@ public interface UserRepository extends BaseJpaRepository<User, String> {
             @Param("username") String username
     );
 
-    /**
-     * Temporary fail-closed compatibility hook. The canonical user table has no
-     * refresh-token column; P0-005 replaces this with user_session lookup.
-     */
-    default Optional<User> findByRefreshTokenBypassTenant(String refreshToken) {
-        return Optional.empty();
-    }
-
-
-
     List<User> findAllByOrgId(String orgId);
 
     Optional<User> findByUserIdAndOrgId(

@@ -1,29 +1,20 @@
 package com.planogram.planogrambackend.organization.entity;
 
-import com.planogram.planogrambackend.common.entity.OrganizationOwnedEntity;
-import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
-@Entity
-@Table(name = "ORGANIZATION_USAGE")
+/** Dead legacy compatibility model; intentionally excluded from JPA. */
+@Deprecated(forRemoval = true)
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class OrganizationUsage extends OrganizationOwnedEntity {
-
-    @Id
-    @Column(name = "UsageID", length = 36)
+public class OrganizationUsage {
     private String usageId;
-
-    @Column(name = "BillingMonth", nullable = false, length = 7)
+    private String orgId;
     private String billingMonth;
-
-    @Column(name = "TotalSessionsProcessed", nullable = false)
     private Integer totalSessionsProcessed;
-
-    @Column(name = "TotalApiCalls", nullable = false)
     private Integer totalApiCalls;
 }
-
-

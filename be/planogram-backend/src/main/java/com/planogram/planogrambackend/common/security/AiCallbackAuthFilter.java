@@ -14,6 +14,7 @@ import java.security.MessageDigest;
 /** Adds worker trust to the already verified JWT organization, only on callbacks. */
 public final class AiCallbackAuthFilter extends OncePerRequestFilter {
     public static final String PATH = "/api/inspections/ai-callback";
+    public static final String AI_PATH_PREFIX = "/api/ai/";
     public static final String HEADER = "X-AI-Worker-Secret";
     private final byte[] secret;
 
@@ -24,8 +25,10 @@ public final class AiCallbackAuthFilter extends OncePerRequestFilter {
     }
 
     @Override protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equals(request.getMethod())
-                || !PATH.equals(request.getRequestURI().substring(request.getContextPath().length()));
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        boolean inspectionCallback = "POST".equals(request.getMethod()) && PATH.equals(path);
+        boolean workerApi = path.startsWith(AI_PATH_PREFIX);
+        return !inspectionCallback && !workerApi;
     }
 
     @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,

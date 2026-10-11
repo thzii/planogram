@@ -6,6 +6,7 @@ import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.mapper.StoreMapper;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
 import com.planogram.planogrambackend.store.service.StoreServiceImpl;
+import com.planogram.planogrambackend.store.service.StoreAccessService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,13 +21,15 @@ class StoreServiceOwnershipTest {
     private StoreRepository stores;
     private StoreMapper mapper;
     private StoreServiceImpl service;
+    private StoreAccessService access;
 
     @BeforeEach
     void setup() {
         TenantContext.setTenantId("org-a");
         stores = mock(StoreRepository.class);
         mapper = mock(StoreMapper.class);
-        service = new StoreServiceImpl(stores, mapper);
+        access = mock(StoreAccessService.class);
+        service = new StoreServiceImpl(stores, mapper, access);
     }
 
     @AfterEach
@@ -56,16 +59,17 @@ class StoreServiceOwnershipTest {
         store.setStoreId("store-a");
         store.setOrgId("org-a");
         when(stores.findByStoreIdAndOrgId("store-a", "org-a")).thenReturn(Optional.of(store));
+        when(access.requireAccessibleStore("store-a", true)).thenReturn(store);
 
         service.getStoreById("store-a");
 
-        verify(stores).findByStoreIdAndOrgId("store-a", "org-a");
+        verify(access).requireAccessibleStore("store-a", true);
         verify(stores, never()).findById(anyString());
     }
 
     @Test
     void foreignOrganizationStoreIsRejected() {
-        when(stores.findByStoreIdAndOrgId("store-b", "org-a")).thenReturn(Optional.empty());
+        when(access.requireAccessibleStore("store-b", true)).thenThrow(new RuntimeException("denied"));
         assertThrows(RuntimeException.class, () -> service.getStoreById("store-b"));
     }
 

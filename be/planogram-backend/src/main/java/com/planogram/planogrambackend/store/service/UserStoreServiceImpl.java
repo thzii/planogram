@@ -30,15 +30,29 @@ public class UserStoreServiceImpl implements UserStoreService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found in current organization"));
         Store store = storeRepository.findByStoreIdAndOrgId(storeId, orgId)
                 .orElseThrow(() -> new IllegalArgumentException("Store not found in current organization"));
-
-        if (assignedByUserId != null && !assignedByUserId.isBlank()) {
-            userRepository.findByUserIdAndOrgId(assignedByUserId, orgId)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Assigning user not found in current organization"));
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new IllegalArgumentException("User is inactive");
+        }
+        if (!Boolean.TRUE.equals(store.getIsActive())) {
+            throw new IllegalArgumentException("Store is inactive");
         }
 
-        UserStore assignment = userStoreRepository
-                .findByIdUserIdAndIdStoreId(userId, storeId)
+        if (assignedByUserId != null && !assignedByUserId.isBlank()) {
+            User assigningUser = userRepository.findByUserIdAndOrgId(assignedByUserId, orgId)
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Assigning user not found in current organization"));
+            if (!Boolean.TRUE.equals(assigningUser.getIsActive())) {
+                throw new IllegalArgumentException("Assigning user is inactive");
+            }
+        }
+
+        UserStore assignment = userStoreRepository.findByIdUserIdAndIdStoreId(userId, storeId)
+                .map(existing -> {
+                    if (Boolean.TRUE.equals(existing.getIsActive())) {
+                        throw new IllegalArgumentException("User is already assigned to this store");
+                    }
+                    return existing;
+                })
                 .orElseGet(UserStore::new);
         assignment.setId(new UserStoreId(userId, storeId));
         assignment.setUser(user);

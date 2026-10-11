@@ -21,8 +21,12 @@ class DinoV2Recognizer(BaseRecognizer):
         """
         Loads the DINOv2 model from torch hub and sets up the preprocessing pipeline.
         """
-        # Load DINOv2 model. We use the variant specified in config (e.g., dinov2_vits14)
-        self.model = torch.hub.load('facebookresearch/dinov2', config.RECOGNIZER_MODEL_NAME)
+        if config.RECOGNIZER_PREPROCESSING_VERSION != "dinov2-default-224-v1":
+            raise ValueError("Unsupported DINOv2 preprocessing version")
+        # The configured Git ref is both loaded and persisted; changing it creates
+        # a distinct embedding contract instead of silently mixing vectors.
+        repository = f"facebookresearch/dinov2:{config.RECOGNIZER_MODEL_VERSION}"
+        self.model = torch.hub.load(repository, config.RECOGNIZER_MODEL_NAME)
         self.model = self.model.to(self.device)
         self.model.eval()
         

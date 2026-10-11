@@ -4,7 +4,6 @@ import com.planogram.planogrambackend.common.entity.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import lombok.AllArgsConstructor;
@@ -28,8 +27,7 @@ public class Brand extends BaseEntity {
     @Column(name = "BrandName", nullable = false, length = 255)
     private String brandName;
 
-    @Lob
-    @Column(name = "Description")
+    @Column(name = "Description", columnDefinition = "TEXT")
     private String description;
 
     @Column(name = "IsActive", nullable = false)

@@ -2,10 +2,12 @@ package com.planogram.planogrambackend.inspection;
 
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import com.planogram.planogrambackend.common.security.*;
+import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.inspection.controller.InspectionController;
 import com.planogram.planogrambackend.inspection.document.AnalysisSession;
 import com.planogram.planogrambackend.inspection.document.embedded.MediaAsset;
 import com.planogram.planogrambackend.inspection.document.embedded.SessionContext;
+import com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot;
 import com.planogram.planogrambackend.inspection.mapper.InspectionMapper;
 import com.planogram.planogrambackend.inspection.repository.AnalysisSessionRepository;
 import com.planogram.planogrambackend.inspection.service.*;
@@ -14,6 +16,7 @@ import com.planogram.planogrambackend.planogram.repository.PlanogramRepository;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
 import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.repository.*;
+import com.planogram.planogrambackend.store.service.StoreAccessService;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,6 +38,8 @@ import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -50,6 +55,7 @@ class InspectionReadSecurityTest {
     private AnalysisSessionRepository sessions;
     private PlanogramRepository planograms;
     private StoreRepository stores;
+    private StoreAccessService storeAccess;
     private AnalysisSession session;
     private Planogram planogram;
 
@@ -59,14 +65,18 @@ class InspectionReadSecurityTest {
         @Bean UserDetailsService users() {
             return name -> new User(name, "unused", List.of(new SimpleGrantedAuthority("ROLE_" + name)));
         }
-        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users) { return new JwtAuthFilter(jwt, users); }
+        @Bean UserRepository userRepository() { return SecurityTestFixtures.userRepository(); }
+        @Bean JwtAuthFilter jwtAuthFilter(JwtUtil jwt, UserDetailsService users, UserRepository repository) {
+            return new JwtAuthFilter(jwt, users, repository);
+        }
         @Bean AnalysisSessionRepository sessions() { return mock(AnalysisSessionRepository.class); }
         @Bean PlanogramRepository planograms() { return mock(PlanogramRepository.class); }
         @Bean StoreRepository stores() { return mock(StoreRepository.class); }
+        @Bean StoreAccessService storeAccess() { return mock(StoreAccessService.class); }
         @Bean InspectionService service(AnalysisSessionRepository sessions, PlanogramRepository planograms,
-                                       StoreRepository stores) {
+                                       StoreRepository stores, StoreAccessService storeAccess) {
             return new InspectionServiceImpl(sessions, mock(InspectionProducer.class), mock(PlanogramService.class),
-                    planograms, stores);
+                    planograms, stores, storeAccess);
         }
         @Bean InspectionController controller(InspectionService service) {
             return new InspectionController(service, Mappers.getMapper(InspectionMapper.class));
@@ -78,15 +88,20 @@ class InspectionReadSecurityTest {
         context.register(Config.class);context.refresh();
         jwt = context.getBean(JwtUtil.class);service = context.getBean(InspectionService.class);
         sessions = context.getBean(AnalysisSessionRepository.class);planograms = context.getBean(PlanogramRepository.class);
-        stores = context.getBean(StoreRepository.class);
+        stores = context.getBean(StoreRepository.class);storeAccess = context.getBean(StoreAccessService.class);
         session = new AnalysisSession();session.setSessionId("session-a");session.setStatus("PROCESSING");
         session.setContext(new SessionContext("org-a", "different-creator", "store-sensitive", "planogram-sensitive"));
         MediaAsset media = new MediaAsset();media.setOriginalImageUrl("/api/media/files/org-a/inspections/11111111-1111-4111-8111-111111111111.png");
         session.setMediaAsset(media);
         when(sessions.findBySessionIdAndContextOrgId("session-a", "org-a")).thenReturn(Optional.of(session));
-        planogram = new Planogram();planogram.setOrgId("org-a");planogram.setPlanogramId("planogram-sensitive");planogram.setStoreId("store-sensitive");
-        when(planograms.findByPlanogramIdAndOrgId("planogram-sensitive", "org-a")).thenReturn(Optional.of(planogram));
+        Store planogramStore = new Store();planogramStore.setStoreId("store-sensitive");planogramStore.setOrgId("org-a");
+        planogram = new Planogram();planogram.setStore(planogramStore);planogram.setPlanogramId("planogram-sensitive");
+        when(planograms.findByPlanogramIdAndStoreOrgId("planogram-sensitive", "org-a")).thenReturn(Optional.of(planogram));
         when(stores.findByStoreIdAndOrgId("store-sensitive", "org-a")).thenReturn(Optional.of(new Store()));
+        when(storeAccess.getAccessibleStoreIds()).thenReturn(List.of("store-sensitive"));
+        when(sessions.findHistory(eq("org-a"), eq(List.of("store-sensitive")), isNull(), isNull(), isNull(),
+                isNull(), isNull(), eq(0), eq(20)))
+                .thenReturn(new PageImpl<>(List.of(session), PageRequest.of(0, 20), 1));
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(context.getBean("springSecurityFilterChain", Filter.class)).build();
     }
 
@@ -111,11 +126,12 @@ class InspectionReadSecurityTest {
     @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "SYSTEM_ADMIN", "TRIAL_USER"})
     void httpRoleMatrixUsesOrganizationAssignedResources(String role) throws Exception {
         boolean allowed = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role);
+        int expected = allowed ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
         var result = mvc.perform(get("/api/inspections/session-a").header("Authorization", token(role, "org-a")))
-                .andExpect(status().is(allowed ? 200 : 403)).andReturn();
+                .andExpect(status().is(expected)).andReturn();
         if (allowed) {
             assertTrue(result.getResponse().getContentAsString().contains("different-creator"));
-            verify(planograms).findByPlanogramIdAndOrgId("planogram-sensitive", "org-a");
+            verify(planograms).findByPlanogramIdAndStoreOrgId("planogram-sensitive", "org-a");
             verify(stores).findByStoreIdAndOrgId("store-sensitive", "org-a");
         } else {
             verifyNoInteractions(sessions, planograms, stores);
@@ -162,13 +178,12 @@ class InspectionReadSecurityTest {
         verify(sessions, never()).findBySessionId(anyString());
     }
 
-    @Test void foreignJwtCannotOverrideTenantThroughQueryOrHeader() throws Exception {
+    @Test void mismatchedJwtOrganizationCannotOverrideTenantThroughQueryOrHeader() throws Exception {
         String body = mvc.perform(get("/api/inspections/session-a").param("orgId", "org-a")
                 .header("X-Tenant-ID", "org-a").header("Authorization", token("ADMIN", "org-b")))
-                .andExpect(status().isNotFound()).andReturn().getResponse().getContentAsString();
+                .andExpect(status().isUnauthorized()).andReturn().getResponse().getContentAsString();
         assertNoResourceDetails(body);
-        verify(sessions).findBySessionIdAndContextOrgId("session-a", "org-b");
-        verifyNoInteractions(planograms, stores);
+        verifyNoInteractions(sessions, planograms, stores);
     }
 
     @Test void serviceCannotReadForeignSession() {
@@ -176,6 +191,25 @@ class InspectionReadSecurityTest {
         assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.getSessionById("session-a")).getStatusCode().value());
         verify(sessions).findBySessionIdAndContextOrgId("session-a", "org-b");
         verify(sessions, never()).findBySessionId(anyString());
+    }
+
+    @Test void snapshotSessionDoesNotDependOnCurrentPlanogramOrStoreName() {
+        InspectionSnapshot snapshot = new InspectionSnapshot();
+        snapshot.setSnapshotVersion("inspection-snapshot-v1");snapshot.setCapturedAt(java.time.Instant.now());
+        snapshot.setStoreId("store-sensitive");snapshot.setStoreName("Store at inspection time");
+        snapshot.setPlanogramId("planogram-sensitive");snapshot.setPlanogramName("Planogram at inspection time");
+        snapshot.setProducts(List.of());session.setInspectionSnapshot(snapshot);
+        when(planograms.findByPlanogramIdAndStoreOrgId(anyString(), anyString())).thenReturn(Optional.empty());
+        Store renamed = new Store();renamed.setStoreId("store-sensitive");renamed.setOrgId("org-a");
+        renamed.setStoreName("Current renamed store");
+        when(stores.findByStoreIdAndOrgId("store-sensitive", "org-a")).thenReturn(Optional.of(renamed));
+        authenticate("ADMIN");
+
+        assertSame(session, service.getSessionById("session-a"));
+        assertEquals("Store at inspection time", session.getInspectionSnapshot().getStoreName());
+        assertEquals("Planogram at inspection time", session.getInspectionSnapshot().getPlanogramName());
+        verify(planograms, never()).findByPlanogramIdAndStoreOrgId(anyString(), anyString());
+        verify(storeAccess).assertCanAccessStore(renamed);
     }
 
     @Test void changedOrMissingStoreOwnershipDeniesEvenCreatorAndAdmin() throws Exception {
@@ -192,7 +226,7 @@ class InspectionReadSecurityTest {
     }
 
     @Test void missingOrForeignPlanogramCannotExposeSession() throws Exception {
-        when(planograms.findByPlanogramIdAndOrgId("planogram-sensitive", "org-a")).thenReturn(Optional.empty());inaccessible();
+        when(planograms.findByPlanogramIdAndStoreOrgId("planogram-sensitive", "org-a")).thenReturn(Optional.empty());inaccessible();
     }
 
     @Test void mismatchedStoreCannotExposeSession() throws Exception {
@@ -200,7 +234,7 @@ class InspectionReadSecurityTest {
     }
 
     @Test void inconsistentReturnedPlanogramOrganizationCannotExposeSession() throws Exception {
-        planogram.setOrgId("org-b");inaccessible();
+        planogram.getStore().setOrgId("org-b");inaccessible();
     }
 
     @Test void incompleteOrForeignSessionContextCannotExposeSession() throws Exception {
@@ -223,5 +257,19 @@ class InspectionReadSecurityTest {
         SecurityContextHolder.getContext().setAuthentication(new AiWorkerAuthenticationToken("fixture-worker"));
         assertEquals(403, assertThrows(ResponseStatusException.class, () -> service.getSessionById("session-a")).getStatusCode().value());
         verifyNoInteractions(sessions, planograms, stores);
+    }
+
+    @Test void historyEndpointUsesTheSameBrowserRoleAndStorePolicy() throws Exception {
+        mvc.perform(get("/api/inspections").header("Authorization", token("FIELD_AGENT", "org-a")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("totalElements").value(1))
+                .andExpect(jsonPath("content[0].sessionId").value("session-a"))
+                .andExpect(jsonPath("content[0].storeId").value("store-sensitive"))
+                .andExpect(jsonPath("content[0].blockComplianceScore").doesNotExist());
+        verify(sessions).findHistory("org-a", List.of("store-sensitive"), null, null, null,
+                null, null, 0, 20);
+
+        mvc.perform(get("/api/inspections").header("Authorization", token("TRIAL_USER", "org-a")))
+                .andExpect(status().isForbidden());
     }
 }

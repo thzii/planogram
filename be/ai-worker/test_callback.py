@@ -36,7 +36,7 @@ class CallbackTest(unittest.TestCase):
                 post.return_value.status_code = 200
                 backend_client.report_result('s', status, payload={'processingTimeMs': 123})
                 data = post.call_args.kwargs['json']
-                self.assertEqual(data['aiModelVersion'], 'YOLO11n-SKU110K-640-DINOv2-Cosine-compliance-v1')
+                self.assertEqual(data['aiModelVersion'], 'YOLO11n-SKU110K-640-DINOv2-Cosine-block-compliance-v2')
                 self.assertEqual(data['status'], status)
                 self.assertEqual(data['processingTimeMs'], 123)
 

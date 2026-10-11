@@ -1,11 +1,5 @@
 package com.planogram.planogrambackend.planogram.service;
 
-import com.planogram.planogrambackend.auth.entity.User;
-import com.planogram.planogrambackend.auth.repository.UserRepository;
-import com.planogram.planogrambackend.common.multitenancy.TenantContext;
-import com.planogram.planogrambackend.competitor.entity.CompetitorProduct;
-import com.planogram.planogrambackend.competitor.repository.CompetitorProductRepository;
-import com.planogram.planogrambackend.competitor.repository.OrganizationCompetitorProductRepository;
 import com.planogram.planogrambackend.competitor.dto.response.CompetitorProductResponse;
 import com.planogram.planogrambackend.planogram.document.PlanogramConfig;
 import com.planogram.planogrambackend.planogram.document.PlanogramLayout;
@@ -16,6 +10,7 @@ import com.planogram.planogrambackend.planogram.dto.response.PlanogramProductRes
 import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
 import com.planogram.planogrambackend.planogram.entity.Planogram;
 import com.planogram.planogrambackend.planogram.entity.PlanogramProduct;
+import com.planogram.planogrambackend.planogram.entity.PlanogramStatus;
 import com.planogram.planogrambackend.planogram.mapper.PlanogramMapper;
 import com.planogram.planogrambackend.planogram.repository.PlanogramConfigRepository;
 import com.planogram.planogrambackend.planogram.repository.PlanogramProductRepository;
@@ -23,12 +18,10 @@ import com.planogram.planogrambackend.planogram.repository.PlanogramRepository;
 import com.planogram.planogrambackend.product.entity.Product;
 import com.planogram.planogrambackend.product.mapper.ProductReferenceImageResponseMapper;
 import com.planogram.planogrambackend.product.repository.ProductRepository;
-import com.planogram.planogrambackend.store.repository.StoreRepository;
 import com.planogram.planogrambackend.store.entity.Store;
+import com.planogram.planogrambackend.store.service.StoreAccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -38,6 +31,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -59,13 +53,7 @@ public class PlanogramServiceImpl implements PlanogramService {
 
     private final ProductReferenceImageResponseMapper referenceImageResponseMapper;
 
-    private final CompetitorProductRepository competitorProductRepository;
-
-    private final OrganizationCompetitorProductRepository organizationCompetitorProductRepository;
-
-    private final UserRepository userRepository;
-
-    private final StoreRepository storeRepository;
+    private final StoreAccessService storeAccessService;
 
     @Override
     @Transactional
@@ -73,28 +61,27 @@ public class PlanogramServiceImpl implements PlanogramService {
             PlanogramRequest request
     ) {
 
-        String orgId = requireAdminOrganization();
+        String orgId = getCurrentOrgId();
 
         validateRequest(request);
 
-        validateStore(
+        Store store = validateStore(
                 request.getStoreId(),
                 orgId
         );
 
-        validateProducts(
+        Map<String, Product> products = validateProducts(
                 request.getProducts(),
                 orgId
         );
 
         validateCompetitorProducts(
-                request.getCompetitorProducts(),
-                orgId
+                request.getCompetitorProducts()
         );
 
-        if (planogramRepository.existsByCodeAndOrgId(
-                request.getCode(),
-                orgId
+        if (planogramRepository.existsByStoreStoreIdAndCode(
+                store.getStoreId(),
+                request.getCode()
         )) {
 
             throw new RuntimeException(
@@ -110,15 +97,19 @@ public class PlanogramServiceImpl implements PlanogramService {
                 planogramMapper.toEntity(request);
 
         planogram.setPlanogramId(planogramId);
-        planogram.setOrgId(orgId);
-        planogram.setCreatedBy(getCurrentUserId());
+        String actor = storeAccessService.currentUserId();
+        planogram.setStore(store);
+        planogram.setStatus(PlanogramStatus.valueOf(request.getStatus().toUpperCase(Locale.ROOT)));
+        planogram.setCreatedBy(actor);
 
         Planogram savedPlanogram =
                 planogramRepository.save(planogram);
 
         savePlanogramProducts(
-                planogramId,
-                request.getProducts()
+                savedPlanogram,
+                request.getProducts(),
+                products,
+                actor
         );
 
         PlanogramConfig config =
@@ -144,8 +135,9 @@ public class PlanogramServiceImpl implements PlanogramService {
 
         String orgId = getCurrentOrgId();
 
+        List<String> accessibleStoreIds = storeAccessService.getAccessibleStoreIds();
         return planogramRepository
-                .findAllByOrgId(orgId)
+                .findAllByStoreStoreIdIn(accessibleStoreIds)
                 .stream()
                 .map(planogram -> {
 
@@ -176,15 +168,14 @@ public class PlanogramServiceImpl implements PlanogramService {
 
         Planogram planogram =
                 planogramRepository
-                        .findByPlanogramIdAndOrgId(
+                        .findByPlanogramIdAndStoreOrgId(
                                 id,
                                 orgId
                         )
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Khong tim thay Planogram"
-                                )
-                        );
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND, "Planogram not found"));
+
+        storeAccessService.assertCanAccessStore(planogram.getStore());
 
         PlanogramConfig config =
                 configRepository
@@ -208,36 +199,35 @@ public class PlanogramServiceImpl implements PlanogramService {
             PlanogramRequest request
     ) {
 
-        String orgId = requireAdminOrganization();
+        String orgId = getCurrentOrgId();
 
-        Planogram planogram = planogramRepository.findByPlanogramIdAndOrgId(id, orgId)
+        Planogram planogram = planogramRepository.findByPlanogramIdAndStoreOrgId(id, orgId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Planogram not found"));
 
         // A reassignment in the request cannot bypass the current store boundary.
-        validateStore(planogram.getStoreId(), orgId);
+        storeAccessService.assertCanAccessStore(planogram.getStore());
 
         validateRequest(request);
 
-        validateStore(
+        Store targetStore = validateStore(
                 request.getStoreId(),
                 orgId
         );
 
-        validateProducts(
+        Map<String, Product> products = validateProducts(
                 request.getProducts(),
                 orgId
         );
 
         validateCompetitorProducts(
-                request.getCompetitorProducts(),
-                orgId
+                request.getCompetitorProducts()
         );
 
         boolean codeUsed =
                 planogramRepository
-                        .existsByCodeAndOrgIdAndPlanogramIdNot(
+                        .existsByStoreStoreIdAndCodeAndPlanogramIdNot(
+                                targetStore.getStoreId(),
                                 request.getCode(),
-                                orgId,
                                 id
                         );
 
@@ -255,17 +245,22 @@ public class PlanogramServiceImpl implements PlanogramService {
         );
 
         planogram.setPlanogramId(id);
-        planogram.setOrgId(orgId);
+        planogram.setStore(targetStore);
+        planogram.setStatus(PlanogramStatus.valueOf(request.getStatus().toUpperCase(Locale.ROOT)));
+        String actor = storeAccessService.currentUserId();
+        planogram.setUpdatedBy(actor);
 
         Planogram updatedPlanogram =
                 planogramRepository.save(planogram);
 
         planogramProductRepository
-                .deleteAllByPlanogramId(id);
+                .deleteAllByPlanogramPlanogramId(id);
 
         savePlanogramProducts(
-                id,
-                request.getProducts()
+                updatedPlanogram,
+                request.getProducts(),
+                products,
+                actor
         );
 
         PlanogramConfig config =
@@ -333,8 +328,11 @@ public class PlanogramServiceImpl implements PlanogramService {
                 request.getStatus()
         );
 
-        if (request.getValidFrom() != null &&
-                request.getValidTo() != null &&
+        if (request.getValidFrom() == null) {
+            throw new RuntimeException("ValidFrom is required");
+        }
+
+        if (request.getValidTo() != null &&
                 request.getValidFrom()
                         .isAfter(request.getValidTo())) {
 
@@ -352,7 +350,8 @@ public class PlanogramServiceImpl implements PlanogramService {
         }
 
         validateProductListStructure(
-                request.getProducts()
+                request.getProducts(),
+                request.getLayout()
         );
 
         if (request.getCompetitorProducts() == null) {
@@ -375,7 +374,7 @@ public class PlanogramServiceImpl implements PlanogramService {
                 );
 
         if (!allowedStatuses.contains(
-                status.toUpperCase()
+                status.toUpperCase(Locale.ROOT)
         )) {
 
             throw new RuntimeException(
@@ -421,10 +420,11 @@ public class PlanogramServiceImpl implements PlanogramService {
     }
 
     private void validateProductListStructure(
-            List<PlanogramProductRequest> products
+            List<PlanogramProductRequest> products,
+            com.planogram.planogrambackend.planogram.dto.request.PlanogramLayoutRequest layout
     ) {
 
-        Set<String> productIds =
+        Set<String> occupiedBlocks =
                 new HashSet<>();
 
         for (PlanogramProductRequest product :
@@ -442,16 +442,6 @@ public class PlanogramServiceImpl implements PlanogramService {
                 );
             }
 
-            if (!productIds.add(
-                    product.getProductId()
-            )) {
-
-                throw new RuntimeException(
-                        "Duplicate product in planogram: "
-                                + product.getProductId()
-                );
-            }
-
             if (product.getExpectedQuantity() != null &&
                     product.getExpectedQuantity() < 0) {
 
@@ -460,42 +450,51 @@ public class PlanogramServiceImpl implements PlanogramService {
                 );
             }
 
-            if (product.getExpectedRow() != null &&
-                    product.getExpectedRow() <= 0) {
+            if (product.getExpectedRow() == null || product.getExpectedRow() <= 0) {
 
                 throw new RuntimeException(
                         "Expected row must be greater than 0"
                 );
             }
 
-            if (product.getExpectedOrder() != null &&
-                    product.getExpectedOrder() <= 0) {
+            if (product.getExpectedOrder() == null || product.getExpectedOrder() <= 0) {
 
                 throw new RuntimeException(
                         "Expected order must be greater than 0"
                 );
             }
+
+            if (product.getExpectedRow() > layout.getRows()
+                    || product.getExpectedOrder() > layout.getColumns()) {
+                throw new RuntimeException("Product block is outside the declared layout");
+            }
+
+            String block = product.getExpectedRow() + ":" + product.getExpectedOrder();
+            if (!occupiedBlocks.add(block)) {
+                throw new RuntimeException("Duplicate planogram block at row/order " + block);
+            }
         }
     }
 
-    private void validateStore(
+    private Store validateStore(
             String storeId,
             String orgId
     ) {
 
-        Store store = storeRepository.findByStoreIdAndOrgId(storeId, orgId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.FORBIDDEN, "Store does not belong to this organization"));
-        if (!Boolean.TRUE.equals(store.getIsActive())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Store is inactive");
+        Store store = storeAccessService.requireAccessibleStore(storeId, true);
+        if (!orgId.equals(store.getOrgId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Store does not belong to this organization");
         }
+        return store;
     }
 
-    private void validateProducts(
+    private Map<String, Product> validateProducts(
             List<PlanogramProductRequest> products,
             String orgId
     ) {
 
+        Map<String, Product> validated = new LinkedHashMap<>();
         for (PlanogramProductRequest request :
                 safeList(products)) {
 
@@ -521,20 +520,13 @@ public class PlanogramServiceImpl implements PlanogramService {
                                 + request.getProductId()
                 );
             }
+            validated.put(product.getProductId(), product);
         }
+        return validated;
     }
 
-    /**
-     * Validate that every competitor selected in the Planogram:
-     *
-     * 1. Exists in the global competitor master.
-     * 2. Is active globally.
-     * 3. Is assigned and active for the current organization.
-     * 4. Does not appear more than once.
-     */
     private void validateCompetitorProducts(
-            List<String> competitorProductIds,
-            String orgId
+            List<String> competitorProductIds
     ) {
 
         Set<String> competitorIds =
@@ -560,48 +552,14 @@ public class PlanogramServiceImpl implements PlanogramService {
                 );
             }
 
-            CompetitorProduct competitorProduct =
-                    competitorProductRepository
-                            .findByCompetitorProductId(
-                                    competitorProductId
-                            )
-                            .orElseThrow(() ->
-                                    new RuntimeException(
-                                            "Competitor product not found: "
-                                                    + competitorProductId
-                                    )
-                            );
-
-            if (Boolean.FALSE.equals(
-                    competitorProduct.getIsActive()
-            )) {
-
-                throw new RuntimeException(
-                        "Competitor product is inactive: "
-                                + competitorProductId
-                );
-            }
-
-            boolean assigned =
-                    organizationCompetitorProductRepository
-                            .existsByIdOrgIdAndIdCompetitorProductIdAndIsActiveTrue(
-                                    orgId,
-                                    competitorProductId
-                            );
-
-            if (!assigned) {
-
-                throw new RuntimeException(
-                        "Competitor product is not assigned to this organization: "
-                                + competitorProductId
-                );
-            }
         }
     }
 
     private void savePlanogramProducts(
-            String planogramId,
-            List<PlanogramProductRequest> requests
+            Planogram planogram,
+            List<PlanogramProductRequest> requests,
+            Map<String, Product> products,
+            String actor
     ) {
 
         for (PlanogramProductRequest request :
@@ -614,16 +572,11 @@ public class PlanogramServiceImpl implements PlanogramService {
                     UUID.randomUUID().toString()
             );
 
-            entity.setPlanogramId(
-                    planogramId
-            );
-
-            entity.setProductId(
-                    request.getProductId()
-            );
+            entity.setPlanogram(planogram);
+            entity.setProduct(products.get(request.getProductId()));
 
             entity.setExpectedQuantity(
-                    request.getExpectedQuantity()
+                    request.getExpectedQuantity() != null ? request.getExpectedQuantity() : 1
             );
 
             entity.setExpectedRow(
@@ -637,6 +590,9 @@ public class PlanogramServiceImpl implements PlanogramService {
             entity.setExpectedPosition(
                     request.getExpectedPosition()
             );
+
+            entity.setCreatedBy(actor);
+            entity.setUpdatedBy(actor);
 
             planogramProductRepository.save(
                     entity
@@ -725,7 +681,7 @@ public class PlanogramServiceImpl implements PlanogramService {
 
         List<PlanogramProduct> planogramProducts =
                 planogramProductRepository
-                        .findAllByPlanogramId(
+                        .findAllByPlanogramPlanogramIdOrderByExpectedRowAscExpectedOrderAscCreatedAtAsc(
                                 planogram.getPlanogramId()
                         );
 
@@ -858,13 +814,6 @@ public class PlanogramServiceImpl implements PlanogramService {
         return result;
     }
 
-    /**
-     * Load competitor products from the global competitor master.
-     *
-     * Competitor products do NOT belong to the organization,
-     * therefore they must NOT be loaded through ProductRepository
-     * or filtered by OrgID.
-     */
     private List<CompetitorProductResponse>
     toCompetitorResponses(
             List<String> competitorProductIds
@@ -872,58 +821,14 @@ public class PlanogramServiceImpl implements PlanogramService {
 
         return safeList(competitorProductIds)
                 .stream()
-                .map(competitorProductRepository::findByCompetitorProductId)
-                .filter(java.util.Optional::isPresent)
-                .map(java.util.Optional::get)
-                .map(this::toCompetitorProductResponse)
+                .filter(id -> !isBlank(id))
+                .distinct()
+                .map(id -> {
+                    CompetitorProductResponse response = new CompetitorProductResponse();
+                    response.setCompetitorProductId(id);
+                    return response;
+                })
                 .collect(Collectors.toList());
-    }
-
-    private CompetitorProductResponse
-    toCompetitorProductResponse(
-            CompetitorProduct competitorProduct
-    ) {
-
-        CompetitorProductResponse response =
-                new CompetitorProductResponse();
-
-        response.setCompetitorProductId(
-                competitorProduct.getCompetitorProductId()
-        );
-
-        response.setSkuCode(
-                competitorProduct.getSkuCode()
-        );
-
-        response.setItemCode(
-                competitorProduct.getItemCode()
-        );
-
-        response.setBrandName(
-                competitorProduct.getBrandName()
-        );
-
-        response.setCategoryName(
-                competitorProduct.getCategoryName()
-        );
-
-        response.setSubCategoryName(
-                competitorProduct.getSubCategoryName()
-        );
-
-        response.setProductName(
-                competitorProduct.getProductName()
-        );
-
-        response.setReferenceImageUrl(
-                competitorProduct.getReferenceImageUrl()
-        );
-
-        response.setIsActive(
-                competitorProduct.getIsActive()
-        );
-
-        return response;
     }
 
     private PlanogramProductResponse
@@ -1021,83 +926,8 @@ public class PlanogramServiceImpl implements PlanogramService {
         return response;
     }
 
-    private String requireAdminOrganization() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required");
-        }
-        if (authentication.getAuthorities().stream().noneMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Planogram mutation requires ADMIN");
-        }
-        String orgId = TenantContext.getTenantId();
-        if (isBlank(orgId) || TenantContext.DEFAULT_TENANT.equals(orgId)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated organization is required");
-        }
-        return orgId;
-    }
-
     private String getCurrentOrgId() {
-
-        String orgId =
-                TenantContext.getTenantId();
-
-        if (orgId == null ||
-                orgId.isBlank()) {
-
-            throw new RuntimeException(
-                    "Tenant context is missing"
-            );
-        }
-
-        return orgId;
-    }
-
-    private String getCurrentUserId() {
-
-        Authentication authentication =
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication();
-
-        if (authentication == null ||
-                authentication.getName() == null ||
-                authentication.getName().isBlank()) {
-
-            throw new RuntimeException(
-                    "Authenticated user is missing"
-            );
-        }
-
-        String username =
-                authentication.getName();
-
-        String orgId =
-                getCurrentOrgId();
-
-        User user =
-                userRepository
-                        .findByUsernameAndOrgId(
-                                username,
-                                orgId
-                        )
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Authenticated user not found: "
-                                                + username
-                                )
-                        );
-
-        if (Boolean.FALSE.equals(
-                user.getIsActive()
-        )) {
-
-            throw new RuntimeException(
-                    "Authenticated user is inactive: "
-                            + username
-            );
-        }
-
-        return user.getUserId();
+        return storeAccessService.currentOrganizationId();
     }
 
     private boolean isBlank(
