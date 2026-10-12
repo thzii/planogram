@@ -3,7 +3,7 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
-$backendRoot = Join-Path $repoRoot 'be\planogram-backend'
+$backendRoot = Join-Path $repoRoot 'backend\planogram-backend'
 $envFile = Join-Path $backendRoot '.env'
 $backupRoot = Join-Path $backendRoot 'backups'
 $passwordLine = Get-Content -LiteralPath $envFile | Where-Object { $_.StartsWith('CANONICAL_MARIADB_ROOT_PASSWORD=') } | Select-Object -First 1

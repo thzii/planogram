@@ -152,7 +152,8 @@ authoritative 272-test pass above.
    `powershell -ExecutionPolicy Bypass -File scripts/local-dev/Start-RetailVisionBackend.ps1`.
 3. Start exactly one worker with
    `powershell -ExecutionPolicy Bypass -File scripts/local-dev/Start-RetailVisionWorker.ps1`.
-4. Start the frontend with `npm run dev`, then open
+4. Start the frontend with
+   `powershell -ExecutionPolicy Bypass -File scripts/local-dev/Start-RetailVisionFrontend.ps1`, then open
    `http://127.0.0.1:5173/`.
 5. Sign in with the seeded ADMIN credentials from the local ignored backend
    `.env` at `http://127.0.0.1:5173/login`; do not paste credentials into logs

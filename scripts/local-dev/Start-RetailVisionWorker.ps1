@@ -3,7 +3,7 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
-$workerRoot = Join-Path $repoRoot 'be\ai-worker'
+$workerRoot = Join-Path $repoRoot 'backend\ai-worker'
 $envFile = Join-Path $workerRoot '.env'
 $python = Join-Path $workerRoot '.venv\Scripts\python.exe'
 
@@ -11,7 +11,7 @@ if (-not (Test-Path -LiteralPath $envFile)) {
     throw 'Worker .env is missing. Run Initialize-RetailVisionLocal.ps1 first.'
 }
 if (-not (Test-Path -LiteralPath $python)) {
-    throw 'Worker virtual environment is missing. Follow RETAILVISION_LOCAL_DEPLOYMENT.md first-time setup.'
+    throw 'Worker virtual environment is missing. Follow the root README first-time setup.'
 }
 
 foreach ($line in Get-Content -LiteralPath $envFile) {

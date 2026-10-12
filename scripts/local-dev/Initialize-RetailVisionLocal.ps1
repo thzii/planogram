@@ -3,8 +3,8 @@ param()
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..'))
-$backendRoot = Join-Path $repoRoot 'be\planogram-backend'
-$workerRoot = Join-Path $repoRoot 'be\ai-worker'
+$backendRoot = Join-Path $repoRoot 'backend\planogram-backend'
+$workerRoot = Join-Path $repoRoot 'backend\ai-worker'
 $backendEnv = Join-Path $backendRoot '.env'
 $workerEnv = Join-Path $workerRoot '.env'
 $composeFile = Join-Path $backendRoot 'docker-compose.yml'
@@ -51,6 +51,15 @@ function Ensure-Secret([string]$path, [string]$name) {
 function Test-ContainerExists([string]$name) {
     $found = docker ps -a --filter "name=^/$name$" --format '{{.Names}}'
     return $found -eq $name
+}
+
+function Read-ContainerEnvValue([string]$containerName, [string]$name) {
+    $prefix = "$name="
+    $lines = docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' $containerName
+    if ($LASTEXITCODE -ne 0) { throw "Unable to inspect $containerName configuration" }
+    $line = $lines | Where-Object { $_.StartsWith($prefix) } | Select-Object -First 1
+    if ($null -eq $line) { return $null }
+    return $line.Substring($prefix.Length)
 }
 
 function Assert-PortAvailable([int]$port, [string]$containerName) {
@@ -108,6 +117,13 @@ $rootPassword = Ensure-Secret $backendEnv 'CANONICAL_MARIADB_ROOT_PASSWORD'
 $databasePassword = Ensure-Secret $backendEnv 'CANONICAL_MARIADB_PASSWORD'
 $adminPassword = Ensure-Secret $backendEnv 'DEV_SEED_ADMIN_PASSWORD'
 $callbackSecret = Ensure-Secret $backendEnv 'AI_CALLBACK_SECRET'
+$jwtSecret = Ensure-Secret $backendEnv 'JWT_SECRET'
+$minioRootPassword = Ensure-Secret $backendEnv 'MINIO_ROOT_PASSWORD'
+$minioRootUser = Read-EnvValue $backendEnv 'MINIO_ROOT_USER'
+if ([string]::IsNullOrWhiteSpace($minioRootUser) -or $minioRootUser.StartsWith('<')) {
+    $minioRootUser = 'retailvision-dev'
+    Set-EnvValue $backendEnv 'MINIO_ROOT_USER' $minioRootUser
+}
 
 $backendSettings = [ordered]@{
     MARIADB_HOST = '127.0.0.1'
@@ -116,12 +132,19 @@ $backendSettings = [ordered]@{
     MARIADB_USERNAME = 'rv_dev'
     MARIADB_PASSWORD = $databasePassword
     MONGODB_URI = 'mongodb://127.0.0.1:37018/retailvision_dev'
+    MINIO_ENDPOINT = 'http://127.0.0.1:9000'
+    MINIO_ACCESS_KEY = $minioRootUser
+    MINIO_SECRET_KEY = $minioRootPassword
+    MINIO_BUCKET = 'retailvision-legacy'
     MINIO_PRIVATE_BUCKET = 'retailvision-dev-private'
+    MINIO_PORT = '9000'
+    MINIO_CONSOLE_PORT = '9001'
     KAFKA_BOOTSTRAP_SERVERS = 'localhost:9092'
     INSPECTION_KAFKA_TOPIC = 'retailvision.dev.inspection.requests'
     EMBEDDING_KAFKA_TOPIC = 'retailvision.dev.product-embedding.requests'
     DEV_SEED_ENABLED = 'true'
     DEV_SEED_ADMIN_USERNAME = 'dev.admin'
+    JWT_SECRET = $jwtSecret
 }
 foreach ($entry in $backendSettings.GetEnumerator()) {
     Set-EnvValue $backendEnv $entry.Key $entry.Value
@@ -143,12 +166,32 @@ foreach ($entry in $workerSettings.GetEnumerator()) {
     Set-EnvValue $workerEnv $entry.Key $entry.Value
 }
 
-foreach ($shared in @('retail-vision-kafka', 'retail-vision-minio')) {
-    if (-not (Test-ContainerExists $shared)) {
-        throw "Required shared container $shared does not exist; refusing to create a duplicate."
+$sharedServices = @(
+    @('retail-vision-kafka', 'kafka', 9092),
+    @('retail-vision-minio', 'minio', 9000)
+)
+Push-Location $backendRoot
+try {
+    foreach ($service in $sharedServices) {
+        if (Test-ContainerExists $service[0]) {
+            if ($service[1] -eq 'minio') {
+                $containerUser = Read-ContainerEnvValue $service[0] 'MINIO_ROOT_USER'
+                $containerPassword = Read-ContainerEnvValue $service[0] 'MINIO_ROOT_PASSWORD'
+                if ($containerUser -ne $minioRootUser -or $containerPassword -ne $minioRootPassword) {
+                    throw 'Existing MinIO credentials do not match the ignored backend .env. Reconcile the container configuration while preserving its data volume before starting RetailVision.'
+                }
+            }
+            docker start $service[0] *> $null
+            if ($LASTEXITCODE -ne 0) { throw "Unable to start $($service[0])" }
+        } else {
+            Assert-PortAvailable $service[2] $service[0]
+            if ($service[1] -eq 'minio') { Assert-PortAvailable 9001 $service[0] }
+            docker compose --env-file $backendEnv -f $composeFile up -d $service[1]
+            if ($LASTEXITCODE -ne 0) { throw "Unable to create $($service[0])" }
+        }
     }
-    docker start $shared *> $null
-    if ($LASTEXITCODE -ne 0) { throw "Unable to start $shared" }
+} finally {
+    Pop-Location
 }
 Wait-TcpPort 9092
 Wait-TcpPort 9000
@@ -195,5 +238,5 @@ if ($tableCount -ne 13) { throw "Expected 13 canonical tables, found $tableCount
 Write-Output 'RetailVision local infrastructure is ready.'
 Write-Output 'Canonical MariaDB: healthy, 13 tables, 127.0.0.1:33307/retailvision_dev'
 Write-Output 'Development MongoDB: healthy, 127.0.0.1:37018/retailvision_dev'
-Write-Output 'Shared Kafka and MinIO: reachable; existing containers were reused.'
+Write-Output 'Kafka and MinIO: reachable; existing containers were reused or missing containers were created.'
 Write-Output 'Local secrets were written only to ignored .env files; no secret value was printed.'

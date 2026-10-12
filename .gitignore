@@ -19,9 +19,9 @@ node_modules
 /-
 
 # AI worker runtime configuration is local-only. Keep the template tracked.
-be/ai-worker/.env
-be/ai-worker/.env.*
-!be/ai-worker/.env.example
+backend/ai-worker/.env
+backend/ai-worker/.env.*
+!backend/ai-worker/.env.example
 dist
 dist-ssr
 *.local
