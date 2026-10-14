@@ -7,7 +7,7 @@ import { fetchPlanogram, updatePlanogramStatus } from '../api/planograms';
 import type { PlanogramResponse, PlanogramStatus } from '../api/planograms';
 import { apiErrorMessage } from '../api/errors';
 import { useAuth } from '../auth/authContext';
-import { operationalRoles } from '../api/auth';
+import { planogramEditorRoles } from '../api/auth';
 
 const lifecycleTransitions: Record<PlanogramStatus, PlanogramStatus[]> = {
   DRAFT: ['ACTIVE', 'INACTIVE'], ACTIVE: ['INACTIVE', 'EXPIRED'], INACTIVE: ['DRAFT', 'ACTIVE'], EXPIRED: ['DRAFT'],
@@ -194,7 +194,7 @@ const PlanogramDetail: React.FC = () => {
           {/* Actions */}
           {actionError && <p role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-red-700">{actionError}</p>}
           <div className="flex gap-4">
-            {user && operationalRoles.includes(user.role) && ['DRAFT', 'INACTIVE'].includes(planogram.status) && <Link
+            {user && planogramEditorRoles.includes(user.role) && ['DRAFT', 'INACTIVE'].includes(planogram.status) && <Link
               to={`/planograms/${encodeURIComponent(planogram.planogramId)}/edit`}
               className="bg-[#0F1115] hover:bg-black text-white text-sm font-medium px-6 py-3 rounded-full transition-colors flex items-center"
             >

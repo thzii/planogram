@@ -10,6 +10,7 @@ import com.planogram.planogrambackend.inspection.mapper.InspectionMapper;
 import com.planogram.planogrambackend.inspection.service.InspectionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -25,6 +26,7 @@ public class InspectionController {
     private final InspectionMapper inspectionMapper;
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FIELD_AGENT', 'SALES_MANAGER')")
     public ResponseEntity<InspectionHistoryPageResponse> getHistory(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -38,6 +40,7 @@ public class InspectionController {
     }
 
     @PostMapping("/analyze")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FIELD_AGENT', 'SALES_MANAGER')")
     public ResponseEntity<AnalyzeResponse> createAnalysisSession(@RequestBody AnalyzeRequest request) {
 
         AnalysisSession session = inspectionService.createAnalysisSession(request);
@@ -48,6 +51,7 @@ public class InspectionController {
         return ResponseEntity.accepted().body(response);
     }
     @GetMapping("/{sessionId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FIELD_AGENT', 'SALES_MANAGER')")
     public ResponseEntity<SessionResultResponse> getSessionStatus(@PathVariable String sessionId) {
 
         AnalysisSession session = inspectionService.getSessionById(sessionId);

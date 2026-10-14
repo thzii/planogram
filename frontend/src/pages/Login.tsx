@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import SectionLabel from '../components/SectionLabel';
 import axiosClient from '../api/axiosClient';
 import { apiErrorMessage, logApiError } from '../api/errors';
-import type { LoginResponse } from '../api/auth';
+import { homePathForRole, type LoginResponse } from '../api/auth';
 import { useAuth } from '../auth/authContext';
 
 const Login: React.FC = () => {
@@ -26,7 +26,7 @@ const Login: React.FC = () => {
         password: password
       });
       await login(res.data);
-      navigate('/overview');
+      navigate(homePathForRole(res.data.role), { replace: true });
     } catch (err) {
       setError(apiErrorMessage(err, 'Login failed. Please check your credentials.'));
       logApiError('Login request failed', err);
@@ -79,11 +79,12 @@ const Login: React.FC = () => {
               />
             </div>
 
-            <div className="flex items-center text-sm">
+            <div className="flex items-center justify-between text-sm">
               <label className="flex items-center gap-2 text-lt-muted cursor-pointer">
                 <input type="checkbox" className="w-4 h-4 rounded border-lt-border bg-lt-surface accent-[#e8702a]" />
                 Remember me
               </label>
+              <Link to="/forgot-password" className="font-medium text-[#e8702a] hover:text-[#d2611f]">Forgot password?</Link>
             </div>
 
             <button
@@ -104,7 +105,7 @@ const Login: React.FC = () => {
 
           {/* Account provisioning note */}
           <div className="mt-8 text-center">
-            <p className="text-lt-muted text-sm">Registration and password recovery are unavailable in this demo. Contact an administrator for access.</p>
+            <p className="text-lt-muted text-sm">Need a workspace? <Link to="/signup" className="font-medium text-[#e8702a] hover:text-[#d2611f]">Register your organization</Link></p>
           </div>
         </div>
       </div>

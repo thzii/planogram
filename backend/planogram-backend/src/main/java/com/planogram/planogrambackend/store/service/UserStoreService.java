@@ -11,5 +11,7 @@ public interface UserStoreService {
 
     List<Store> getActiveStoresForUser(String userId);
 
+    void removeUserFromStore(String userId, String storeId);
+
     boolean hasActiveAssignment(String userId, String storeId);
 }

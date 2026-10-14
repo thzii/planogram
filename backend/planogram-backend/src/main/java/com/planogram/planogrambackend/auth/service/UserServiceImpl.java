@@ -4,10 +4,13 @@ import com.planogram.planogrambackend.auth.dto.request.CreateUserRequest;
 import com.planogram.planogrambackend.auth.dto.request.UpdateUserRequest;
 import com.planogram.planogrambackend.auth.dto.response.UserResponse;
 import com.planogram.planogrambackend.auth.dto.request.UserStatusRequest;
+import com.planogram.planogrambackend.auth.dto.request.UpdateProfileRequest;
+import com.planogram.planogrambackend.auth.dto.request.ChangePasswordRequest;
 import com.planogram.planogrambackend.auth.entity.User;
 import com.planogram.planogrambackend.auth.entity.UserRole;
 import com.planogram.planogrambackend.auth.mapper.UserMapper;
 import com.planogram.planogrambackend.auth.repository.UserRepository;
+import com.planogram.planogrambackend.auth.repository.UserSessionRepository;
 import com.planogram.planogrambackend.auth.service.UserService;
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -39,6 +43,8 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
 
     private final PasswordEncoder passwordEncoder;
+
+    private final UserSessionRepository userSessionRepository;
 
 
     @Override
@@ -237,26 +243,51 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public UserResponse getCurrentUser() {
+        return userMapper.toResponse(currentUser());
+    }
 
-        String username =
-                SecurityContextHolder
-                        .getContext()
-                        .getAuthentication()
-                        .getName();
+    @Override
+    public UserResponse updateCurrentProfile(UpdateProfileRequest request) {
+        User user = currentUser();
+        String email = normalize(request.getEmail());
+        if (userRepository.existsByEmailAndUserIdNot(email, user.getUserId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email is already in use");
+        }
+        user.setFullName(normalize(request.getFullName()));
+        user.setEmail(email);
+        user.setPhone(normalize(request.getPhone()));
+        return userMapper.toResponse(userRepository.save(user));
+    }
 
+    @Override
+    public void changeCurrentPassword(ChangePasswordRequest request) {
+        User user = currentUser();
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+        }
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "New password must be different from the current password");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        LocalDateTime revokedAt = LocalDateTime.now();
+        userSessionRepository.findAllByUserUserIdOrderByCreatedAtDesc(user.getUserId()).forEach(session -> {
+            if (session.getRevokedAt() == null) session.setRevokedAt(revokedAt);
+        });
+    }
+
+    private User currentUser() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authentication is required");
+        }
+        User user = userRepository.findByUsernameBypassTenant(authentication.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                        "Authenticated user is unavailable"));
         String orgId = TenantContext.getTenantId();
-
-        User user = userRepository
-                .findByUsernameBypassTenant(username)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "Authenticated user is unavailable")
-                );
-
         if (!Boolean.TRUE.equals(user.getIsActive())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Authenticated user is unavailable");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated user is unavailable");
         }
         if (user.getRole() == UserRole.SYSTEM_ADMIN) {
             if (user.getOrgId() != null || !TenantContext.DEFAULT_TENANT.equals(orgId)) {
@@ -264,11 +295,9 @@ public class UserServiceImpl implements UserService {
                         "SYSTEM_ADMIN organization context is invalid");
             }
         } else if (user.getOrgId() == null || !user.getOrgId().equals(orgId)) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
-                    "Authenticated organization is invalid");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Authenticated organization is invalid");
         }
-
-        return userMapper.toResponse(user);
+        return user;
     }
 
 

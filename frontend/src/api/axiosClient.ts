@@ -13,7 +13,7 @@ interface RecoveryConfig extends InternalAxiosRequestConfig {
   _sessionVersion?: number;
 }
 
-const excludedAuth = ['/auth/login', '/auth/refresh', '/auth/logout'];
+const excludedAuth = ['/auth/login', '/auth/refresh', '/auth/logout', '/auth/forgot-password', '/auth/reset-password', '/organization-registrations'];
 const isPublicAuth = (url = '') => excludedAuth.includes(url.split('?')[0].replace(/^\/api\//, '/'));
 let sessionVersion = 0;
 let refreshFlight: { promise: Promise<string>; controller: AbortController } | null = null;

@@ -20,7 +20,7 @@ Updated: 2026-10-10 — P0-DB-VERIFY
 
 | Resource / endpoint | SYSTEM_ADMIN | ADMIN | SALES_MANAGER | FIELD_AGENT | TRIAL_USER | Ownership enforcement |
 |---|---|---|---|---|---|---|
-| Authentication login/refresh/logout | Public credential/session flow | Same | Same | Same | Same | Username is globally unique; refresh cookie selects one hashed, revocable `user_session`; current database role/OrgID and active state are revalidated |
+| Authentication login/refresh/logout and password recovery | Public credential/session flow | Same | Same | Same | Same | Reset responses do not disclose account existence; only a SHA-256 token hash is stored, links expire and are single-use, and successful reset revokes all sessions |
 | `GET /api/auth/me` | Own identity, nullable OrgID | Own identity | Own identity | Own identity | Own identity | JWT user/role/OrgID bound to current database row |
 | `/api/users/**` | Denied | CRUD within own organization | Denied | Denied | Denied | Scoped repository lookup; organization ADMIN cannot create SYSTEM_ADMIN |
 | `GET /api/stores/all` | Global read | Denied | Denied | Denied | Denied | Explicit global route |
@@ -32,7 +32,7 @@ Updated: 2026-10-10 — P0-DB-VERIFY
 | `GET /api/products/**` including image metadata | Denied | Own organization | Own organization | Own organization | Denied | Product.OrgID; image/embedding owner derives through Product |
 | Product/image/embedding mutations | Denied | Own organization | Denied | Denied | Denied | Scoped ProductID/ImageID/EmbeddingID parent lookup |
 | `GET /api/planograms[/id]` | Denied | Own organization Stores | Assigned Stores | Assigned Stores | Denied | Planogram → Store.OrgID and `StoreAccessService` |
-| `POST/PUT /api/planograms/**` | Denied | Own organization Stores | Assigned Stores | Assigned Stores | Denied | Existing P0-003 policy retained; Products must match Store organization |
+| `POST/PUT /api/planograms/**` | Denied | Own organization Stores | Assigned Stores | Denied | Denied | Products must match Store organization; FIELD_AGENT is inspection-only |
 | `POST /api/inspections/analyze` | Denied | Own organization Stores | Assigned Stores | Assigned Stores | Denied | Store assignment, Planogram/Store match, managed media ownership |
 | `GET /api/inspections/{sessionId}` | Denied | Own organization Stores | Assigned Stores | Assigned Stores | Denied | Mongo `context.orgId`, Store, and Planogram are revalidated |
 | `POST /api/media/upload` | Denied | Product and inspection images | Inspection images | Inspection images | Denied | Object key derives from authenticated organization |

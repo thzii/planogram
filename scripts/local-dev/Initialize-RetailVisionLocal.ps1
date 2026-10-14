@@ -229,14 +229,14 @@ if ($tableCount -eq 0) {
     $developmentSql | docker exec -i -e "MYSQL_PWD=$rootPassword" retailvision-mariadb-canonical mariadb -uroot
     if ($LASTEXITCODE -ne 0) { throw 'Canonical schema import failed' }
     $tableCount = [int](Invoke-MariaQuery $rootPassword "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='retailvision_dev';")
-} elseif ($tableCount -ne 13) {
+} elseif ($tableCount -ne 14) {
     throw "Canonical database has $tableCount tables; refusing partial/repeated import."
 }
 
-if ($tableCount -ne 13) { throw "Expected 13 canonical tables, found $tableCount." }
+if ($tableCount -ne 14) { throw "Expected 14 canonical tables, found $tableCount." }
 
 Write-Output 'RetailVision local infrastructure is ready.'
-Write-Output 'Canonical MariaDB: healthy, 13 tables, 127.0.0.1:33307/retailvision_dev'
+Write-Output 'Canonical MariaDB: healthy, 14 tables, 127.0.0.1:33307/retailvision_dev'
 Write-Output 'Development MongoDB: healthy, 127.0.0.1:37018/retailvision_dev'
 Write-Output 'Kafka and MinIO: reachable; existing containers were reused or missing containers were created.'
 Write-Output 'Local secrets were written only to ignored .env files; no secret value was printed.'

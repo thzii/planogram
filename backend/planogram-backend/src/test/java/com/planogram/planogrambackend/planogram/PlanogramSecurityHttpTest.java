@@ -90,8 +90,8 @@ class PlanogramSecurityHttpTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
-    void postAndPutAllowOrganizationAdminAndStaffRolesWithRealJwtFilter(String role) throws Exception {
-        boolean allowed = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role);
+    void postAndPutAllowOnlyOrganizationAdminAndSalesManagerWithRealJwtFilter(String role) throws Exception {
+        boolean allowed = List.of("ADMIN", "SALES_MANAGER").contains(role);
         int expected = allowed ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
         mvc.perform(mutation(false).header("Authorization", bearer(role))).andExpect(status().is(expected));
         mvc.perform(mutation(true).header("Authorization", bearer(role))).andExpect(status().is(expected));

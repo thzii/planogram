@@ -1,5 +1,5 @@
 import { Link, Navigate, Outlet } from 'react-router-dom';
-import type { UserRole } from '../api/auth';
+import { homePathForRole, type UserRole } from '../api/auth';
 import { useAuth } from '../auth/authContext';
 import { logApiError } from '../api/errors';
 
@@ -19,7 +19,7 @@ export default function ProtectedRoute({ roles }: { roles?: readonly UserRole[] 
   if (roles && !roles.includes(user.role)) {
     return <div className="min-h-screen bg-lt-bg flex flex-col items-center justify-center gap-4 text-lt-muted">
       <p role="alert">You do not have permission to access this page.</p>
-      <Link to="/overview">Back to Overview</Link>
+      <Link to={homePathForRole(user.role)}>Back to your workspace</Link>
     </div>;
   }
   return <Outlet />;

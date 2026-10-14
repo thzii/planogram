@@ -7,6 +7,7 @@ import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -19,6 +20,7 @@ public class PlanogramController {
     private final PlanogramService planogramService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'SALES_MANAGER')")
     public ResponseEntity<PlanogramResponse> createPlanogram(
             @RequestBody PlanogramRequest request
     ) {
@@ -29,6 +31,7 @@ public class PlanogramController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'FIELD_AGENT', 'SALES_MANAGER')")
     public ResponseEntity<List<PlanogramResponse>> getAllPlanograms(
             @RequestParam(required = false) String storeId,
             @RequestParam(required = false) String status,
@@ -40,6 +43,7 @@ public class PlanogramController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FIELD_AGENT', 'SALES_MANAGER')")
     public ResponseEntity<PlanogramResponse> getPlanogramById(
             @PathVariable String id
     ) {
@@ -50,6 +54,7 @@ public class PlanogramController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'SALES_MANAGER')")
     public ResponseEntity<PlanogramResponse> updatePlanogram(
             @PathVariable String id,
             @RequestBody PlanogramRequest request
@@ -64,6 +69,7 @@ public class PlanogramController {
     }
 
     @PostMapping("/{id}/duplicate")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PlanogramResponse> duplicatePlanogram(
             @PathVariable String id,
             @RequestBody DuplicatePlanogramRequest request) {
@@ -71,6 +77,7 @@ public class PlanogramController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<PlanogramResponse> updateStatus(
             @PathVariable String id,
             @RequestBody PlanogramStatusRequest request) {

@@ -72,6 +72,21 @@ public class UserStoreServiceImpl implements UserStoreService {
     }
 
     @Override
+    @Transactional
+    public void removeUserFromStore(String userId, String storeId) {
+        String orgId = requireOrganization();
+        userRepository.findByUserIdAndOrgId(userId, orgId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found in current organization"));
+        storeRepository.findByStoreIdAndOrgId(storeId, orgId)
+                .orElseThrow(() -> new IllegalArgumentException("Store not found in current organization"));
+        UserStore assignment = userStoreRepository.findByIdUserIdAndIdStoreId(userId, storeId)
+                .filter(item -> Boolean.TRUE.equals(item.getIsActive()))
+                .orElseThrow(() -> new IllegalArgumentException("Active store assignment not found"));
+        assignment.setIsActive(false);
+        userStoreRepository.save(assignment);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public boolean hasActiveAssignment(String userId, String storeId) {
         String orgId = requireOrganization();

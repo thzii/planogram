@@ -55,7 +55,7 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticate
 
         <div className="mt-auto pb-8 space-y-3">
           {isAuthenticated ? (
-            <button
+            <><Link to="/profile" onClick={onClose} className={`w-full block text-center text-sm font-medium px-7 py-3 rounded-full border ${isLight ? 'bg-white text-[#0F1115] border-[#0F1115]/10' : 'bg-white/10 text-white border-white/20'}`}>My profile</Link><button
               onClick={() => {
                 onLogout();
                 onClose();
@@ -63,7 +63,7 @@ const MobileMenu: React.FC<MobileMenuProps> = ({ isOpen, onClose, isAuthenticate
               className={`w-full text-sm font-medium px-7 py-3 rounded-full transition-all border ${isLight ? 'bg-[#0F1115]/5 text-[#0F1115] border-[#0F1115]/10 hover:bg-[#0F1115]/10' : 'bg-white/10 text-white border-white/20 hover:bg-white/20'}`}
             >
               Sign Out
-            </button>
+            </button></>
           ) : (
             <Link
               to="/login"

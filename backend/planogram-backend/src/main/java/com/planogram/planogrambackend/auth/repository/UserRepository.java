@@ -38,6 +38,10 @@ public interface UserRepository extends BaseJpaRepository<User, String> {
 
     boolean existsByEmail(String email);
 
+    Optional<User> findByEmailIgnoreCase(String email);
+
+    long countByOrgId(String orgId);
+
     boolean existsByEmailAndUserIdNot(
             String email,
             String userId

@@ -4,6 +4,8 @@ import com.planogram.planogrambackend.auth.dto.request.CreateUserRequest;
 import com.planogram.planogrambackend.auth.dto.request.UpdateUserRequest;
 import com.planogram.planogrambackend.auth.dto.response.UserResponse;
 import com.planogram.planogrambackend.auth.dto.request.UserStatusRequest;
+import com.planogram.planogrambackend.auth.dto.request.UpdateProfileRequest;
+import com.planogram.planogrambackend.auth.dto.request.ChangePasswordRequest;
 
 import java.util.List;
 
@@ -28,4 +30,8 @@ public interface UserService {
     void deleteUser(String userId);
 
     UserResponse getCurrentUser();
+
+    UserResponse updateCurrentProfile(UpdateProfileRequest request);
+
+    void changeCurrentPassword(ChangePasswordRequest request);
 }

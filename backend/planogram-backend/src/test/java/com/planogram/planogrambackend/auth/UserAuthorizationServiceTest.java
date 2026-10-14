@@ -35,7 +35,8 @@ class UserAuthorizationServiceTest {
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated("admin", null, List.of()));
         users = mock(UserRepository.class);
-        service = new UserServiceImpl(users, Mappers.getMapper(UserMapper.class), mock(PasswordEncoder.class));
+        service = new UserServiceImpl(users, Mappers.getMapper(UserMapper.class), mock(PasswordEncoder.class),
+                mock(com.planogram.planogrambackend.auth.repository.UserSessionRepository.class));
     }
 
     @AfterEach

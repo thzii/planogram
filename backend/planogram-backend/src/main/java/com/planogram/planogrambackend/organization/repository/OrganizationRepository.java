@@ -8,6 +8,7 @@ import java.util.Optional;
 @Repository
 public interface OrganizationRepository extends BaseJpaRepository<Organization, String> {
     Optional<Organization> findByOrgName(String orgName);
+    boolean existsByOrgNameIgnoreCase(String orgName);
 }
 
 

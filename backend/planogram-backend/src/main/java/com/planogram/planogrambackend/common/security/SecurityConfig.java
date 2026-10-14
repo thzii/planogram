@@ -76,15 +76,24 @@ public class SecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/refresh",
                                 "/api/auth/logout",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password",
                                 "/error"
                         ).permitAll()
+
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/auth/profile").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/change-password").authenticated()
+
+                        .requestMatchers(HttpMethod.POST, "/api/organization-registrations").permitAll()
+                        .requestMatchers("/api/system/**").hasRole("SYSTEM_ADMIN")
 
                         .requestMatchers(HttpMethod.POST, AiCallbackAuthFilter.PATH)
                         .hasAuthority(AiWorkerAuthenticationToken.AUTHORITY)
                         .requestMatchers("/api/ai/**")
                         .hasAuthority(AiWorkerAuthenticationToken.AUTHORITY)
 
-                        .requestMatchers(HttpMethod.GET, "/api/inspections/*")
+                        .requestMatchers(HttpMethod.GET, "/api/inspections", "/api/inspections/*")
                         .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
 
                         .requestMatchers(HttpMethod.POST, "/api/inspections/analyze")
@@ -98,13 +107,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/media/files/**").authenticated()
 
                         .requestMatchers(HttpMethod.POST, "/api/planograms")
-                        .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
+                        .hasAnyRole("ADMIN", "SALES_MANAGER")
                         .requestMatchers(HttpMethod.POST, "/api/planograms/*/duplicate")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/planograms/*/status")
                         .hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/planograms/*")
-                        .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
+                        .hasAnyRole("ADMIN", "SALES_MANAGER")
                         .requestMatchers(HttpMethod.GET, "/api/planograms", "/api/planograms/*")
                         .hasAnyRole("ADMIN", "FIELD_AGENT", "SALES_MANAGER")
 
@@ -313,7 +322,7 @@ public class SecurityConfig {
                          * ALL OTHER ENDPOINTS
                          * ==============================
                          */
-                        .anyRequest().authenticated()
+                        .anyRequest().denyAll()
                 )
 
                 /*

@@ -145,6 +145,23 @@ class UserStoreServiceTest {
         verify(assignments, never()).save(any());
     }
 
+    @Test
+    void removingAssignmentIsTenantScopedAndSoftDeletesIt() {
+        UserStore assignment = new UserStore();
+        assignment.setIsActive(true);
+        when(users.findByUserIdAndOrgId("user-a", "org-a"))
+                .thenReturn(Optional.of(user("user-a", "org-a")));
+        when(stores.findByStoreIdAndOrgId("store-a", "org-a"))
+                .thenReturn(Optional.of(store("store-a", "org-a")));
+        when(assignments.findByIdUserIdAndIdStoreId("user-a", "store-a"))
+                .thenReturn(Optional.of(assignment));
+
+        service.removeUserFromStore("user-a", "store-a");
+
+        assertFalse(assignment.getIsActive());
+        verify(assignments).save(assignment);
+    }
+
     private static User user(String id, String orgId) {
         User user = new User();
         user.setUserId(id);
