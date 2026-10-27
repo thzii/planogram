@@ -64,67 +64,6 @@ class BuildCandidateEmbeddingsTest(unittest.TestCase):
         recognizer.extract_embeddings.assert_not_called()
 
 
-class AuthAndFetchTest(unittest.TestCase):
-    def test_static_jwt_is_used_without_login(self):
-        import backend_client
-
-        backend_client._cached_login_token = None
-        with patch.object(backend_client.config, "BACKEND_JWT_TOKEN", "real-jwt"), patch.object(
-            backend_client.config, "BACKEND_USERNAME", ""
-        ), patch.object(backend_client.config, "BACKEND_PASSWORD", ""), patch.object(
-            backend_client.requests, "post"
-        ) as post:
-            token = backend_client.resolve_access_token()
-            self.assertEqual(token, "real-jwt")
-            post.assert_not_called()
-
-    def test_login_uses_existing_auth_contract(self):
-        import backend_client
-
-        backend_client._cached_login_token = None
-        with patch.object(backend_client.config, "BACKEND_JWT_TOKEN", ""), patch.object(
-            backend_client.config, "BACKEND_USERNAME", "worker"
-        ), patch.object(backend_client.config, "BACKEND_PASSWORD", "secret"), patch.object(
-            backend_client.config, "BACKEND_BASE_URL", "http://localhost:8080"
-        ), patch.object(backend_client.requests, "post") as post:
-            response = MagicMock()
-            response.content = b'{"accessToken":"from-login"}'
-            response.json.return_value = {"accessToken": "from-login"}
-            post.return_value = response
-            token = backend_client.resolve_access_token()
-            self.assertEqual(token, "from-login")
-            post.assert_called_once()
-            args, kwargs = post.call_args
-            self.assertEqual(args[0], "http://localhost:8080/api/auth/login")
-            self.assertEqual(kwargs["json"], {"username": "worker", "password": "secret"})
-
-    def test_missing_credentials_do_not_bypass_auth(self):
-        import backend_client
-
-        backend_client._cached_login_token = None
-        with patch.object(backend_client.config, "BACKEND_JWT_TOKEN", ""), patch.object(
-            backend_client.config, "BACKEND_USERNAME", ""
-        ), patch.object(backend_client.config, "BACKEND_PASSWORD", ""):
-            with self.assertRaises(RuntimeError):
-                backend_client.resolve_access_token()
-
-    def test_fetch_planogram_sends_bearer_header(self):
-        import backend_client
-
-        with patch.object(backend_client, "auth_headers", return_value={"Authorization": "Bearer abc"}), patch.object(
-            backend_client.requests, "get"
-        ) as get, patch.object(backend_client.config, "BACKEND_BASE_URL", "http://localhost:8080"):
-            response = MagicMock()
-            response.json.return_value = {"planogramId": "pg-1", "products": []}
-            get.return_value = response
-            data = backend_client.fetch_planogram("pg-1")
-            self.assertEqual(data["planogramId"], "pg-1")
-            get.assert_called_once()
-            args, kwargs = get.call_args
-            self.assertEqual(args[0], "http://localhost:8080/api/planograms/pg-1")
-            self.assertEqual(kwargs["headers"]["Authorization"], "Bearer abc")
-
-
 class PipelineContractTest(unittest.TestCase):
     def test_pipeline_accepts_built_candidate_map(self):
         detector = MagicMock()
@@ -160,19 +99,15 @@ class InspectionSnapshotBridgeTest(unittest.TestCase):
                 "targetMetrics": {},
             },
         }
-        with patch.object(worker, "fetch_planogram") as fetch:
-            result = worker.planogram_input_for_event(event)
-        fetch.assert_not_called()
+        result = worker.planogram_input_for_event(event)
         self.assertEqual(result["name"], "Frozen name")
         self.assertEqual(result["products"][0]["skuCode"], "SKU-OLD")
 
-    def test_legacy_event_retains_mutable_fetch_fallback(self):
+    def test_legacy_event_without_snapshot_is_rejected(self):
         import worker
 
-        with patch.object(worker, "fetch_planogram", return_value={"planogramId": "pg-legacy"}) as fetch:
-            result = worker.planogram_input_for_event({"planogramId": "pg-legacy"})
-        fetch.assert_called_once_with("pg-legacy")
-        self.assertEqual(result["planogramId"], "pg-legacy")
+        with self.assertRaisesRegex(ValueError, "inspectionSnapshot"):
+            worker.planogram_input_for_event({"planogramId": "pg-legacy"})
 
     def test_mismatched_snapshot_identifiers_are_rejected(self):
         import worker

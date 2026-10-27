@@ -1,8 +1,7 @@
-"""Authenticated calls to the existing Spring Planogram API (JWT Bearer)."""
+"""Job-scoped service calls to the Spring Planogram API."""
 from __future__ import annotations
 
 from typing import Any, Dict, Optional, Sequence
-from threading import RLock
 from urllib.parse import urljoin
 from urllib.parse import urlsplit
 import urllib.request
@@ -10,11 +9,6 @@ import urllib.request
 import requests
 
 from core.config import config
-
-_cached_login_token: Optional[str] = None
-_auth_lock = RLock()
-_login_generation = 0
-
 
 def _send(method: str, url: str, **kwargs):
     """Never propagate credential-bearing request/response objects or remote text."""
@@ -48,84 +42,23 @@ def _base_url() -> str:
     return config.BACKEND_BASE_URL.rstrip("/") + "/"
 
 
-def resolve_access_token() -> str:
-    """
-    Use BACKEND_JWT_TOKEN when set. Otherwise obtain accessToken from POST /api/auth/login
-    with BACKEND_USERNAME / BACKEND_PASSWORD (same contract as the frontend).
-    Does not invent credentials or bypass auth.
-    """
-    with _auth_lock:
-        return _resolve_access_token()
+def worker_headers(org_id: str) -> Dict[str, str]:
+    secret = config.AI_CALLBACK_SECRET.get_secret_value()
+    if len(secret) < 32 or not secret.strip():
+        raise RuntimeError("AI_CALLBACK_SECRET must be configured with at least 32 characters.")
+    if not isinstance(org_id, str) or not org_id.strip():
+        raise ValueError("Worker organization is required")
+    return {"X-AI-Worker-Secret": secret, "X-Organization-Id": org_id.strip()}
 
 
-def _resolve_access_token() -> str:
-    global _cached_login_token, _login_generation
-    static_token = (config.BACKEND_JWT_TOKEN or "").strip()
-    if static_token:
-        return static_token
-
-    if _cached_login_token:
-        return _cached_login_token
-
-    username = (config.BACKEND_USERNAME or "").strip()
-    password = config.BACKEND_PASSWORD or ""
-    if not username or not password:
-        raise RuntimeError(
-            "Worker authentication is not configured. Set BACKEND_JWT_TOKEN "
-            "or BACKEND_USERNAME and BACKEND_PASSWORD for POST /api/auth/login."
-        )
-
-    login_url = urljoin(_base_url(), "api/auth/login")
-    _login_generation += 1
-    response = _send("post",
-        login_url,
-        json={"username": username, "password": password},
-        timeout=10,
-        allow_redirects=False,
-    )
-    _check_response(response)
-    payload = _response_json(response) if response.content else {}
-    token = payload.get("accessToken") if isinstance(payload, dict) else None
-    if not isinstance(token, str) or not token.strip():
-        raise RuntimeError("Login succeeded but response is missing accessToken.")
-    _cached_login_token = str(token)
-    return _cached_login_token
-
-
-def _authorized_request(method: str, url: str, *, callback: bool = False, **kwargs):
-    global _cached_login_token
-    with _auth_lock:
-        headers = callback_headers() if callback else auth_headers()
-        generation = _login_generation
-    response = _send(method, url, headers=headers, allow_redirects=False, **kwargs)
-    credentials = (config.BACKEND_USERNAME or "").strip() and config.BACKEND_PASSWORD
-    if response.status_code == 401 and not (config.BACKEND_JWT_TOKEN or "").strip() and credentials:
-        if callback:
-            # F05 also returns 401 for a bad secret. Re-login only when JWT itself is rejected.
-            probe = _send("get", urljoin(_base_url(), "api/auth/me"),
-                          headers={"Authorization": headers.get("Authorization", "")},
-                          timeout=10, allow_redirects=False)
-            if probe.status_code != 401:
-                _check_response(response)
-        with _auth_lock:
-            if generation == _login_generation:
-                _cached_login_token = None
-                resolve_access_token()
-            elif not _cached_login_token:
-                # A concurrent request already attempted and failed this renewal.
-                raise RuntimeError("Worker re-authentication failed")
-            headers = callback_headers() if callback else auth_headers()
-        response = _send(method, url, headers=headers, allow_redirects=False, **kwargs)
+def _worker_request(method: str, url: str, org_id: str, **kwargs):
+    response = _send(method, url, headers=worker_headers(org_id), allow_redirects=False, **kwargs)
     _check_response(response)
     return response
 
 
-def auth_headers() -> Dict[str, str]:
-    return {"Authorization": f"Bearer {resolve_access_token()}"}
-
-
-def download_media(url: str) -> bytes:
-    """Authenticate only managed backend media; never send JWTs to external URLs."""
+def download_media(url: str, org_id: str) -> bytes:
+    """Authenticate managed media with job-scoped worker identity, never a user JWT."""
     parsed = urlsplit(url)
     backend = urlsplit(config.BACKEND_BASE_URL)
     managed = parsed.path.startswith('/api/media/files/')
@@ -136,7 +69,10 @@ def download_media(url: str) -> bytes:
             raise ValueError('Managed media URL must use the configured backend')
         if not parsed.netloc and (parsed.scheme or not url.startswith('/api/media/files/')):
             raise ValueError('Invalid managed media URL')
-        response = _authorized_request("get", urljoin(_base_url(), parsed.path), timeout=30)
+        path_org = parsed.path[len('/api/media/files/'):].split('/', 1)[0]
+        if path_org != org_id:
+            raise ValueError('Managed media organization does not match the job')
+        response = _worker_request("get", urljoin(_base_url(), parsed.path), org_id, timeout=30)
         if not 200 <= response.status_code < 300:
             raise requests.HTTPError('Managed media request was not accepted')
         return response.content
@@ -144,14 +80,12 @@ def download_media(url: str) -> bytes:
         return response.read()
 
 
-def callback_headers() -> Dict[str, str]:
-    secret = config.AI_CALLBACK_SECRET.get_secret_value()
-    if len(secret) < 32 or not secret.strip():
-        raise RuntimeError("AI_CALLBACK_SECRET must be configured with at least 32 characters.")
-    return {**auth_headers(), "X-AI-Worker-Secret": secret}
+def callback_headers(org_id: str) -> Dict[str, str]:
+    return worker_headers(org_id)
 
 
-def report_result(session_id: str, status: str, payload: dict | None = None, error_msg: str | None = None):
+def report_result(session_id: str, status: str, org_id: str,
+                  payload: dict | None = None, error_msg: str | None = None):
     """Return only after the backend accepts persistence; propagate all failures."""
     data = {'sessionId': session_id, 'status': status,
             'aiModelVersion': 'YOLO11n-SKU110K-640-DINOv2-Cosine-block-compliance-v2', 'processingTimeMs': 0}
@@ -159,33 +93,15 @@ def report_result(session_id: str, status: str, payload: dict | None = None, err
         data.update(payload)
     if error_msg:
         data['failureReason'] = error_msg
-    _authorized_request("post", config.BACKEND_API_URL, callback=True, json=data, timeout=10)
+    _worker_request("post", config.BACKEND_API_URL, org_id, json=data, timeout=10)
 
 
-def fetch_planogram(planogram_id: str) -> Dict[str, Any]:
-    url = urljoin(_base_url(), f"api/planograms/{planogram_id}")
-    response = _authorized_request("get", url, timeout=30)
-    data = _response_json(response)
-    if not isinstance(data, dict):
-        raise ValueError("Planogram API returned a non-object JSON payload")
-    return data
-
-
-def fetch_products() -> list[dict]:
-    """Reuse the authenticated organization catalog so extras can be recognized."""
-    response = _authorized_request("get", urljoin(_base_url(), 'api/products'), timeout=30)
-    data = _response_json(response)
-    if not isinstance(data, list) or any(not isinstance(p, dict) or not p.get('productId') for p in data):
-        raise ValueError('Product API returned an invalid catalog')
-    return [product for product in data if product.get('isActive') is not False]
-
-
-def fetch_candidate_embeddings() -> list[dict]:
-    """Fetch the authenticated organization's compatible persisted embeddings."""
-    response = _authorized_request(
+def fetch_candidate_embeddings(org_id: str) -> list[dict]:
+    """Fetch compatible embeddings only for the job's explicit organization."""
+    response = _worker_request(
         "get",
         urljoin(_base_url(), "api/ai/recognition/candidates"),
-        callback=True,
+        org_id,
         params={
             "modelName": config.RECOGNIZER_MODEL_NAME,
             "modelVersion": config.RECOGNIZER_MODEL_VERSION,
@@ -204,6 +120,7 @@ def fetch_candidate_embeddings() -> list[dict]:
 def report_embedding_result(
     embedding_id: str,
     status: str,
+    org_id: str,
     *,
     model_name: str,
     model_version: str,
@@ -212,7 +129,7 @@ def report_embedding_result(
     vector: Optional[Sequence[float]] = None,
     failure_reason: Optional[str] = None,
 ):
-    """Persist a worker result only through the tenant-scoped worker API."""
+    """Persist a worker result through the job-scoped worker API."""
     data: Dict[str, Any] = {
         "status": status,
         "modelName": model_name,
@@ -225,4 +142,4 @@ def report_embedding_result(
     if failure_reason:
         data["failureReason"] = failure_reason
     url = urljoin(_base_url(), f"api/ai/product-image-embeddings/{embedding_id}/result")
-    _authorized_request("post", url, callback=True, json=data, timeout=30)
+    _worker_request("post", url, org_id, json=data, timeout=30)

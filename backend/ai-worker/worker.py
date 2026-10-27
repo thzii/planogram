@@ -7,8 +7,8 @@ import cv2
 import urllib.request
 import numpy as np
 
-from backend_client import (download_media, fetch_candidate_embeddings, fetch_planogram,
-                            fetch_products, report_embedding_result, report_result)
+from backend_client import (download_media, fetch_candidate_embeddings,
+                            report_embedding_result, report_result)
 from candidate_embeddings import parse_persisted_candidates, require_usable_candidates
 from core.config import config
 from core.pipeline import AnalysisPipeline
@@ -17,9 +17,9 @@ from detector.yolo26_detector import YOLO26Detector
 from recognizer.dinov2_recognizer import DinoV2Recognizer
 from matcher.cosine_matcher import CosineMatcher
 
-def download_image(url: str) -> np.ndarray:
+def download_image(url: str, org_id: str) -> np.ndarray:
     """Downloads an image from URL and decodes it to an OpenCV BGR array, then converts to RGB."""
-    image = np.asarray(bytearray(download_media(url)), dtype="uint8")
+    image = np.asarray(bytearray(download_media(url, org_id)), dtype="uint8")
     image = cv2.imdecode(image, cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError("Image could not be decoded")
@@ -27,13 +27,10 @@ def download_image(url: str) -> np.ndarray:
 
 
 def planogram_input_for_event(event: dict) -> dict:
-    """Use the creation-time snapshot; fetch mutable data only for legacy queued events."""
+    """Use the immutable creation-time snapshot carried by the tenant-scoped job."""
     snapshot = event.get("inspectionSnapshot")
     if snapshot is None:
-        planogram_id = event.get("planogramId")
-        if not planogram_id:
-            raise ValueError("planogramId is missing")
-        return fetch_planogram(str(planogram_id))
+        raise ValueError("Inspection job is missing inspectionSnapshot; recreate this legacy job")
     if not isinstance(snapshot, dict) or snapshot.get("snapshotVersion") != "inspection-snapshot-v1":
         raise ValueError("Inspection snapshot version is unsupported")
     if snapshot.get("planogramId") != event.get("planogramId") or snapshot.get("storeId") != event.get("storeId"):
@@ -81,8 +78,11 @@ def _embedding_contract(event: dict) -> dict:
 def process_embedding_event(event: dict, recognizer: DinoV2Recognizer) -> None:
     """Generate one real embedding and report READY/FAILED using the event's contract."""
     embedding_id = event.get("embeddingId")
+    org_id = event.get("orgId")
     if not embedding_id:
         raise ValueError("Embedding job is missing embeddingId")
+    if not isinstance(org_id, str) or not org_id.strip():
+        raise ValueError("Embedding job is missing orgId")
     contract = {
         "model_name": event.get("modelName"),
         "model_version": event.get("modelVersion"),
@@ -94,7 +94,7 @@ def process_embedding_event(event: dict, recognizer: DinoV2Recognizer) -> None:
         image_url = event.get("imageUrl")
         if not image_url:
             raise ValueError("Embedding job is missing imageUrl")
-        embeddings = recognizer.extract_embeddings([download_image(image_url)])
+        embeddings = recognizer.extract_embeddings([download_image(image_url, org_id)])
         if len(embeddings) != 1:
             raise ValueError("Recognizer did not return exactly one embedding")
         vector = np.asarray(embeddings[0], dtype=np.float64)
@@ -104,11 +104,11 @@ def process_embedding_event(event: dict, recognizer: DinoV2Recognizer) -> None:
             raise ValueError("Generated embedding is invalid or not L2-normalized")
     except Exception as error:
         # A rejected FAILED callback propagates so Kafka does not commit this job.
-        report_embedding_result(embedding_id, "FAILED", failure_reason=str(error), **contract)
+        report_embedding_result(embedding_id, "FAILED", org_id, failure_reason=str(error), **contract)
         return
     # Do not convert a callback/network failure into a generation failure. Leaving
     # the offset uncommitted lets the idempotent READY callback be retried.
-    report_embedding_result(embedding_id, "READY", vector=vector.tolist(), **contract)
+    report_embedding_result(embedding_id, "READY", org_id, vector=vector.tolist(), **contract)
 
 def run_worker():
     print("Initializing AI Pipeline models...")
@@ -149,6 +149,9 @@ def run_worker():
         session_id = event.get('sessionId')
         if not session_id:
             continue
+        org_id = event.get('orgId')
+        if not isinstance(org_id, str) or not org_id.strip():
+            raise ValueError('Inspection job is missing orgId')
             
         print(f"Processing session: {session_id}")
         start_time = time.time()
@@ -159,7 +162,7 @@ def run_worker():
             if not image_url:
                 raise ValueError("Image URL is missing")
                 
-            image = download_image(image_url)
+            image = download_image(image_url, org_id)
 
             planogram_id = event.get("planogramId")
             planogram = planogram_input_for_event(event)
@@ -167,11 +170,9 @@ def run_worker():
                 raise ValueError('Planogram response identifier mismatch')
             if planogram.get('storeId') != event.get('storeId'):
                 raise ValueError('Planogram store does not match the inspection')
-            catalog = fetch_products()
-            reference_pool = {p['productId']: p for p in catalog}
-            reference_pool.update({p['productId']: p for p in planogram.get('products') or []})
+            reference_pool = {p['productId']: p for p in planogram.get('products') or []}
             candidate_embeddings = require_usable_candidates(
-                parse_persisted_candidates(fetch_candidate_embeddings()))
+                parse_persisted_candidates(fetch_candidate_embeddings(org_id)))
             # Geometry and comparison use original pixel boxes, not rounded percentages.
             analyzed_objects = pipeline.analyze(image, candidate_embeddings)
             compliance, placements, compliance_score, recognition_score, kpi_results = compare_planogram(
@@ -215,7 +216,7 @@ def run_worker():
         except Exception as e:
             traceback.print_exc()
             try:
-                report_result(session_id, "FAILED", error_msg=str(e))
+                report_result(session_id, "FAILED", org_id, error_msg=str(e))
             except Exception:
                 traceback.print_exc()
                 # Stop before consuming/committing later offsets after a rejected callback.
@@ -225,7 +226,7 @@ def run_worker():
             continue
 
         try:
-            report_result(session_id, "COMPLETED", payload)
+            report_result(session_id, "COMPLETED", org_id, payload)
         except Exception:
             traceback.print_exc()
             # Do not overwrite a potentially persisted completion with FAILED.

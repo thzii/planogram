@@ -20,6 +20,17 @@ class YOLO26Detector(BaseDetector):
         # Initialize the YOLO model from Ultralytics API
         self.model = YOLO(config.DETECTOR_MODEL_PATH)
 
+    @staticmethod
+    def _to_ultralytics_bgr(image: Union[np.ndarray, str]) -> Union[np.ndarray, str]:
+        """Convert the worker's RGB ndarray contract to Ultralytics' BGR contract."""
+        if isinstance(image, str):
+            return image
+        if not isinstance(image, np.ndarray) or image.ndim != 3 or image.shape[2] != 3:
+            raise ValueError("Detector expects an RGB HxWx3 image or an image path")
+        # Ultralytics treats ndarray input as OpenCV/BGR and converts it to RGB
+        # internally. Passing our RGB download directly used to swap R/B twice.
+        return np.ascontiguousarray(image[:, :, ::-1])
+
     def detect(self, image: Union[np.ndarray, str]) -> List[DetectedObject]:
         """
         Runs YOLO26 inference on the provided image.
@@ -29,7 +40,7 @@ class YOLO26Detector(BaseDetector):
 
         # Run inference using Ultralytics API with configuration parameters
         results = self.model.predict(
-            source=image,
+            source=self._to_ultralytics_bgr(image),
             conf=config.DETECTOR_CONF_THRESHOLD,
             imgsz=config.DETECTOR_IMAGE_SIZE,
             device=config.DETECTOR_DEVICE,

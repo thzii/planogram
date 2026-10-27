@@ -153,23 +153,25 @@ class AiCallbackSecurityTest {
     }
 
     private MockHttpServletRequestBuilder worker(String payload) {
-        return callback(payload).header("Authorization", bearer("FIELD_AGENT", "org-a"))
-                .header(AiCallbackAuthFilter.HEADER, SECRET);
+        return callback(payload)
+                .header(AiCallbackAuthFilter.HEADER, SECRET)
+                .header(AiCallbackAuthFilter.ORGANIZATION_HEADER, "org-a");
     }
 
-    @Test void missingCredentialsAndSecretAloneReturn401() throws Exception {
-        mvc.perform(callback(COMPLETED)).andExpect(status().isUnauthorized());
-        mvc.perform(callback(COMPLETED).header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
+    @Test void missingSecretOrOrganizationFailsClosed() throws Exception {
+        mvc.perform(callback(COMPLETED)).andExpect(status().isForbidden());
+        mvc.perform(callback(COMPLETED).header(AiCallbackAuthFilter.HEADER, SECRET))
+                .andExpect(status().isBadRequest());
         verifyNoInteractions(sessions, planograms, stores);
     }
 
-    @Test void workerCatalogApiRequiresJwtAndWorkerSecret() throws Exception {
+    @Test void workerCatalogApiRequiresSecretAndOrganizationWithoutJwt() throws Exception {
         String path = "/api/ai/recognition/candidates";
-        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path)).andExpect(status().isForbidden());
         mvc.perform(get(path).header("Authorization", bearer("ADMIN", "org-a")))
                 .andExpect(status().isForbidden());
-        mvc.perform(get(path).header("Authorization", bearer("ADMIN", "org-a"))
-                        .header(AiCallbackAuthFilter.HEADER, SECRET))
+        mvc.perform(get(path).header(AiCallbackAuthFilter.HEADER, SECRET)
+                        .header(AiCallbackAuthFilter.ORGANIZATION_HEADER, "org-a"))
                 .andExpect(status().isNotFound());
     }
 
@@ -182,8 +184,9 @@ class AiCallbackSecurityTest {
     }
 
     @Test void invalidWorkerSecretReturns401() throws Exception {
-        mvc.perform(callback(COMPLETED).header("Authorization", bearer("ADMIN", "org-a"))
-                .header(AiCallbackAuthFilter.HEADER, "invalid-fixture-secret"))
+        mvc.perform(callback(COMPLETED)
+                .header(AiCallbackAuthFilter.HEADER, "invalid-fixture-secret")
+                .header(AiCallbackAuthFilter.ORGANIZATION_HEADER, "org-a"))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(sessions, planograms, stores);
     }
@@ -254,10 +257,12 @@ class AiCallbackSecurityTest {
         verifyNoInteractions(planograms, stores);
     }
 
-    @Test void mismatchedOrganizationClaimCannotSubmitResult() throws Exception {
-        mvc.perform(callback(COMPLETED).header("Authorization", bearer("FIELD_AGENT", "org-b"))
-                .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
-        verifyNoInteractions(sessions, planograms, stores);
+    @Test void explicitForeignOrganizationCannotSubmitResult() throws Exception {
+        mvc.perform(callback(COMPLETED)
+                .header(AiCallbackAuthFilter.HEADER, SECRET)
+                .header(AiCallbackAuthFilter.ORGANIZATION_HEADER, "org-b"))
+                .andExpect(status().isNotFound());
+        verify(sessions).findBySessionIdAndContextOrgId("session", "org-b");
         assertEquals("PENDING", session.getStatus());
     }
 
@@ -314,8 +319,10 @@ class AiCallbackSecurityTest {
     }
 
     @Test void reservedTenantReturns401() throws Exception {
-        mvc.perform(callback(COMPLETED).header("Authorization", bearer("ADMIN", TenantContext.DEFAULT_TENANT))
-                .header(AiCallbackAuthFilter.HEADER, SECRET)).andExpect(status().isUnauthorized());
+        mvc.perform(callback(COMPLETED)
+                .header(AiCallbackAuthFilter.HEADER, SECRET)
+                .header(AiCallbackAuthFilter.ORGANIZATION_HEADER, TenantContext.DEFAULT_TENANT))
+                .andExpect(status().isBadRequest());
         verifyNoInteractions(sessions, planograms, stores);
     }
 

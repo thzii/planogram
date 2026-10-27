@@ -12,6 +12,7 @@ class CosineMatcher(BaseMatcher):
     
     def __init__(self):
         self.threshold = config.RECOGNIZER_MATCHING_THRESHOLD
+        self.min_margin = config.RECOGNIZER_MIN_MARGIN
 
     def match(self, embedding: List[float], candidate_embeddings: Dict[str, Union[List[float], List[List[float]]]]) -> RecognitionResult:
         """
@@ -30,8 +31,7 @@ class CosineMatcher(BaseMatcher):
         if target_vec.ndim != 1 or not np.all(np.isfinite(target_vec)):
             raise ValueError("Query embedding must be a finite one-dimensional vector")
         
-        best_product_id = None
-        best_similarity = -1.0
+        product_scores = []
         
         for p_id, raw_references in candidate_embeddings.items():
             ref_array = np.asarray(raw_references, dtype=np.float64)
@@ -44,12 +44,16 @@ class CosineMatcher(BaseMatcher):
             # MAX gives every SKU one score regardless of how many references it owns.
             similarity = float(np.max(ref_array @ target_vec))
             
-            if similarity > best_similarity:
-                best_similarity = similarity
-                best_product_id = p_id
+            product_scores.append((similarity, p_id))
 
-        # Threshold check
-        is_unknown = best_similarity < self.threshold
+        product_scores.sort(key=lambda item: item[0], reverse=True)
+        best_similarity, best_product_id = product_scores[0]
+        second_similarity = product_scores[1][0] if len(product_scores) > 1 else -1.0
+
+        # Require both an absolute match and separation from the runner-up.
+        # The margin avoids confidently assigning visually near-identical SKUs.
+        is_unknown = (best_similarity < self.threshold
+                      or best_similarity - second_similarity < self.min_margin)
         
         return RecognitionResult(
             product_id="UNKNOWN" if is_unknown else best_product_id,

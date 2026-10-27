@@ -3,38 +3,28 @@
 Keep the existing owner-managed `.env`. `.env.example` documents the required
 authentication settings and contains no usable credentials.
 
-Catalog/planogram reads retain the existing application JWT flow:
-`BACKEND_JWT_TOKEN`, or `BACKEND_USERNAME` / `BACKEND_PASSWORD` via
-`POST /api/auth/login`. The account's JWT organization remains the tenant boundary.
-No account or password is created automatically. In username/password mode, a 401
-triggers one serialized login and one retry of the original request. Concurrent
-401s share that renewal attempt. JWT expiry is enforced by the backend rather than
-decoding unverified claims locally. Static `BACKEND_JWT_TOKEN` mode never falls back
-to another account: an expired/rejected static token needs owner replacement.
-No access-token lifetime is extended, and refresh cookies are not used by the worker.
+The worker is a shared service, not a tenant user. It never stores a tenant JWT,
+username, or password. Backend requests use `AI_CALLBACK_SECRET` plus the `orgId`
+carried by each trusted Kafka job (`X-Organization-Id`). The backend validates the
+secret, binds that organization to the request, and keeps all repository ownership
+checks active. Inspection jobs must carry their immutable `inspectionSnapshot`;
+legacy jobs without one must be recreated.
 
-Callback 401s first check `/api/auth/me` using only the rejected JWT. Re-login is
-attempted only if that check also returns 401; a callback-secret rejection with a
-valid JWT is propagated without login/replay. A failed probe/login or second 401
-stops the request. Login and authenticated backend redirects are rejected. Errors
-contain static diagnostics/status only, without request objects or response bodies.
-
-Callbacks additionally require `AI_CALLBACK_SECRET`, an owner-provided independent
-secret of at least 32 random characters matching the backend setting. The client
-sends it only in `X-AI-Worker-Secret` on the callback request, alongside the existing
-Bearer JWT. Missing/short secrets fail before a callback or login request is sent.
+Redirects are rejected and errors contain only static diagnostics/status, without
+request objects or response bodies. Missing or short secrets fail before any
+backend request is sent.
 Normal browser JWTs alone cannot submit callbacks. Callback redirects are rejected
 to avoid forwarding credentials. Keep `BACKEND_API_URL` pointed at the trusted
 backend; use HTTPS outside local development.
 
 Never expose the secret to frontend code, URLs, logs, source control or browser
 storage. Rotate by replacing the value on both backend and worker and restarting
-them. This patch does not modify actual `.env` files or provide a runtime secret.
+them.
 The AI pipeline, callback JSON and explicit Kafka commit behavior remain unchanged.
 
 New managed media URLs (`/api/media/files/...`) are downloaded through the configured
-backend with the existing organization Bearer JWT. The callback secret is never
-sent for media reads. Redirects and managed URLs on another host are rejected.
+backend with the same service secret and job organization. Redirects, cross-tenant
+paths, and managed URLs on another host are rejected.
 Legacy external/public URLs retain their existing unauthenticated download behavior.
 Original and product reference images use this same download boundary; model,
 embedding and matching logic are unchanged. The current worker does not upload
@@ -57,8 +47,9 @@ The compliance contract is `block-compliance-v2`. It groups visible objects into
 geometric shelf rows, groups consecutive identical ProductIDs into observed
 blocks, and matches those blocks against the immutable expected-block snapshot.
 Quantity/presence metrics from v1 remain in the snapshot as supplementary KPIs.
-Detector confidence remains 0.5 and recognition similarity threshold remains
-0.85. If the configured pipeline is deliberately changed later, its descriptive
+Detector confidence remains 0.5. Recognition uses a 0.35 similarity threshold
+and a 0.05 top-1/top-2 margin; both must be calibrated against labeled shelf
+crops before an accuracy claim. If the configured pipeline is deliberately changed later, its descriptive
 label needs review too.
 
 Row mapping is deliberately conservative: top-to-bottom geometric groups receive

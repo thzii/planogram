@@ -131,6 +131,10 @@ ORG_A should have two active stores and one inactive store. Assign Store A1 to t
 | AI-09 | Send callback with worker secret but wrong OrgID/session relationship | Rejected |
 | AI-10 | Open results | Detected products, compliance metrics and managed media render correctly |
 | AI-11 | Directly request another organization's inspection/media URL | `403/404` |
+| AI-12 | Run production YOLO checkpoint on a labeled shelf validation set | Per-SKU-box recall >= 90% at IoU 0.5; report precision, recall and missed boxes; merely returning boxes is not a pass |
+| AI-13 | Match labeled shelf crops whose SKU has active reference images | Top-1 SKU accuracy >= 95%; each accepted result passes both similarity and top-1/top-2 margin thresholds |
+| AI-14 | Match crops of products absent from the organization catalog | At least 90% remain `UNKNOWN`; no foreign or visually similar SKU is silently assigned |
+| AI-15 | Run the same labeled set after changing model, preprocessing or thresholds | Results are compared with the previous baseline; regression blocks release and persisted embeddings are regenerated when the embedding contract changes |
 
 ## 8. Dashboard and history
 

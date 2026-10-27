@@ -75,6 +75,7 @@ class MultiReferenceMatcherTest(unittest.TestCase):
     def setUp(self):
         self.matcher = CosineMatcher()
         self.matcher.threshold = 0.8
+        self.matcher.min_margin = 0.05
 
     def test_single_reference_and_different_skus(self):
         result = self.matcher.match([1.0, 0.0, 0.0], {
@@ -97,6 +98,33 @@ class MultiReferenceMatcherTest(unittest.TestCase):
         self.assertEqual("UNKNOWN", result.product_id)
         self.assertEqual("sku", result.top_candidate_id)
 
+    def test_ambiguous_top_two_are_unknown_even_above_threshold(self):
+        result = self.matcher.match([1.0, 0.0, 0.0], {
+            "sku-a": [[0.90, 0.4358899, 0.0]],
+            "sku-b": [[0.88, 0.4749737, 0.0]],
+        })
+        self.assertTrue(result.is_unknown)
+        self.assertEqual("sku-a", result.top_candidate_id)
+
+    def test_clear_margin_is_recognized(self):
+        result = self.matcher.match([1.0, 0.0, 0.0], {
+            "sku-a": [[0.90, 0.4358899, 0.0]],
+            "sku-b": [[0.70, 0.7141428, 0.0]],
+        })
+        self.assertFalse(result.is_unknown)
+        self.assertEqual("sku-a", result.product_id)
+
+    def test_cross_scene_score_with_clear_margin_is_recognized(self):
+        matcher = CosineMatcher()
+        matcher.threshold = 0.35
+        matcher.min_margin = 0.05
+        result = matcher.match([1.0, 0.0, 0.0], {
+            "correct": [[0.37, 0.92903175, 0.0]],
+            "wrong": [[0.20, 0.97979590, 0.0]],
+        })
+        self.assertFalse(result.is_unknown)
+        self.assertEqual("correct", result.product_id)
+
     def test_dimension_mismatch_is_system_error_not_unknown(self):
         with self.assertRaises(ValueError):
             self.matcher.match([1.0, 0.0, 0.0], {"sku": [[1.0, 0.0]]})
@@ -108,25 +136,25 @@ class BackendEmbeddingContractTest(unittest.TestCase):
 
         response = MagicMock()
         response.json.return_value = []
-        with patch.object(backend_client, "_authorized_request", return_value=response) as request:
-            backend_client.fetch_candidate_embeddings()
-        _, _, kwargs = request.mock_calls[0]
-        self.assertTrue(kwargs["callback"])
+        with patch.object(backend_client, "_worker_request", return_value=response) as request:
+            backend_client.fetch_candidate_embeddings("org-a")
+        args, kwargs = request.call_args
+        self.assertEqual("org-a", args[2])
         self.assertEqual(backend_client.config.RECOGNIZER_MODEL_VERSION, kwargs["params"]["modelVersion"])
         self.assertEqual(backend_client.config.RECOGNIZER_VECTOR_DIMENSION, kwargs["params"]["vectorDimension"])
 
     def test_ready_callback_contains_vector_and_model_contract(self):
         import backend_client
 
-        with patch.object(backend_client, "_authorized_request") as request:
+        with patch.object(backend_client, "_worker_request") as request:
             backend_client.report_embedding_result(
-                "embedding", "READY", model_name="model", model_version="version",
+                "embedding", "READY", "org-a", model_name="model", model_version="version",
                 embedding_type="IMAGE_FEATURE", preprocessing_version="preprocess",
                 vector=[1.0, 0.0, 0.0])
+        self.assertEqual("org-a", request.call_args.args[2])
         payload = request.call_args.kwargs["json"]
         self.assertEqual("READY", payload["status"])
         self.assertEqual([1.0, 0.0, 0.0], payload["vector"])
-
 
 if __name__ == "__main__":
     unittest.main()
