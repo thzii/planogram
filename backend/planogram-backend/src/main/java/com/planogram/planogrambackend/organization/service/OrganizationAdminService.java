@@ -5,10 +5,14 @@ import com.planogram.planogrambackend.auth.entity.User;
 import com.planogram.planogrambackend.auth.entity.UserRole;
 import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.auth.service.PasswordResetService;
+import com.planogram.planogrambackend.common.paging.PageResponse;
+import com.planogram.planogrambackend.common.paging.StatusPageQuery;
 import com.planogram.planogrambackend.organization.dto.*;
 import com.planogram.planogrambackend.organization.entity.*;
 import com.planogram.planogrambackend.organization.repository.OrganizationRegistrationRepository;
+import com.planogram.planogrambackend.organization.repository.OrganizationRegistrationSpecifications;
 import com.planogram.planogrambackend.organization.repository.OrganizationRepository;
+import com.planogram.planogrambackend.organization.repository.OrganizationSpecifications;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -30,6 +34,21 @@ public class OrganizationAdminService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordResetService passwordResetService;
     private static final SecureRandom RANDOM = new SecureRandom();
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrganizationResponse> organizationsPage(StatusPageQuery query) {
+        query.validate();
+        return PageResponse.from(organizations.findAll(OrganizationSpecifications.matching(query),
+                query.toPageable("orgId", "orgName")).map(this::organizationResponse));
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<OrganizationRegistrationResponse> registrationsPage(StatusPageQuery query) {
+        query.validate();
+        return PageResponse.from(registrations.findAll(OrganizationRegistrationSpecifications.matching(query),
+                query.toPageable("registrationId", "orgName")).map(this::registrationResponse));
+    }
+
 
     @Transactional
     public OrganizationRegistrationResponse register(OrganizationRegistrationRequest request) {

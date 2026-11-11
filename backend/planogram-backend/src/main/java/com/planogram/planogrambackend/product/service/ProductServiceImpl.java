@@ -4,8 +4,10 @@ import com.planogram.planogrambackend.brand.entity.Brand;
 import com.planogram.planogrambackend.brand.repository.BrandRepository;
 import com.planogram.planogrambackend.category.entity.Category;
 import com.planogram.planogrambackend.category.repository.CategoryRepository;
-import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import com.planogram.planogrambackend.common.error.ApiException;
+import com.planogram.planogrambackend.common.multitenancy.TenantContext;
+import com.planogram.planogrambackend.common.paging.PageResponse;
+import com.planogram.planogrambackend.common.paging.StatusPageQuery;
 import com.planogram.planogrambackend.media.service.MediaAccess;
 import com.planogram.planogrambackend.planogram.repository.PlanogramProductRepository;
 import com.planogram.planogrambackend.product.dto.request.ProductRequest;
@@ -18,11 +20,12 @@ import com.planogram.planogrambackend.product.mapper.ProductReferenceImageRespon
 import com.planogram.planogrambackend.product.repository.ProductImageEmbeddingRepository;
 import com.planogram.planogrambackend.product.repository.ProductImageRepository;
 import com.planogram.planogrambackend.product.repository.ProductRepository;
+import com.planogram.planogrambackend.product.repository.ProductSpecifications;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -42,6 +45,16 @@ public class ProductServiceImpl implements ProductService {
     private final ProductImageRepository productImageRepository;
     private final ProductImageEmbeddingRepository embeddingRepository;
     private final ApplicationEventPublisher eventPublisher;
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<ProductResponse> getProductsPage(StatusPageQuery query) {
+        query.validate();
+        String orgId = requireOrganization();
+        return PageResponse.from(productRepository.findAll(
+                ProductSpecifications.matching(query, orgId),
+                query.toPageable("productId", "productName")).map(this::toResponse));
+    }
 
     @Override
     @Transactional

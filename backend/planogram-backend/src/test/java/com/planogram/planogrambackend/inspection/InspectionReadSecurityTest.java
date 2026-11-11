@@ -123,7 +123,7 @@ class InspectionReadSecurityTest {
         }
     }
 
-    @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "SYSTEM_ADMIN", "TRIAL_USER"})
+    @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "SYSTEM_ADMIN"})
     void httpRoleMatrixUsesOrganizationAssignedResources(String role) throws Exception {
         boolean allowed = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role);
         int expected = allowed ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
@@ -139,7 +139,7 @@ class InspectionReadSecurityTest {
         }
     }
 
-    @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "SYSTEM_ADMIN", "TRIAL_USER"})
+    @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "SYSTEM_ADMIN"})
     void serviceIndependentlyEnforcesRoleMatrix(String role) {
         authenticate(role);
         if (List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role)) assertSame(session, service.getSessionById("session-a"));
@@ -269,7 +269,7 @@ class InspectionReadSecurityTest {
         verify(sessions).findHistory("org-a", List.of("store-sensitive"), null, null, null,
                 null, null, 0, 20);
 
-        mvc.perform(get("/api/inspections").header("Authorization", token("TRIAL_USER", "org-a")))
+        mvc.perform(get("/api/inspections").header("Authorization", token("SYSTEM_ADMIN", null)))
                 .andExpect(status().isForbidden());
     }
 }

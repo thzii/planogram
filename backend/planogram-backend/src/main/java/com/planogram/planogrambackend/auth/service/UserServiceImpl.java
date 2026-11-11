@@ -1,30 +1,34 @@
 package com.planogram.planogrambackend.auth.service;
 
-import com.planogram.planogrambackend.auth.dto.request.CreateUserRequest;
-import com.planogram.planogrambackend.auth.dto.request.UpdateUserRequest;
-import com.planogram.planogrambackend.auth.dto.response.UserResponse;
-import com.planogram.planogrambackend.auth.dto.request.UserStatusRequest;
-import com.planogram.planogrambackend.auth.dto.request.UpdateProfileRequest;
 import com.planogram.planogrambackend.auth.dto.request.ChangePasswordRequest;
+import com.planogram.planogrambackend.auth.dto.request.CreateUserRequest;
+import com.planogram.planogrambackend.auth.dto.request.UpdateProfileRequest;
+import com.planogram.planogrambackend.auth.dto.request.UpdateUserRequest;
+import com.planogram.planogrambackend.auth.dto.request.UserStatusRequest;
+import com.planogram.planogrambackend.auth.dto.response.UserResponse;
 import com.planogram.planogrambackend.auth.entity.User;
 import com.planogram.planogrambackend.auth.entity.UserRole;
 import com.planogram.planogrambackend.auth.mapper.UserMapper;
 import com.planogram.planogrambackend.auth.repository.UserRepository;
 import com.planogram.planogrambackend.auth.repository.UserSessionRepository;
-import com.planogram.planogrambackend.auth.service.UserService;
+import com.planogram.planogrambackend.auth.repository.UserSpecifications;
+import com.planogram.planogrambackend.common.error.ApiException;
 import com.planogram.planogrambackend.common.multitenancy.TenantContext;
+import com.planogram.planogrambackend.common.paging.PageResponse;
+import com.planogram.planogrambackend.common.paging.StatusPageQuery;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
-import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
@@ -34,8 +38,7 @@ public class UserServiceImpl implements UserService {
     private static final Set<String> ALLOWED_ROLES = Set.of(
             "ADMIN",
             "FIELD_AGENT",
-            "SALES_MANAGER",
-            "TRIAL_USER"
+            "SALES_MANAGER"
     );
 
     private final UserRepository userRepository;
@@ -46,199 +49,87 @@ public class UserServiceImpl implements UserService {
 
     private final UserSessionRepository userSessionRepository;
 
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<UserResponse> getUsersPage(StatusPageQuery query) {
+        query.validate();
+        String orgId = getCurrentOrgId();
+        return PageResponse.from(userRepository.findAll(
+                UserSpecifications.matching(query, orgId),
+                query.toPageable("userId", "fullName")).map(userMapper::toResponse));
+    }
 
     @Override
-    public UserResponse createUser(
-            CreateUserRequest request
-    ) {
-
+    public UserResponse createUser(CreateUserRequest request) {
         String orgId = getCurrentOrgId();
-
         String username = normalize(request.getUsername());
         String email = normalize(request.getEmail());
         String role = normalizeRole(request.getRole());
-
         validateRole(role);
-
         if (userRepository.existsByUsername(username)) {
-            throw new RuntimeException(
-                    "Username đã tồn tại: " + username
-            );
+            throw new ApiException(HttpStatus.CONFLICT, "DUPLICATE_USERNAME", "Username is already in use");
         }
         if (userRepository.existsByEmail(email)) {
-            throw new RuntimeException(
-                    "Email đã tồn tại: " + email
-            );
+            throw new ApiException(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "Email is already in use");
         }
 
         User user = userMapper.toEntity(request);
-
-        user.setUserId(
-                UUID.randomUUID().toString()
-        );
-
+        user.setUserId(UUID.randomUUID().toString());
         user.setOrgId(orgId);
-
         user.setUsername(username);
-
         user.setEmail(email);
-
         user.setRole(role);
-
-        user.setPasswordHash(
-                passwordEncoder.encode(
-                        request.getPassword()
-                )
-        );
-
-        if (user.getIsActive() == null) {
-            user.setIsActive(true);
-        }
-
-        User savedUser = userRepository.save(user);
-
-        return userMapper.toResponse(savedUser);
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        if (user.getIsActive() == null) user.setIsActive(true);
+        return userMapper.toResponse(userRepository.save(user));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> getAllUsers() {
-
-        String orgId = getCurrentOrgId();
-
-        return userRepository
-                .findAllByOrgId(orgId)
-                .stream()
-                .map(userMapper::toResponse)
-                .toList();
+        return userRepository.findAllByOrgId(getCurrentOrgId()).stream()
+                .map(userMapper::toResponse).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public UserResponse getUserById(
-            String userId
-    ) {
-
-        String orgId = getCurrentOrgId();
-
-        User user = userRepository
-                .findByUserIdAndOrgId(
-                        userId,
-                        orgId
-                )
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy user: " + userId
-                        )
-                );
-
-        return userMapper.toResponse(user);
+    public UserResponse getUserById(String userId) {
+        return userMapper.toResponse(ownedUser(userId));
     }
 
     @Override
-    public UserResponse updateUser(
-            String userId,
-            UpdateUserRequest request
-    ) {
-
-        String orgId = getCurrentOrgId();
-
-        User user = userRepository
-                .findByUserIdAndOrgId(
-                        userId,
-                        orgId
-                )
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy user: " + userId
-                        )
-                );
-
+    public UserResponse updateUser(String userId, UpdateUserRequest request) {
+        User user = ownedUser(userId);
         String email = normalize(request.getEmail());
-
         String role = normalizeRole(request.getRole());
-
         validateRole(role);
-
-        if (userRepository.existsByEmailAndUserIdNot(
-                email,
-                userId
-        )) {
-            throw new RuntimeException(
-                    "Email đã được sử dụng: " + email
-            );
+        if (userRepository.existsByEmailAndUserIdNot(email, userId)) {
+            throw new ApiException(HttpStatus.CONFLICT, "DUPLICATE_EMAIL", "Email is already in use");
         }
-
-        userMapper.updateEntityFromRequest(
-                request,
-                user
-        );
-
+        userMapper.updateEntityFromRequest(request, user);
         user.setEmail(email);
-
         user.setRole(role);
-
-        User updatedUser = userRepository.save(user);
-
-        return userMapper.toResponse(updatedUser);
+        return userMapper.toResponse(userRepository.save(user));
     }
 
-
-
-
     @Override
-    public UserResponse updateUserStatus(
-            String userId,
-            UserStatusRequest request
-    ) {
-
-        String orgId = getCurrentOrgId();
-
-        User user = userRepository
-                .findByUserIdAndOrgId(
-                        userId,
-                        orgId
-                )
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy user: " + userId
-                        )
-                );
-
-        boolean active = request.getIsActive();
-
-        user.setIsActive(active);
-
-
-        User updatedUser = userRepository.save(user);
-
-        return userMapper.toResponse(updatedUser);
+    public UserResponse updateUserStatus(String userId, UserStatusRequest request) {
+        User user = ownedUser(userId);
+        user.setIsActive(request.getIsActive());
+        return userMapper.toResponse(userRepository.save(user));
     }
 
-
     @Override
-    public void deleteUser(
-            String userId
-    ) {
-
-        String orgId = getCurrentOrgId();
-
-        User user = userRepository
-                .findByUserIdAndOrgId(
-                        userId,
-                        orgId
-                )
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Không tìm thấy user: " + userId
-                        )
-                );
-
+    public void deleteUser(String userId) {
+        User user = ownedUser(userId);
         user.setIsActive(false);
-
         userRepository.save(user);
     }
 
+    private User ownedUser(String userId) {
+        return userRepository.findByUserIdAndOrgId(userId, getCurrentOrgId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    }
 
     @Override
     @Transactional(readOnly = true)
@@ -300,56 +191,25 @@ public class UserServiceImpl implements UserService {
         return user;
     }
 
-
-
     private String getCurrentOrgId() {
-
         String orgId = TenantContext.getTenantId();
-
         if (orgId == null || orgId.isBlank() || TenantContext.DEFAULT_TENANT.equals(orgId)) {
-
-            throw new RuntimeException(
-                    "Không xác định được Organization hiện tại"
-            );
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Organization context is required");
         }
-
         return orgId;
     }
 
-
-    private void validateRole(
-            String role
-    ) {
-
-        if (!ALLOWED_ROLES.contains(role)) {
-
-            throw new RuntimeException(
-                    "Role không hợp lệ: " + role
-            );
+    private void validateRole(String role) {
+        if (role == null || !ALLOWED_ROLES.contains(role)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Role is invalid");
         }
     }
 
-
-    private String normalize(
-            String value
-    ) {
-
-        if (value == null) {
-            return null;
-        }
-
-        return value.trim();
+    private String normalize(String value) {
+        return value == null ? null : value.trim();
     }
 
-
-    private String normalizeRole(
-            String role
-    ) {
-
-        if (role == null) {
-            return null;
-        }
-
-        return role.trim().toUpperCase();
+    private String normalizeRole(String role) {
+        return role == null ? null : role.trim().toUpperCase(Locale.ROOT);
     }
 }

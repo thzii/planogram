@@ -1,0 +1,14 @@
+/* Ordered imports preserve the original global cascade. */
+@import "../features/overview/styles/overview.css";
+@import "catalog-controls.css";
+@import "../features/products/styles/products.css";
+@import "../features/planograms/styles/planograms.css";
+@import "../features/stores/styles/stores.css";
+@import "../features/inspections/styles/capture.css";
+@import "editor-surfaces.css";
+@import "../features/inspections/styles/results.css";
+@import "../features/inspections/styles/history.css";
+@import "../features/users/styles/users.css";
+@import "profile.css";
+@import "system-console.css";
+@import "workspace-responsive.css";

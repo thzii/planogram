@@ -62,7 +62,7 @@ class CoreEntityMappingTest {
         assertColumn(User.class, "email", "Email", true, 255);
         assertColumn(User.class, "phone", "Phone", true, 30);
         assertEnumString(User.class, "role", UserRole.class,
-                Set.of("SYSTEM_ADMIN", "ADMIN", "SALES_MANAGER", "FIELD_AGENT", "TRIAL_USER"));
+                Set.of("SYSTEM_ADMIN", "ADMIN", "SALES_MANAGER", "FIELD_AGENT"));
         assertThrows(NoSuchFieldException.class, () -> User.class.getDeclaredField("refreshToken"));
         assertThrows(NoSuchFieldException.class, () -> User.class.getDeclaredField("refreshTokenExpiry"));
     }

@@ -25,8 +25,7 @@ public class StoreAccessService {
 
     private static final Set<UserRole> ASSIGNMENT_SCOPED_ROLES = Set.of(
             UserRole.FIELD_AGENT,
-            UserRole.SALES_MANAGER,
-            UserRole.TRIAL_USER
+            UserRole.SALES_MANAGER
     );
 
     private final UserRepository userRepository;
@@ -96,6 +95,10 @@ public class StoreAccessService {
 
     public void assertCanAccessStore(Store store) {
         assertCanAccessStore(currentContext(), store);
+    }
+
+    public boolean hasOrganizationWideAccess() {
+        return isOrganizationWide(currentContext().role());
     }
 
     public String currentOrganizationId() {

@@ -9,7 +9,6 @@ import com.planogram.planogrambackend.competitor.entity.OrganizationCompetitorPr
 import com.planogram.planogrambackend.competitor.entity.OrganizationCompetitorProductId;
 import com.planogram.planogrambackend.competitor.service.CompetitorProductServiceImpl;
 import com.planogram.planogrambackend.organization.entity.Organization;
-import com.planogram.planogrambackend.organization.entity.OrganizationUsage;
 import com.planogram.planogrambackend.planogram.document.PlanogramConfig;
 import com.planogram.planogrambackend.planogram.entity.Planogram;
 import com.planogram.planogrambackend.planogram.entity.PlanogramProduct;
@@ -69,7 +68,7 @@ class LegacyRelationalIsolationTest {
     @Test
     void legacyModelsAndCompositeKeyAreNotPersistenceTypes() {
         for (Class<?> legacy : List.of(SubCategory.class, CompetitorProduct.class,
-                OrganizationCompetitorProduct.class, OrganizationUsage.class)) {
+                OrganizationCompetitorProduct.class)) {
             assertNull(legacy.getAnnotation(Entity.class), legacy.getName());
             assertNull(legacy.getAnnotation(Table.class), legacy.getName());
         }
@@ -79,12 +78,13 @@ class LegacyRelationalIsolationTest {
     }
 
     @Test
-    void obsoleteJpaRepositoriesAreAbsent() {
+    void obsoletePersistenceTypesAreAbsent() {
         for (String repository : List.of(
                 "com.planogram.planogrambackend.subcategory.repository.SubCategoryRepository",
                 "com.planogram.planogrambackend.competitor.repository.CompetitorProductRepository",
                 "com.planogram.planogrambackend.competitor.repository.OrganizationCompetitorProductRepository",
-                "com.planogram.planogrambackend.organization.repository.OrganizationUsageRepository")) {
+                "com.planogram.planogrambackend.organization.repository.OrganizationUsageRepository",
+                "com.planogram.planogrambackend.organization.entity.OrganizationUsage")) {
             assertThrows(ClassNotFoundException.class, () -> Class.forName(repository));
         }
     }

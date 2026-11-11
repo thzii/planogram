@@ -1,0 +1,14 @@
+{
+  "Email không hợp lệ": "Invalid email address",
+  "Email không được vượt quá 255 ký tự": "Email must not exceed 255 characters",
+  "Email không được để trống": "Email is required",
+  "Full name không được vượt quá 255 ký tự": "Full name must not exceed 255 characters",
+  "Full name không được để trống": "Full name is required",
+  "Password không được để trống": "Password is required",
+  "Password phải từ 6 đến 100 ký tự": "Password must be between 6 and 100 characters",
+  "Phone không được vượt quá 50 ký tự": "Phone must not exceed 50 characters",
+  "Role không được để trống": "Role is required",
+  "Username không được vượt quá 100 ký tự": "Username must not exceed 100 characters",
+  "Username không được để trống": "Username is required",
+  "isActive không được null": "Active status is required"
+}

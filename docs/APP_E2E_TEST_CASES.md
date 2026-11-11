@@ -1,4 +1,11 @@
-# PLANORA end-to-end test checklist
+# RetailVision end-to-end test checklist
+
+This document describes scenarios to execute, not a PASS report. See
+[FINAL_REVIEW.md](FINAL_REVIEW.md) for executed checks. Email scenarios require
+configured SMTP. Organization suspension blocks login/refresh; current JWT
+requests do not revalidate organization status on every request (see the
+[authorization matrix](RETAILVISION_AUTHORIZATION_MATRIX.md)). Record that gap
+separately when executing SYS-14 rather than claiming it is already enforced.
 
 ## Test data and accounts
 
@@ -10,7 +17,6 @@ Prepare two organizations (`ORG_A`, `ORG_B`) and these accounts:
 | `orga.admin` | ORG_A | `ADMIN` |
 | `orga.sales` | ORG_A | `SALES_MANAGER` |
 | `orga.agent` | ORG_A | `FIELD_AGENT` |
-| `orga.trial` | ORG_A | `TRIAL_USER` |
 | `orgb.admin` | ORG_B | `ADMIN` |
 
 ORG_A should have two active stores and one inactive store. Assign Store A1 to the field agent and sales manager; leave Store A2 unassigned. ORG_B must have separate stores, products, planograms and inspections.
@@ -74,7 +80,7 @@ ORG_A should have two active stores and one inactive store. Assign Store A1 to t
 | ID | Test | Expected result |
 |---|---|---|
 | ADM-01 | ADMIN opens Users | Only users in the current organization appear |
-| ADM-02 | Create ADMIN, SALES_MANAGER, FIELD_AGENT and TRIAL_USER | Users are created in current OrgID only |
+| ADM-02 | Create ADMIN, SALES_MANAGER and FIELD_AGENT | Users are created in current OrgID only |
 | ADM-03 | Create duplicate username/email or invalid role | Rejected without partial data |
 | ADM-04 | Deactivate/reactivate another user | Status persists and affects login |
 | ADM-05 | Assign Store A1 to FIELD_AGENT/SALES_MANAGER | Assignment becomes active and controls accessible data |

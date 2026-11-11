@@ -1,5 +1,6 @@
-import axiosClient from './axiosClient';
-import type { ProductResponse } from './products';
+import { t } from "../i18n/core";
+import axiosClient from "./axiosClient";
+import type { ProductResponse } from "./products";
 
 export interface PlanogramProductRequest {
   productId: string;
@@ -18,7 +19,7 @@ export interface PlanogramRequest {
   zoneName: string | null;
   validFrom: string;
   validTo: string | null;
-  status: 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'EXPIRED';
+  status: "DRAFT" | "ACTIVE" | "INACTIVE" | "EXPIRED";
   layout: { rows: number; columns: number };
   products: PlanogramProductRequest[];
   competitorProducts?: string[];
@@ -26,11 +27,25 @@ export interface PlanogramRequest {
   targetMetrics?: Record<string, unknown>;
 }
 
-export const createPlanogram = async (request: PlanogramRequest, signal?: AbortSignal): Promise<string> => {
-  const { data } = await axiosClient.post<unknown>('/planograms', request, { signal });
-  if (!data || typeof data !== 'object' || !('planogramId' in data) ||
-      typeof data.planogramId !== 'string' || !data.planogramId.trim()) {
-    throw new Error('The server did not return a valid planogram identifier. Check the planogram list before retrying.');
+export const createPlanogram = async (
+  request: PlanogramRequest,
+  signal?: AbortSignal,
+): Promise<string> => {
+  const { data } = await axiosClient.post<unknown>("/planograms", request, {
+    signal,
+  });
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("planogramId" in data) ||
+    typeof data.planogramId !== "string" ||
+    !data.planogramId.trim()
+  ) {
+    throw new Error(
+      t(
+        "The server did not return a valid planogram identifier. Check the planogram list before retrying.",
+      ),
+    );
   }
   return data.planogramId;
 };
@@ -46,7 +61,11 @@ export const updatePlanogram = async (
     { signal },
   );
   if (!data || data.planogramId !== id) {
-    throw new Error('The server did not confirm the updated Planogram. Reload it before retrying.');
+    throw new Error(
+      t(
+        "The server did not confirm the updated Planogram. Reload it before retrying.",
+      ),
+    );
   }
   return data;
 };
@@ -98,7 +117,7 @@ export interface PlanogramResponse {
   targetMetrics: Record<string, unknown>;
 }
 
-export type PlanogramStatus = 'DRAFT' | 'ACTIVE' | 'INACTIVE' | 'EXPIRED';
+export type PlanogramStatus = "DRAFT" | "ACTIVE" | "INACTIVE" | "EXPIRED";
 
 export interface PlanogramFilters {
   storeId?: string;
@@ -110,7 +129,7 @@ export const fetchPlanograms = async (
   signal?: AbortSignal,
   filters: PlanogramFilters = {},
 ): Promise<PlanogramResponse[]> => {
-  const response = await axiosClient.get<PlanogramResponse[]>('/planograms', {
+  const response = await axiosClient.get<PlanogramResponse[]>("/planograms", {
     signal,
     params: {
       storeId: filters.storeId || undefined,
@@ -121,8 +140,14 @@ export const fetchPlanograms = async (
   return response.data;
 };
 
-export const fetchPlanogram = async (id: string, signal?: AbortSignal): Promise<PlanogramResponse> => {
-  const response = await axiosClient.get<PlanogramResponse>(`/planograms/${encodeURIComponent(id)}`, { signal });
+export const fetchPlanogram = async (
+  id: string,
+  signal?: AbortSignal,
+): Promise<PlanogramResponse> => {
+  const response = await axiosClient.get<PlanogramResponse>(
+    `/planograms/${encodeURIComponent(id)}`,
+    { signal },
+  );
   return response.data;
 };
 

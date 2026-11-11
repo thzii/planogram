@@ -1,12 +1,16 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class AppConfig(BaseSettings):
     # Detector Configuration
     DETECTOR_MODEL_PATH: str = "models/sku110k-yolo11-n640.pt"
     DETECTOR_CONF_THRESHOLD: float = 0.5
-    DETECTOR_IMAGE_SIZE: int = 640
-    DETECTOR_DEVICE: str = "cpu" # 'cpu', 'cuda', or 'mps'
+    # This SKU110K checkpoint splits large bottle facings into neck/label boxes
+    # at 640+. Calibrated at 448 on the local two-shelf bottle regression image.
+    # Keep configurable for shelves with smaller, more densely packed products.
+    DETECTOR_IMAGE_SIZE: int = 448
+    DETECTOR_DEVICE: str = "cpu"  # 'cpu', 'cuda', or 'mps'
 
     # Recognizer Configuration
     RECOGNIZER_MODEL_NAME: str = "dinov2_vits14"
@@ -32,5 +36,6 @@ class AppConfig(BaseSettings):
     AI_CALLBACK_SECRET: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
 
 config = AppConfig()

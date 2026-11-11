@@ -89,7 +89,7 @@ class PlanogramSecurityHttpTest {
     private String bearer(String role) { return "Bearer " + jwt.generateToken("fixture-" + role, "org-a", role); }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
+    @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER"})
     void postAndPutAllowOnlyOrganizationAdminAndSalesManagerWithRealJwtFilter(String role) throws Exception {
         boolean allowed = List.of("ADMIN", "SALES_MANAGER").contains(role);
         int expected = allowed ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
@@ -123,9 +123,16 @@ class PlanogramSecurityHttpTest {
     }
 
     @Test void adminClaimCannotOverrideCurrentUserAuthority() throws Exception {
-        String token = jwt.generateToken("fixture-TRIAL_USER", "org-a", "ADMIN");
+        String token = jwt.generateToken("fixture-FIELD_AGENT", "org-a", "ADMIN");
         mvc.perform(mutation(false).header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
         mvc.perform(mutation(true).header("Authorization", "Bearer " + token)).andExpect(status().isUnauthorized());
+        verifyNoInteractions(service);
+    }
+
+    @Test void retiredTrialClaimIsRejectedForAnExistingUser() throws Exception {
+        String token = jwt.generateToken("fixture-FIELD_AGENT", "org-a", "TRIAL_USER");
+        mvc.perform(get("/api/planograms").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
         verifyNoInteractions(service);
     }
 
@@ -140,7 +147,7 @@ class PlanogramSecurityHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
+    @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER"})
     void readsRequireAnOrganizationRoleCoveredByStorePolicy(String role) throws Exception {
         int expected = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role)
                 ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);
@@ -150,7 +157,7 @@ class PlanogramSecurityHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
+    @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER"})
     void lifecycleMutationsAreAdminOnly(String role) throws Exception {
         int expected = "ADMIN".equals(role) ? 200 : 403;
         mvc.perform(post("/api/planograms/fixture-planogram/duplicate")

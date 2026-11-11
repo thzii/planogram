@@ -1,15 +1,18 @@
 from typing import List, Union
+
 import numpy as np
 from ultralytics import YOLO
 
-from detector.base_detector import BaseDetector
-from domain.models import DetectedObject, BoundingBox
 from core.config import config
+from detector.base_detector import BaseDetector
+from domain.models import BoundingBox, DetectedObject
+
 
 class YOLO26Detector(BaseDetector):
     """
     YOLO26 implementation of the BaseDetector using Ultralytics API.
     """
+
     def __init__(self):
         self.model = None
 
@@ -44,17 +47,17 @@ class YOLO26Detector(BaseDetector):
             conf=config.DETECTOR_CONF_THRESHOLD,
             imgsz=config.DETECTOR_IMAGE_SIZE,
             device=config.DETECTOR_DEVICE,
-            verbose=False
+            verbose=False,
         )
 
         detected_objects: List[DetectedObject] = []
-        
+
         # Parse Ultralytics Results object
         for result in results:
             boxes = result.boxes
             if boxes is None:
                 continue
-                
+
             for box in boxes:
                 # Get xywh format: center x, center y, width, height (Wait, we need top-left for xywh, Ultralytics provides xywh (center) and xywhn, xyxy)
                 # To match Java Backend BBox_X (top left), BBox_Y (top left), BBox_W, BBox_H:
@@ -62,22 +65,17 @@ class YOLO26Detector(BaseDetector):
                 x1, y1, x2, y2 = box.xyxy[0].tolist()
                 w = x2 - x1
                 h = y2 - y1
-                
+
                 confidence = float(box.conf[0])
                 class_id = int(box.cls[0])
                 class_name = result.names[class_id]
-                
+
                 detected_objects.append(
                     DetectedObject(
-                        bbox=BoundingBox(
-                            x=int(x1),
-                            y=int(y1),
-                            w=int(w),
-                            h=int(h)
-                        ),
+                        bbox=BoundingBox(x=int(x1), y=int(y1), w=int(w), h=int(h)),
                         confidence=confidence,
                         class_id=class_id,
-                        class_name=class_name
+                        class_name=class_name,
                     )
                 )
 

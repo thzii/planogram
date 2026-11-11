@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 class GlobalExceptionHandlerTest {
 
@@ -30,6 +31,32 @@ class GlobalExceptionHandlerTest {
         mvc = MockMvcBuilders.standaloneSetup(new FixtureController())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+    }
+
+    @Test
+    void languageChangesMessageButPreservesErrorCode() throws Exception {
+        mvc.perform(get("/fixture/conflict").header("Accept-Language", "vi-VN, en;q=0.8"))
+                .andExpect(status().isConflict())
+                .andExpect(header().string("Content-Language", "vi"))
+                .andExpect(jsonPath("$.code").value("DUPLICATE_SKU"))
+                .andExpect(jsonPath("$.message").value("Mã SKU đã tồn tại"));
+        mvc.perform(get("/fixture/conflict").header("Accept-Language", "vi;q=0.5,en;q=0.9"))
+                .andExpect(header().string("Content-Language", "en"))
+                .andExpect(jsonPath("$.message").value("SKU code already exists"));
+    }
+
+    @Test
+    void validationAndUnknownErrorsAreVietnameseWithoutInternalDetails() throws Exception {
+        mvc.perform(post("/fixture/validation").header("Accept-Language", "vi")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"))
+                .andExpect(jsonPath("$.fieldErrors.name").value("Không được để trống"));
+        mvc.perform(get("/fixture/failure").header("Accept-Language", "vi"))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
+                .andExpect(jsonPath("$.message", not(containsString("password"))))
+                .andExpect(jsonPath("$.message", not(containsString("unexpected"))));
     }
 
     @Test

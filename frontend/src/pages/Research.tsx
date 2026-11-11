@@ -1,99 +1,77 @@
-import React from 'react';
-import Navbar from '../components/Navbar';
-import SectionLabel from '../components/SectionLabel';
-
-const Research: React.FC = () => {
-  const researchAreas = [
-    {
-      id: 'GCD',
-      name: 'Generalized Category Discovery',
-      description: 'Automatically discover new product categories from unlabeled shelf data without prior knowledge.',
-      status: 'Experimental',
-    },
-    {
-      id: 'OOD',
-      name: 'Out-of-Distribution Detection',
-      description: 'Identify products that deviate significantly from known training distributions.',
-      status: 'Future Extension',
-    },
-    {
-      id: 'NCD',
-      name: 'Novel Category Discovery',
-      description: 'Detect and categorize previously unseen product types in retail environments.',
-      status: 'Future Extension',
-    },
-  ];
-
+import BackLink from "../components/ui/BackLink";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import PublicLayout from "../layouts/PublicLayout";
+const areas = [
+  {
+    code: "01",
+    title: "Generalized Category Discovery",
+    status: "Experimental",
+    description:
+      "Explore how known and unfamiliar products might be grouped from unlabeled shelf data, without assigning every category in advance.",
+  },
+  {
+    code: "02",
+    title: "Out-of-Distribution Detection",
+    status: "Future direction",
+    description:
+      "Study how to recognize when a product falls outside the reference catalog, rather than forcing an uncertain match.",
+  },
+  {
+    code: "03",
+    title: "Novel Category Discovery",
+    status: "Future direction",
+    description:
+      "Investigate how previously unseen product types might be discovered and organized in a changing retail environment.",
+  },
+];
+export default function Research() {
+  useI18n();
   return (
-    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <Navbar />
-
-      <div className="pt-24 pb-20 px-5">
-        <div className="max-w-6xl mx-auto">
-          {/* Header */}
-          <div className="mb-12">
-            <SectionLabel className="mb-4">Research</SectionLabel>
-            <h1 className="font-space text-3xl sm:text-4xl md:text-5xl font-semibold text-lt-text" style={{ letterSpacing: '-0.04em' }}>
-              Extending product discovery beyond known categories.
+    <PublicLayout className="research-page">
+      <main>
+        <header className="research-intro">
+          <span className="eyebrow">{t("Field notes / Research")}</span>
+          <div>
+            <h1>
+              {t("Beyond what")}
+              <br />
+              {t("we ")}
+              <em>{t("already know.")}</em>
             </h1>
-            <p className="mt-4 text-lt-muted text-base max-w-[600px] leading-relaxed">
-              Explore advanced Computer Vision research directions for automated product recognition and category discovery in retail environments.
+            <p>
+              {t(
+                "A look at the questions behind better product recognition. These are research directions, separate from the inspection tools available today.",
+              )}
             </p>
           </div>
-
-          {/* Research Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {researchAreas.map((area) => (
-              <div
-                key={area.id}
-                className="lt-card lt-card-link p-6"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <span className="text-[10px] tracking-[0.2em] text-lt-dim uppercase font-medium">
-                    {area.id}
-                  </span>
-                  <span
-                    className={`text-[8px] tracking-wider uppercase font-semibold px-2 py-0.5 rounded-full ${
-                      area.status === 'Experimental'
-                        ? 'text-[#e8702a] bg-[#e8702a]/10'
-                        : 'text-lt-muted bg-lt-elevated'
-                    }`}
-                  >
-                    {area.status}
-                  </span>
-                </div>
-
-                <h3 className="text-lt-text font-medium text-xl mb-3">
-                  {area.name}
-                </h3>
-
-                <p className="text-lt-muted text-sm leading-relaxed">
-                  {area.description}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          {/* Note */}
-          <div className="mt-12 lt-card p-6">
-            <div className="flex items-start gap-4">
-              <div className="w-10 h-10 rounded-full bg-[#3D8B41]/10 flex items-center justify-center flex-shrink-0">
-                <svg className="w-5 h-5 text-[#3D8B41]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-              </div>
+        </header>
+        <section aria-label={t("Research directions")}>
+          {areas.map((area) => (
+            <article className="research-row" key={area.code}>
+              <span className="research-code">{area.code}</span>
               <div>
-                <h4 className="text-lt-text font-medium mb-2">Research Note</h4>
-                <p className="text-lt-muted text-sm leading-relaxed">
-                  These research directions represent future extensions to the PLANORA system. The current implementation focuses on core Planogram compliance analysis with known product categories. Research modules will be integrated as the system evolves.
-                </p>
+                <h2>{t(area.title)}</h2>
+                <p>{t(area.description)}</p>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+              <span
+                className={`research-status ${area.status === "Experimental" ? "is-experimental" : ""}`}
+              >
+                {t(area.status)}
+              </span>
+            </article>
+          ))}
+        </section>
+        <aside className="research-note">
+          <span className="eyebrow">{t("A note on availability")}</span>
+          <p className="mt-4">
+            {t(
+              "The current workspace focuses on registered products and planogram compliance. The research described here is exploratory; it is not presented as a currently available product feature.",
+            )}
+          </p>
+          <BackLink to="/" label="Back to the experience" />
+        </aside>
+      </main>
+    </PublicLayout>
   );
-};
-
-export default Research;
+}

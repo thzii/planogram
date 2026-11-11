@@ -76,8 +76,12 @@ class PlanogramBlockServiceTest {
         when(blocks.save(any())).thenAnswer(call -> call.getArgument(0));
         when(configs.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        service = new PlanogramServiceImpl(planograms, blocks, configs,
-                Mappers.getMapper(PlanogramMapper.class), products, new ProductReferenceImageResponseMapper(),
+        service = PlanogramTestServices.create(planograms,
+                blocks,
+                configs,
+                Mappers.getMapper(PlanogramMapper.class),
+                products,
+                new ProductReferenceImageResponseMapper(),
                 access);
     }
 

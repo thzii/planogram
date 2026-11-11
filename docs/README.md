@@ -1,23 +1,33 @@
-# RetailVision Documentation
+# RetailVision documentation
 
-This directory contains maintained project decisions and verification records.
-Operational setup and daily startup instructions live in the repository root
-[`README.md`](../README.md) so there is only one runbook.
+Start with the [repository README](../README.md), then the guide for your setup.
+Current implementation and verification are separated from historical records.
 
-## Current documents
+## Current reference
 
-- [`RETAILVISION_IMPLEMENTATION_PLAN.md`](RETAILVISION_IMPLEMENTATION_PLAN.md) -
-  delivery roadmap and task status.
-- [`RETAILVISION_FEATURE_AUDIT.md`](RETAILVISION_FEATURE_AUDIT.md) - implemented
-  feature and technical-gap audit.
-- [`RETAILVISION_AUTHORIZATION_MATRIX.md`](RETAILVISION_AUTHORIZATION_MATRIX.md) -
-  organization, role, and store authorization rules.
-- [`RETAILVISION_DEMO_E2E_REPORT.md`](RETAILVISION_DEMO_E2E_REPORT.md) - latest
-  verified end-to-end business-flow result.
+- [Final review](FINAL_REVIEW.md) — current source assessment and executed checks.
+- [Architecture](ARCHITECTURE.md) — module boundaries, feature ownership and styling rules.
+- [Testing](TESTING.md) — repeatable commands and regression scenarios.
+- [Authorization](RETAILVISION_AUTHORIZATION_MATRIX.md) — implemented roles, data scope and limits.
+- [Database](../backend/planogram-backend/database/README.md) — schema, manual migrations and optional seeds.
+- [Cleanup inventory](CLEANUP_INVENTORY.md) — retained/removed files and reasons.
+- [Application E2E scenarios](APP_E2E_TEST_CASES.md) — manual scenarios, not a PASS report.
+- [Refactoring record](REFACTORING_PLAN.md) — structural changes and earlier verification context.
 
-## Deferred legacy migration
+## Development
 
-The [`migration/`](migration/) directory preserves the assessment, dry-run
-evidence, exception manifest, and final rehearsal report. These files remain
-relevant while legacy cutover is deferred and must not be interpreted as
-approval to run a production migration.
+- [Mac / Docker setup](development/macos.md)
+- [Mac daily runbook](../backend/planogram-backend/RUN-MAC.local.md)
+- [Windows / PowerShell](development/windows.md)
+- [Frontend](../frontend/README.md)
+- [AI worker](../backend/ai-worker/README.md)
+
+## Historical evidence
+
+Earlier roadmap/audit, baseline, manual SW checklists and demo reports live in
+[archive](archive/README.md). Their counts/status apply to the recorded source
+version and should not be read as verification of the current working tree.
+
+[Legacy migration evidence](migration/README.md) remains maintained separately
+while cutover is deferred. It is not an instruction to run migration SQL against
+the current development database.

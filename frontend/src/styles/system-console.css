@@ -1,0 +1,21 @@
+.page-systemconsole main > .grid:first-of-type {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  gap: 0;
+}
+.page-systemconsole table {
+  background: #fffefa;
+}
+.page-systemconsole thead {
+  background: #edf0e4;
+}
+.page-systemconsole [class*="overflow-x-auto"] {
+  border-radius: 3px;
+}
+.page-systemconsole article {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  padding: 23px 0;
+}

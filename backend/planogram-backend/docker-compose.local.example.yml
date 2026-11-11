@@ -1,0 +1,57 @@
+# Versioned template; setup-local.py creates the ignored local override.
+services:
+  mariadb-canonical:
+    volumes:
+      - ./database/schema.local.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+  kafka:
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+  backend:
+    image: maven:3.9-eclipse-temurin-25
+    working_dir: /app
+    env_file: .env
+    volumes:
+      - .:/app
+      - maven_cache:/root/.m2
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: mvn -B spring-boot:run
+    depends_on:
+      mariadb-canonical:
+        condition: service_healthy
+      mongodb-dev:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+      minio:
+        condition: service_started
+  frontend:
+    image: node:24-bookworm-slim
+    working_dir: /app
+    environment:
+      API_PROXY_TARGET: http://backend:8080
+    volumes:
+      - ../../frontend:/app
+      - frontend_modules:/app/node_modules
+    ports:
+      - "127.0.0.1:5173:5173"
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
+  worker:
+    build:
+      context: ../ai-worker
+      dockerfile: Dockerfile.dev
+    working_dir: /app
+    env_file: ../ai-worker/.env
+    environment:
+      MPLCONFIGDIR: /tmp/matplotlib
+    volumes:
+      - ../ai-worker:/app
+      - torch_cache:/root/.cache/torch
+    command: python -u worker.py
+    depends_on:
+      backend:
+        condition: service_started
+volumes:
+  maven_cache:
+  frontend_modules:
+  torch_cache:

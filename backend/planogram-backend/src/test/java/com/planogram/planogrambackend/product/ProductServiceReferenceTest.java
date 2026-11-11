@@ -155,7 +155,7 @@ class ProductServiceReferenceTest {
         assertThrows(RuntimeException.class, () -> service.deleteProduct("product"));
         verify(products, times(3)).findByProductIdAndOrgId("product", "org-b");
         verify(products, never()).save(any());
-        verify(products, never()).delete(any());
+        verify(products, never()).delete(any(Product.class));
     }
 
     @Test
@@ -195,7 +195,7 @@ class ProductServiceReferenceTest {
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
         assertEquals("PRODUCT_IN_USE", exception.getCode());
         verify(images, never()).deleteAllInBatch(anyList());
-        verify(products, never()).delete(any());
+        verify(products, never()).delete(any(Product.class));
     }
 
     @Test
@@ -217,7 +217,7 @@ class ProductServiceReferenceTest {
         assertEquals(HttpStatus.CONFLICT, exception.getStatus());
         assertEquals("PRODUCT_EMBEDDING_PROCESSING", exception.getCode());
         verify(embeddings, never()).deleteAllInBatch(anyList());
-        verify(products, never()).delete(any());
+        verify(products, never()).delete(any(Product.class));
     }
 
     @Test

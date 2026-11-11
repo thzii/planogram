@@ -1,0 +1,28 @@
+:root {
+  --brand-rgb: 36 69 53;
+  --brand-hover-rgb: 24 49 38;
+  --brand-soft-rgb: 233 237 225;
+  --page-rgb: 248 247 242;
+  --surface-rgb: 255 254 250;
+  --elevated-rgb: 240 240 231;
+  --text-rgb: 29 46 36;
+  --muted-rgb: 99 109 99;
+  --border-rgb: 221 224 212;
+  --border-strong-rgb: 178 187 171;
+  --brand: rgb(var(--brand-rgb));
+  --brand-hover: rgb(var(--brand-hover-rgb));
+  --brand-soft: rgb(var(--brand-soft-rgb));
+  --page: rgb(var(--page-rgb));
+  --text: rgb(var(--text-rgb));
+  --muted: rgb(var(--muted-rgb));
+  --border: rgb(var(--border-rgb));
+  --acid: #dbe9ad;
+  --font-body: "Manrope Variable", sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  color: var(--text);
+  background: var(--page);
+  font-family: var(--font-body);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}

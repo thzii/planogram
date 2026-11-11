@@ -1,0 +1,312 @@
+@media (max-width: 1023px) {
+  .public-links {
+    gap: 20px;
+  }
+  .explorer-visual {
+    min-height: 650px;
+  }
+  .explorer-stage {
+    width: 72%;
+    right: 2%;
+    top: 24%;
+  }
+  .hero-motion {
+    width: 47vw;
+    top: 7%;
+    left: 0;
+  }
+  .hero-copy {
+    width: 250px;
+    bottom: 35px;
+  }
+  .hero-copy h1 {
+    font-size: 44px;
+  }
+  .hero-description {
+    max-width: 240px;
+    font-size: 11px;
+  }
+  .hero-kicker {
+    font-size: 8px;
+  }
+  .explorer-hint--pointer {
+    display: none;
+  }
+  .explorer-controls {
+    top: 25px;
+  }
+  .hero-scene-action {
+    bottom: 35px;
+  }
+  .workflow-section {
+    gap: 50px;
+  }
+  .auth-story {
+    padding: 40px 8% 24px;
+  }
+  .auth-shell {
+    gap: 12px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+  .auth-story h1 {
+    font-size: 48px;
+  }
+  .auth-form-area {
+    padding: 55px 9%;
+  }
+}
+@media (max-width: 767px) {
+  .public-navbar {
+    height: 78px;
+    margin: 0 6%;
+    gap: 12px;
+  }
+  .public-navbar .brand-wordmark {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .public-navbar .brand-wordmark > .brand-mark {
+    width: 22px;
+    height: 22px;
+  }
+  .public-links {
+    display: none;
+  }
+  .public-enter {
+    font-size: 10px;
+    gap: 6px;
+    padding: 8px;
+    white-space: nowrap;
+  }
+  .public-nav-actions {
+    gap: 8px;
+  }
+  .public-enter > svg,
+  .public-navbar .language-switcher > svg {
+    display: none;
+  }
+  .public-menu-trigger.ui-button {
+    display: inline-flex;
+    padding: 7px;
+    min-height: 30px;
+  }
+  .home-hero {
+    padding-top: 78px;
+  }
+  .explorer-visual {
+    height: 120vw;
+    min-height: 380px;
+    max-height: 650px;
+  }
+  .explorer-stage {
+    top: 42%;
+    right: 2%;
+    width: 88%;
+  }
+  .hero-motion {
+    top: 5%;
+    left: 0;
+    width: 67%;
+  }
+  .explorer-controls {
+    top: auto;
+    right: 6%;
+    bottom: 0;
+    left: 6%;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .explorer-hint--touch {
+    display: flex;
+    font-size: 9px;
+  }
+  .explorer-controls button {
+    font-size: 9px;
+    min-height: 34px;
+  }
+  .hero-copy {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: auto;
+    margin: 28px 6% 0;
+  }
+  .hero-kicker {
+    margin-bottom: 14px;
+    font-size: 8px;
+  }
+  .hero-copy h1 {
+    font-size: clamp(43px, 11vw, 66px);
+  }
+  .hero-description {
+    margin-top: 17px;
+    max-width: 330px;
+    font-size: 12px;
+  }
+  .hero-scene-action {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    align-items: flex-start;
+    margin: 23px 6% 30px;
+  }
+  .hero-scene-action > span {
+    display: none;
+  }
+  .home-page .hero-scene-action .editorial-cta {
+    min-height: 46px;
+    padding: 12px 21px;
+    font-size: 11px;
+  }
+  .hero-bottom {
+    margin: 0 6%;
+    padding: 18px 0;
+    font-size: 8px;
+  }
+  .hero-bottom > span:first-child {
+    max-width: 150px;
+  }
+  .hero-edition {
+    display: none;
+  }
+  .workflow-section {
+    padding: 65px 6%;
+    grid-template-columns: 1fr;
+    gap: 35px;
+  }
+  .workflow-intro h2 {
+    font-size: 50px;
+  }
+  .workflow-steps article {
+    gap: 22px;
+  }
+  .workflow-steps h3 {
+    font-size: 23px;
+  }
+  .workflow-steps p {
+    font-size: 12px;
+  }
+  .home-closing {
+    padding: 65px 6% 75px;
+  }
+  .home-closing h2 {
+    font-size: 58px;
+  }
+  .closing-shelf {
+    width: 45%;
+    opacity: 0.25;
+  }
+  .public-footer {
+    padding: 42px 6% 0;
+  }
+  .public-footer-top {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    padding-bottom: 35px;
+  }
+  .public-footer-top > .brand-wordmark {
+    grid-column: 1/-1;
+  }
+  .public-footer-top > p {
+    font-size: 14px;
+  }
+  .public-footer-top a:not(.brand-wordmark) {
+    font-size: 10px;
+  }
+  .public-footer-bottom {
+    font-size: 7px;
+  }
+  .auth-shell {
+    display: block;
+    padding: 94px 16px 24px;
+  }
+  .auth-story {
+    padding: 28px 7% 30px;
+    min-height: auto;
+    border-radius: 14px;
+  }
+  .auth-story h1 {
+    font-size: clamp(40px, 10vw, 58px);
+    margin-top: 16px;
+  }
+  .auth-story > p {
+    max-width: 340px;
+    font-size: 12px;
+    margin-top: 17px;
+  }
+  .auth-story .shelf-motion {
+    display: none;
+  }
+  .auth-story > .eyebrow {
+    font-size: 8px;
+  }
+  .auth-form-area {
+    padding: 36px 5% 24px;
+  }
+  .auth-form-area > .eyebrow {
+    margin-bottom: 19px;
+  }
+  .auth-form-area h2 {
+    font-size: 34px;
+  }
+  .auth-form-description {
+    font-size: 12px;
+    margin-bottom: 25px;
+  }
+  .auth-steps {
+    margin-top: 25px;
+    font-size: 7px;
+  }
+  .research-page main {
+    padding: 120px 6% 50px;
+  }
+  .research-intro {
+    grid-template-columns: 1fr;
+    gap: 25px;
+    padding-bottom: 40px;
+  }
+  .research-intro h1 {
+    font-size: 50px;
+  }
+  .research-intro p {
+    font-size: 12px;
+  }
+  .research-row {
+    grid-template-columns: 40px 1fr;
+    gap: 20px;
+    padding: 30px 0;
+  }
+  .research-row h2 {
+    font-size: 23px;
+  }
+  .research-row p {
+    font-size: 11px;
+  }
+  .research-status {
+    grid-column: 2;
+    justify-self: start;
+    font-size: 8px;
+  }
+  .research-note {
+    margin-left: 0;
+    font-size: 10px;
+  }
+  .state-page h1 {
+    font-size: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+.workflow-arrow-link {
+  margin-left: auto;
+  align-self: flex-start;
+  padding: 2px;
+}
+.workflow-arrow-link:hover {
+  color: #7c9651;
+}

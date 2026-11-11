@@ -33,6 +33,7 @@ class SchemaContractTest {
             "planogram",
             "planogram_product",
             "user_session",
+            "password_reset_token",
             "organization_registration"
     );
 

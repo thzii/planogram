@@ -1,12 +1,15 @@
 package com.planogram.planogrambackend.store.service;
 
-import com.planogram.planogrambackend.common.multitenancy.TenantContext;
 import com.planogram.planogrambackend.common.error.ApiException;
+import com.planogram.planogrambackend.common.multitenancy.TenantContext;
+import com.planogram.planogrambackend.common.paging.PageResponse;
+import com.planogram.planogrambackend.common.paging.StatusPageQuery;
 import com.planogram.planogrambackend.store.dto.request.StoreRequest;
 import com.planogram.planogrambackend.store.dto.response.StoreResponse;
 import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.mapper.StoreMapper;
 import com.planogram.planogrambackend.store.repository.StoreRepository;
+import com.planogram.planogrambackend.store.repository.StoreSpecifications;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +25,18 @@ public class StoreServiceImpl implements StoreService {
     private final StoreRepository storeRepository;
     private final StoreMapper storeMapper;
     private final StoreAccessService storeAccessService;
+
+    @Override
+    @Transactional(readOnly = true)
+    public PageResponse<StoreResponse> getStoresPage(StatusPageQuery query) {
+        query.validate();
+        String orgId = storeAccessService.currentOrganizationId();
+        List<String> allowedStores = storeAccessService.hasOrganizationWideAccess()
+                ? null : storeAccessService.getAccessibleStoreIds();
+        return PageResponse.from(storeRepository.findAll(
+                StoreSpecifications.matching(query, orgId, allowedStores),
+                query.toPageable("storeId", "storeName")).map(storeMapper::toResponse));
+    }
 
     @Override
     @Transactional

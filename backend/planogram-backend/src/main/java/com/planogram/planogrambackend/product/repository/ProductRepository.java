@@ -2,13 +2,14 @@ package com.planogram.planogrambackend.product.repository;
 
 import com.planogram.planogrambackend.common.repository.BaseJpaRepository;
 import com.planogram.planogrambackend.product.entity.Product;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface ProductRepository extends BaseJpaRepository<Product, String> {
+public interface ProductRepository extends BaseJpaRepository<Product, String>, JpaSpecificationExecutor<Product> {
 
     List<Product> findAllByOrgId(String orgId);
 

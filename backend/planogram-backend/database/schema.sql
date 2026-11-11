@@ -63,7 +63,7 @@ CREATE TABLE store (
 CREATE TABLE `user` (
     UserID        VARCHAR(64)  NOT NULL,
     OrgID         VARCHAR(64)  NULL,
-    Role          ENUM('SYSTEM_ADMIN', 'ADMIN', 'SALES_MANAGER', 'FIELD_AGENT', 'TRIAL_USER') NOT NULL,
+    Role          ENUM('SYSTEM_ADMIN', 'ADMIN', 'SALES_MANAGER', 'FIELD_AGENT') NOT NULL,
     Username      VARCHAR(100) NOT NULL,
     PasswordHash  VARCHAR(255) NOT NULL,
     FullName      VARCHAR(200) NOT NULL,

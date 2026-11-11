@@ -1,14 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import Navbar from '../components/Navbar';
-import SectionLabel from '../components/SectionLabel';
-import { getSessionStatus } from '../api/inspections';
-import type { AnalysisInput, InspectionStatus } from '../api/inspections';
-import { apiErrorMessage, logApiError } from '../api/errors';
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import SectionLabel from "../components/SectionLabel";
+import { getSessionStatus } from "../api/inspections";
+import type { AnalysisInput, InspectionStatus } from "../api/inspections";
+import {
+  apiErrorMessage,
+  logApiError,
+  inspectionFailureMessage,
+} from "../api/errors";
 
 const readLegacySessionId = (): string | null => {
   try {
-    const input: AnalysisInput | null = JSON.parse(localStorage.getItem('analysisData') || 'null');
+    const input: AnalysisInput | null = JSON.parse(
+      localStorage.getItem("analysisData") || "null",
+    );
     return input?.sessionId || null;
   } catch {
     return null;
@@ -22,6 +31,7 @@ const formatElapsed = (seconds: number) => {
 };
 
 const Processing: React.FC = () => {
+  useI18n();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const sessionId = useMemo(() => id || readLegacySessionId(), [id]);
@@ -35,14 +45,16 @@ const Processing: React.FC = () => {
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      setElapsedSeconds(Math.max(0, Math.floor((Date.now() - createdAt) / 1000)));
+      setElapsedSeconds(
+        Math.max(0, Math.floor((Date.now() - createdAt) / 1000)),
+      );
     }, 1000);
     return () => window.clearInterval(timer);
   }, [createdAt]);
 
   useEffect(() => {
     if (!sessionId) {
-      navigate('/analyze', { replace: true });
+      navigate("/analyze", { replace: true });
       return;
     }
 
@@ -57,31 +69,47 @@ const Processing: React.FC = () => {
         const result = await getSessionStatus(sessionId, controller.signal);
         if (disposed) return;
         if (result.sessionId !== sessionId) {
-          setRequestError('The returned session does not match the requested Inspection.');
+          setRequestError(
+            t("The returned session does not match the requested Inspection."),
+          );
           return;
         }
-        if (!['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED'].includes(result.status)) {
-          setRequestError(`Unsupported Inspection status: ${result.status || 'not provided'}.`);
+        if (
+          !["PENDING", "PROCESSING", "COMPLETED", "FAILED"].includes(
+            result.status,
+          )
+        ) {
+          setRequestError(
+            t("Unsupported Inspection status: {value0}.", {
+              value0: result.status || "not provided",
+            }),
+          );
           return;
         }
         const nextStatus = result.status as InspectionStatus;
         setStatus(nextStatus);
-        setFailureReason(nextStatus === 'FAILED' ? result.failureReason : null);
+        setFailureReason(nextStatus === "FAILED" ? result.failureReason : null);
         setRequestError(null);
         if (result.createdAt) {
           const timestamp = Date.parse(result.createdAt);
           if (!Number.isNaN(timestamp)) setCreatedAt(timestamp);
         }
-        if (nextStatus === 'COMPLETED') {
-          navigate(`/results/${encodeURIComponent(sessionId)}`, { replace: true });
+        if (nextStatus === "COMPLETED") {
+          navigate(`/results/${encodeURIComponent(sessionId)}`, {
+            replace: true,
+          });
           return;
         }
-        if (nextStatus === 'FAILED') return;
-        pollTimer = setTimeout(() => { void poll(); }, 3000);
+        if (nextStatus === "FAILED") return;
+        pollTimer = setTimeout(() => {
+          void poll();
+        }, 3000);
       } catch (error) {
         if (disposed || controller.signal.aborted) return;
-        logApiError('Inspection status polling failed', error);
-        setRequestError(apiErrorMessage(error, 'Failed to retrieve Inspection status.'));
+        logApiError("Inspection status polling failed", error);
+        setRequestError(
+          apiErrorMessage(error, t("Failed to retrieve Inspection status.")),
+        );
       } finally {
         if (!disposed) setIsChecking(false);
       }
@@ -95,49 +123,130 @@ const Processing: React.FC = () => {
     };
   }, [navigate, pollRevision, sessionId]);
 
-  const pendingTooLong = status === 'PENDING' && elapsedSeconds >= 60;
-  const statusTitle = status === 'PROCESSING' ? 'Processing confirmed by backend' :
-    status === 'FAILED' ? 'Inspection failed' : 'Waiting for the AI worker';
+  const pendingTooLong = status === "PENDING" && elapsedSeconds >= 60;
+  const statusTitle =
+    status === "PROCESSING"
+      ? t("A closer look is in progress.")
+      : status === "FAILED"
+        ? t("Inspection failed")
+        : t("Your shelf is next in line.");
 
   return (
-    <div className="min-h-screen bg-lt-bg tracking-[-0.02em]" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <Navbar />
-      <main className="flex min-h-screen items-center justify-center px-5 py-24">
+    <div className="page-processing min-h-[60vh] bg-lt-bg ">
+      <main className="flex min-h-[60vh] items-center justify-center px-5 py-24">
         <div className="w-full max-w-2xl">
-          <SectionLabel className="mb-6 block text-center">Inspection Session</SectionLabel>
-          <h1 className="font-space text-3xl sm:text-5xl font-semibold text-lt-text text-center">{statusTitle}</h1>
-          <p className="mt-4 text-center text-sm text-lt-muted break-all">Session: {sessionId || 'Unavailable'}</p>
+          <SectionLabel className="mb-6 block text-center">
+            {t("Inspection Session")}
+          </SectionLabel>
+          <h1 className="font-space text-3xl sm:text-3xl font-semibold text-lt-text text-center">
+            {statusTitle}
+          </h1>
+          <p className="mt-4 text-center text-sm text-lt-muted break-all">
+            {t("Session: ")}
+            {sessionId || t("Unavailable")}
+          </p>
 
+          <div
+            className={`processing-shelf ${status === "FAILED" ? "is-failed" : status === "PROCESSING" || status === "PENDING" ? "is-scanning" : ""}`}
+            aria-hidden="true"
+          >
+            {Array.from({ length: 12 }, (_, index) => (
+              <span key={index} />
+            ))}
+            <i />
+          </div>
           <div className="lt-card mt-10 p-6">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-lt-dim">Persisted status</p>
-                <p role="status" className="mt-2 text-xl font-semibold text-lt-text">{status || (isChecking ? 'Loading...' : 'Unavailable')}</p>
+                <p className="text-xs uppercase tracking-[0.18em] text-lt-dim">
+                  {t("Persisted status")}
+                </p>
+                <p
+                  role="status"
+                  className="mt-2 text-xl font-semibold text-lt-text"
+                >
+                  {status || (isChecking ? t("Loading...") : t("Unavailable"))}
+                </p>
               </div>
-              {(status === 'PENDING' || status === 'PROCESSING' || (!status && isChecking)) &&
-                <div className="h-9 w-9 rounded-full border-2 border-[#e8702a]/30 border-t-[#e8702a] animate-spin" aria-hidden="true" />}
+              {(status === "PENDING" ||
+                status === "PROCESSING" ||
+                (!status && isChecking)) && (
+                <div
+                  className="h-9 w-9 rounded-full border-2 border-brand/30 border-t-brand animate-spin"
+                  aria-hidden="true"
+                />
+              )}
             </div>
-            <p className="mt-5 text-sm text-lt-muted">Elapsed: {formatElapsed(elapsedSeconds)}</p>
-            {status === 'PENDING' && <p className="mt-2 text-sm text-lt-muted">The request is queued. This page does not display PROCESSING unless the backend persists that state.</p>}
-            {status === 'PROCESSING' && <p className="mt-2 text-sm text-lt-muted">The backend has confirmed processing for this session.</p>}
-            {pendingTooLong && <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-              This Inspection has remained pending for more than one minute. It may still complete. Check the worker and Kafka services; the UI will not mark it failed automatically.
-            </div>}
-            {status === 'FAILED' && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4">
-              <p role="alert" className="text-sm text-red-700">{failureReason || 'The worker did not provide a failure description.'}</p>
-              <p className="mt-2 text-xs text-red-700">This terminal session will not be republished automatically. Start a new Inspection after correcting the problem.</p>
-            </div>}
-            {requestError && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4">
-              <p role="alert" className="text-sm text-red-700">{requestError}</p>
-              <button type="button" disabled={isChecking} onClick={() => setPollRevision(value => value + 1)} className="mt-3 text-sm font-medium text-lt-text disabled:opacity-50">
-                {isChecking ? 'Checking...' : 'Try loading status again'}
-              </button>
-            </div>}
+            <p className="mt-5 text-sm text-lt-muted">
+              {t("Elapsed: ")}
+              {formatElapsed(elapsedSeconds)}
+            </p>
+            {status === "PENDING" && (
+              <p className="mt-2 text-sm text-lt-muted">
+                {t(
+                  "The request is queued. It will move to processing when the inspection worker starts.",
+                )}
+              </p>
+            )}
+            {status === "PROCESSING" && (
+              <p className="mt-2 text-sm text-lt-muted">
+                {t(
+                  "Your image is being analyzed. You can leave this page and return through inspection history.",
+                )}
+              </p>
+            )}
+            {pendingTooLong && (
+              <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
+                {t(
+                  "This Inspection has remained pending for more than one minute. It may still complete. Check the worker and Kafka services; the UI will not mark it failed automatically.",
+                )}
+              </div>
+            )}
+            {status === "FAILED" && (
+              <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4">
+                <Alert className="text-sm text-red-700">
+                  {inspectionFailureMessage(failureReason)}
+                </Alert>
+                <p className="mt-2 text-xs text-red-700">
+                  {t(
+                    "This terminal session will not be republished automatically. Start a new Inspection after correcting the problem.",
+                  )}
+                </p>
+              </div>
+            )}
+            {requestError && (
+              <div className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4">
+                <Alert className="text-sm text-red-700">{requestError}</Alert>
+                <Button
+                  type="button"
+                  disabled={isChecking}
+                  onClick={() => setPollRevision((value) => value + 1)}
+                  className="mt-3 text-sm font-medium text-lt-text disabled:opacity-50"
+                >
+                  {isChecking
+                    ? t("Checking...")
+                    : t("Try loading status again")}
+                </Button>
+              </div>
+            )}
             <div className="mt-6 flex flex-wrap gap-4 text-sm font-medium">
-              {(status === 'PENDING' || status === 'PROCESSING') && !requestError &&
-                <button type="button" disabled={isChecking} onClick={() => setPollRevision(value => value + 1)} className="text-lt-text disabled:opacity-50">Refresh now</button>}
-              <Link to="/history" className="text-lt-text">Open History</Link>
-              <Link to="/analyze" className="text-[#e8702a]">Start a new Inspection</Link>
+              {(status === "PENDING" || status === "PROCESSING") &&
+                !requestError && (
+                  <Button
+                    type="button"
+                    disabled={isChecking}
+                    onClick={() => setPollRevision((value) => value + 1)}
+                    className="text-lt-text disabled:opacity-50"
+                  >
+                    {t("Refresh now")}
+                  </Button>
+                )}
+              <Link to="/history" className="text-lt-text">
+                {t("Open History")}
+              </Link>
+              <Link to="/analyze" className="text-brand">
+                {t("Start a new Inspection")}
+              </Link>
             </div>
           </div>
         </div>

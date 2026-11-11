@@ -47,8 +47,12 @@ class PlanogramMutationAuthorizationTest {
         access = mock(StoreAccessService.class);
         when(access.currentOrganizationId()).thenReturn("org-a");
         when(access.currentUserId()).thenReturn("fixture-user");
-        service = new PlanogramServiceImpl(planograms, selections, configs, Mappers.getMapper(PlanogramMapper.class),
-                mock(ProductRepository.class), new ProductReferenceImageResponseMapper(),
+        service = PlanogramTestServices.create(planograms,
+                selections,
+                configs,
+                Mappers.getMapper(PlanogramMapper.class),
+                mock(ProductRepository.class),
+                new ProductReferenceImageResponseMapper(),
                 access);
         target = new Planogram();
         target.setPlanogramId("planogram-a");
@@ -99,7 +103,7 @@ class PlanogramMutationAuthorizationTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"SYSTEM_ADMIN", "TRIAL_USER"})
+    @ValueSource(strings = {"SYSTEM_ADMIN"})
     void unsupportedMutationRolesCannotBypassService(String role) {
         authenticate(role);
         when(access.currentOrganizationId()).thenThrow(

@@ -1,26 +1,68 @@
-import { Link, Navigate, Outlet } from 'react-router-dom';
-import { homePathForRole, type UserRole } from '../api/auth';
-import { useAuth } from '../auth/authContext';
-import { logApiError } from '../api/errors';
-
-export default function ProtectedRoute({ roles }: { roles?: readonly UserRole[] }) {
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import { Link, Navigate, Outlet } from "react-router-dom";
+import { homePathForRole, type UserRole } from "../api/auth";
+import { useAuth } from "../auth/authContext";
+import { logApiError } from "../api/errors";
+import Alert from "./ui/Alert";
+import Button from "./ui/Button";
+import { BrandMark } from "./brand/Brand";
+export default function ProtectedRoute({
+  roles,
+}: {
+  roles?: readonly UserRole[];
+}) {
+  useI18n();
   const { status, user, verifySession, logout } = useAuth();
-  if (status === 'loading') {
-    return <div role="status" className="min-h-screen bg-lt-bg flex items-center justify-center text-lt-muted">Verifying session...</div>;
-  }
-  if (status === 'error') {
-    return <div className="min-h-screen bg-lt-bg flex flex-col items-center justify-center gap-4 text-lt-muted">
-      <p role="alert">Your session could not be verified. Please try again.</p>
-      <button onClick={() => { void verifySession(); }}>Retry</button>
-      <Link to="/login" onClick={() => { void logout().catch(error => logApiError('Logout request failed', error)); }}>Sign in again</Link>
-    </div>;
-  }
-  if (status !== 'authenticated' || !user) return <Navigate to="/login" replace />;
-  if (roles && !roles.includes(user.role)) {
-    return <div className="min-h-screen bg-lt-bg flex flex-col items-center justify-center gap-4 text-lt-muted">
-      <p role="alert">You do not have permission to access this page.</p>
-      <Link to={homePathForRole(user.role)}>Back to your workspace</Link>
-    </div>;
-  }
+  if (status === "loading")
+    return (
+      <div role="status" className="session-gate">
+        <BrandMark />
+        <p>{t("Finding your workspace…")}</p>
+        <span />
+      </div>
+    );
+  if (status === "error")
+    return (
+      <div className="session-gate">
+        <BrandMark />
+        <h1>{t("A moment to reconnect.")}</h1>
+        <Alert>
+          {t("Your session could not be verified. Please try again.")}
+        </Alert>
+        <Button
+          type="button"
+          variant="primary"
+          onClick={() => void verifySession()}
+        >
+          {t("Try again")}
+        </Button>
+        <Link
+          to="/login"
+          onClick={() =>
+            void logout().catch((error) =>
+              logApiError("Logout request failed", error),
+            )
+          }
+        >
+          {t("Sign in again ↗")}
+        </Link>
+      </div>
+    );
+  if (status !== "authenticated" || !user)
+    return <Navigate to="/login" replace />;
+  if (roles && !roles.includes(user.role))
+    return (
+      <div className="session-gate">
+        <BrandMark />
+        <h1>{t("A different workspace.")}</h1>
+        <Alert tone="info">
+          {t("Your account does not have access to this page.")}
+        </Alert>
+        <Link to={homePathForRole(user.role)} className="ui-link-button">
+          {t("Back to your workspace ↗")}
+        </Link>
+      </div>
+    );
   return <Outlet />;
 }

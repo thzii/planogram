@@ -11,8 +11,10 @@ node_modules
 .venv*/
 **/__pycache__/
 *.py[cod]
+.ruff_cache/
 
 # Local datasets, generated model-training previews, and IDE metadata.
+/.tmp/
 /data/
 /detector/artifacts/
 /.metals/
@@ -25,6 +27,7 @@ backend/ai-worker/.env.*
 dist
 dist-ssr
 *.local
+backend/planogram-backend/database/schema.local.sql
 
 # Editor directories and files
 .vscode/*

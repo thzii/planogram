@@ -1,6 +1,6 @@
-import axiosClient from './axiosClient';
-import type { UserRole } from './auth';
-import type { StoreResponse } from './stores';
+import axiosClient from "./axiosClient";
+import type { UserRole } from "./auth";
+import type { StoreResponse } from "./stores";
 
 export interface UserResponse {
   userId: string;
@@ -19,25 +19,41 @@ export interface CreateUserRequest {
   fullName: string;
   email: string;
   phone: string;
-  role: Exclude<UserRole, 'SYSTEM_ADMIN'>;
+  role: Exclude<UserRole, "SYSTEM_ADMIN">;
   isActive: boolean;
 }
 
 export const fetchUsers = async (signal?: AbortSignal) =>
-  (await axiosClient.get<UserResponse[]>('/users', { signal })).data;
+  (await axiosClient.get<UserResponse[]>("/users", { signal })).data;
 
 export const createUser = async (request: CreateUserRequest) =>
-  (await axiosClient.post<UserResponse>('/users', request)).data;
+  (await axiosClient.post<UserResponse>("/users", request)).data;
 
 export const setUserStatus = async (userId: string, isActive: boolean) =>
-  (await axiosClient.patch<UserResponse>(`/users/${encodeURIComponent(userId)}/status`, { isActive })).data;
+  (
+    await axiosClient.patch<UserResponse>(
+      `/users/${encodeURIComponent(userId)}/status`,
+      { isActive },
+    )
+  ).data;
 
 export const fetchUserStores = async (userId: string, signal?: AbortSignal) =>
-  (await axiosClient.get<StoreResponse[]>(`/users/${encodeURIComponent(userId)}/stores`, { signal })).data;
+  (
+    await axiosClient.get<StoreResponse[]>(
+      `/users/${encodeURIComponent(userId)}/stores`,
+      { signal },
+    )
+  ).data;
 
 export const assignUserStore = async (userId: string, storeId: string) =>
-  (await axiosClient.post<StoreResponse>(`/users/${encodeURIComponent(userId)}/stores/${encodeURIComponent(storeId)}`)).data;
+  (
+    await axiosClient.post<StoreResponse>(
+      `/users/${encodeURIComponent(userId)}/stores/${encodeURIComponent(storeId)}`,
+    )
+  ).data;
 
 export const removeUserStore = async (userId: string, storeId: string) => {
-  await axiosClient.delete(`/users/${encodeURIComponent(userId)}/stores/${encodeURIComponent(storeId)}`);
+  await axiosClient.delete(
+    `/users/${encodeURIComponent(userId)}/stores/${encodeURIComponent(storeId)}`,
+  );
 };

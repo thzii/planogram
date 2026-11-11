@@ -42,8 +42,12 @@ class PlanogramProductReferenceTest {
         products = mock(ProductRepository.class);
         access = mock(StoreAccessService.class);
         when(access.currentOrganizationId()).thenReturn("org-a");
-        service = new PlanogramServiceImpl(planograms, selections, mock(PlanogramConfigRepository.class),
-                Mappers.getMapper(PlanogramMapper.class), products, new ProductReferenceImageResponseMapper(),
+        service = PlanogramTestServices.create(planograms,
+                selections,
+                mock(PlanogramConfigRepository.class),
+                Mappers.getMapper(PlanogramMapper.class),
+                products,
+                new ProductReferenceImageResponseMapper(),
                 access);
         planogram = new Planogram();
         planogram.setPlanogramId("planogram");

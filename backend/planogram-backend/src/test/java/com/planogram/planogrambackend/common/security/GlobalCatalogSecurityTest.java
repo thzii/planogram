@@ -124,16 +124,16 @@ class GlobalCatalogSecurityTest {
     }
 
     @Test
-    void trialUserCannotReadOrMutateGlobalCatalog() throws Exception {
-        mvc.perform(get("/api/brands").header("Authorization", token("TRIAL_USER")))
-                .andExpect(status().isForbidden());
-        mvc.perform(post("/api/categories").header("Authorization", token("TRIAL_USER"))
+    void fieldAgentCanReadButCannotMutateGlobalCatalog() throws Exception {
+        mvc.perform(get("/api/brands").header("Authorization", token("FIELD_AGENT")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/categories").header("Authorization", token("FIELD_AGENT"))
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/categories/category/subcategories")
-                .header("Authorization", token("TRIAL_USER"))
+                .header("Authorization", token("FIELD_AGENT"))
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(brands, categories);
+        verifyNoInteractions(categories);
     }
 }

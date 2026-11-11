@@ -1,4 +1,4 @@
-import axiosClient from './axiosClient';
+import axiosClient from "./axiosClient";
 
 const IMAGE_READ_TIMEOUT_MS = 10_000;
 const IMAGE_UPLOAD_TIMEOUT_MS = 20_000;
@@ -56,8 +56,16 @@ export interface CategoryResponse {
   isActive: boolean | null;
 }
 
-export type ProductImageStatus = 'ACTIVE' | 'INACTIVE' | 'PROCESSING' | 'FAILED';
-export type ProductImageEmbeddingStatus = 'READY' | 'PROCESSING' | 'FAILED' | 'INACTIVE';
+export type ProductImageStatus =
+  | "ACTIVE"
+  | "INACTIVE"
+  | "PROCESSING"
+  | "FAILED";
+export type ProductImageEmbeddingStatus =
+  | "READY"
+  | "PROCESSING"
+  | "FAILED"
+  | "INACTIVE";
 
 export interface ProductImageResponse {
   productImageId: string;
@@ -89,18 +97,35 @@ export interface ProductImageEmbeddingResponse {
   createdBy: string | null;
 }
 
-export const fetchProducts = async (signal?: AbortSignal): Promise<ProductResponse[]> => {
-  const response = await axiosClient.get<ProductResponse[]>('/products', { signal });
+export const fetchProducts = async (
+  signal?: AbortSignal,
+): Promise<ProductResponse[]> => {
+  const response = await axiosClient.get<ProductResponse[]>("/products", {
+    signal,
+  });
   return response.data;
 };
 
-export const fetchProduct = async (productId: string, signal?: AbortSignal): Promise<ProductResponse> => {
-  const response = await axiosClient.get<ProductResponse>(`/products/${productId}`, { signal });
+export const fetchProduct = async (
+  productId: string,
+  signal?: AbortSignal,
+): Promise<ProductResponse> => {
+  const response = await axiosClient.get<ProductResponse>(
+    `/products/${productId}`,
+    { signal },
+  );
   return response.data;
 };
 
-export const createProduct = async (request: ProductRequest, signal?: AbortSignal): Promise<ProductResponse> => {
-  const response = await axiosClient.post<ProductResponse>('/products', request, { signal });
+export const createProduct = async (
+  request: ProductRequest,
+  signal?: AbortSignal,
+): Promise<ProductResponse> => {
+  const response = await axiosClient.post<ProductResponse>(
+    "/products",
+    request,
+    { signal },
+  );
   return response.data;
 };
 
@@ -121,21 +146,35 @@ export const deleteProduct = async (productId: string): Promise<void> => {
   await axiosClient.delete(`/products/${encodeURIComponent(productId)}`);
 };
 
-export const fetchBrands = async (signal?: AbortSignal): Promise<BrandResponse[]> => {
-  const response = await axiosClient.get<BrandResponse[]>('/brands', { signal });
-  return response.data;
-};
-
-export const fetchCategories = async (signal?: AbortSignal): Promise<CategoryResponse[]> => {
-  const response = await axiosClient.get<CategoryResponse[]>('/categories', { signal });
-  return response.data;
-};
-
-export const fetchProductImages = async (productId: string, signal?: AbortSignal): Promise<ProductImageResponse[]> => {
-  const response = await axiosClient.get<ProductImageResponse[]>(`/products/${productId}/images`, {
+export const fetchBrands = async (
+  signal?: AbortSignal,
+): Promise<BrandResponse[]> => {
+  const response = await axiosClient.get<BrandResponse[]>("/brands", {
     signal,
-    timeout: IMAGE_READ_TIMEOUT_MS,
   });
+  return response.data;
+};
+
+export const fetchCategories = async (
+  signal?: AbortSignal,
+): Promise<CategoryResponse[]> => {
+  const response = await axiosClient.get<CategoryResponse[]>("/categories", {
+    signal,
+  });
+  return response.data;
+};
+
+export const fetchProductImages = async (
+  productId: string,
+  signal?: AbortSignal,
+): Promise<ProductImageResponse[]> => {
+  const response = await axiosClient.get<ProductImageResponse[]>(
+    `/products/${productId}/images`,
+    {
+      signal,
+      timeout: IMAGE_READ_TIMEOUT_MS,
+    },
+  );
   return response.data;
 };
 
@@ -145,21 +184,35 @@ export const uploadProductImages = async (
   signal?: AbortSignal,
 ): Promise<ProductImageResponse[]> => {
   const formData = new FormData();
-  files.forEach(file => formData.append('files', file));
-  const response = await axiosClient.post<ProductImageResponse[]>(`/products/${productId}/images`, formData, {
-    signal,
-    timeout: IMAGE_UPLOAD_TIMEOUT_MS,
-  });
+  files.forEach((file) => formData.append("files", file));
+  const response = await axiosClient.post<ProductImageResponse[]>(
+    `/products/${productId}/images`,
+    formData,
+    {
+      signal,
+      timeout: IMAGE_UPLOAD_TIMEOUT_MS,
+    },
+  );
   return response.data;
 };
 
-export const disableProductImage = async (productId: string, imageId: string): Promise<ProductImageResponse> => {
-  const response = await axiosClient.delete<ProductImageResponse>(`/products/${productId}/images/${imageId}`);
+export const disableProductImage = async (
+  productId: string,
+  imageId: string,
+): Promise<ProductImageResponse> => {
+  const response = await axiosClient.delete<ProductImageResponse>(
+    `/products/${productId}/images/${imageId}`,
+  );
   return response.data;
 };
 
-export const setProductThumbnail = async (productId: string, imageId: string): Promise<ProductImageResponse> => {
-  const response = await axiosClient.put<ProductImageResponse>(`/products/${productId}/images/${imageId}/thumbnail`);
+export const setProductThumbnail = async (
+  productId: string,
+  imageId: string,
+): Promise<ProductImageResponse> => {
+  const response = await axiosClient.put<ProductImageResponse>(
+    `/products/${productId}/images/${imageId}/thumbnail`,
+  );
   return response.data;
 };
 

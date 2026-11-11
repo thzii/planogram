@@ -176,7 +176,7 @@ class AiCallbackSecurityTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER"})
+    @ValueSource(strings = {"ADMIN", "SYSTEM_ADMIN", "FIELD_AGENT", "SALES_MANAGER"})
     void normalRoleJwtCannotSubmitCallback(String role) throws Exception {
         mvc.perform(callback(COMPLETED).header("Authorization", bearer(role, "org-a")))
                 .andExpect(status().is("SYSTEM_ADMIN".equals(role) ? 401 : 403));

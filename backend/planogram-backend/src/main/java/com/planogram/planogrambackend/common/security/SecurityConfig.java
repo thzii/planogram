@@ -143,14 +143,10 @@ public class SecurityConfig {
                          * STORE MANAGEMENT
                          * ==============================
                          *
-                         * Store ownership is enforced by Store.OrgID in the
-                         * service layer. Route-role changes belong to P0-003.
-                         *
-                         * Chỉ SYSTEM_ADMIN:
-                         * - Create
-                         * - Update
-                         * - Delete
-                         * - Xem toàn bộ Store
+                         * ADMIN creates and updates stores in its organization.
+                         * SYSTEM_ADMIN has the explicit /stores/all global read.
+                         * Store.OrgID and assignments are enforced by services.
+                         * No destructive store-delete controller is implemented.
                          */
 
                         .requestMatchers(

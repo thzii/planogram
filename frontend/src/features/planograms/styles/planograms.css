@@ -1,0 +1,89 @@
+.planogram-filters {
+  padding: 20px 0;
+  margin: 0 0 28px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.planogram-collection {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 25px;
+}
+.planogram-object {
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+}
+.planogram-object-body {
+  padding: 20px 0 18px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.planogram-object-body > div:first-child {
+  margin-bottom: 18px;
+}
+.planogram-object-body > a {
+  font-size: 20px;
+  font-weight: 450;
+  letter-spacing: -0.04em;
+}
+.planogram-object-body > div:last-child button {
+  font: 8px var(--font-mono);
+}
+.planogram-object-body > div:first-child > span:last-child {
+  border-radius: 2px;
+  font: 8px var(--font-mono);
+}
+.planogram-preview {
+  height: 185px;
+  padding: 25px 25px 18px;
+  background: #e9eddf;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  overflow: hidden;
+}
+.planogram-object:nth-child(2n) .planogram-preview {
+  background: #e9e8df;
+}
+.preview-shelf {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  height: 27px;
+}
+.preview-shelf > span {
+  padding-bottom: 4px;
+  color: #a0aa91;
+  font: 7px var(--font-mono);
+}
+.preview-shelf > div {
+  border-bottom: 2px solid #aab79a;
+  height: 100%;
+  flex: 1;
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  padding: 0 7px;
+}
+.preview-shelf i {
+  width: 18px;
+  height: 21px;
+  background: #9daf83;
+  border: 1px solid #8f9f78;
+}
+.preview-shelf i:nth-child(3n + 2) {
+  height: 17px;
+  background: #c6ceaf;
+}
+.preview-shelf i:nth-child(3n) {
+  height: 24px;
+  background: #bac39f;
+}
+.preview-shelf em {
+  font: 7px var(--font-mono);
+  color: #9ba78c;
+  align-self: center;
+}

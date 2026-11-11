@@ -1,0 +1,58 @@
+.store-directory {
+  border-top: 1px solid var(--border);
+}
+.store-directory-row {
+  display: block;
+  width: 100%;
+  padding: 22px 20px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  border-radius: 0;
+}
+.store-directory-row:hover {
+  background: #eff1e6;
+}
+.store-directory-row[class*="ring-2"] {
+  background: #e9eeda;
+  box-shadow: inset 3px 0 #7d9564;
+  border-color: var(--border);
+}
+.store-directory-row > div:first-child {
+  float: right;
+  margin: 0 0 0 16px;
+}
+.store-directory-row > div:first-child > span:first-child {
+  display: none;
+}
+.store-directory-row h2 {
+  font-size: 18px;
+  font-weight: 450;
+}
+.store-directory-row > p:last-child {
+  margin-top: 9px;
+  font-size: 11px;
+}
+.store-directory-row [class*="rounded-full"] {
+  border-radius: 2px;
+  font: 8px var(--font-mono);
+}
+.store-detail-panel {
+  border-top: 3px solid #819766;
+  padding: 26px;
+  background: #eeefe5;
+  height: fit-content;
+}
+.store-detail-panel .section-label {
+  font-size: 9px;
+}
+.store-detail-panel h2 {
+  font-size: 26px;
+  font-weight: 450;
+}
+.store-detail-panel label {
+  font-size: 11px;
+}
+.store-detail-panel .ui-field input {
+  background: #fafbf4;
+}

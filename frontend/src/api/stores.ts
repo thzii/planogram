@@ -1,4 +1,4 @@
-import axiosClient from './axiosClient';
+import axiosClient from "./axiosClient";
 
 export interface StoreResponse {
   storeId: string;
@@ -25,22 +25,40 @@ export interface StoreRequest {
   isActive: boolean;
 }
 
-export const fetchStores = async (signal?: AbortSignal): Promise<StoreResponse[]> => {
-  const { data } = await axiosClient.get<StoreResponse[]>('/stores', { signal });
+export const fetchStores = async (
+  signal?: AbortSignal,
+): Promise<StoreResponse[]> => {
+  const { data } = await axiosClient.get<StoreResponse[]>("/stores", {
+    signal,
+  });
   return data;
 };
 
-export const fetchStore = async (storeId: string, signal?: AbortSignal): Promise<StoreResponse> => {
-  const { data } = await axiosClient.get<StoreResponse>(`/stores/${encodeURIComponent(storeId)}`, { signal });
+export const fetchStore = async (
+  storeId: string,
+  signal?: AbortSignal,
+): Promise<StoreResponse> => {
+  const { data } = await axiosClient.get<StoreResponse>(
+    `/stores/${encodeURIComponent(storeId)}`,
+    { signal },
+  );
   return data;
 };
 
-export const createStore = async (request: StoreRequest): Promise<StoreResponse> => {
-  const { data } = await axiosClient.post<StoreResponse>('/stores', request);
+export const createStore = async (
+  request: StoreRequest,
+): Promise<StoreResponse> => {
+  const { data } = await axiosClient.post<StoreResponse>("/stores", request);
   return data;
 };
 
-export const updateStore = async (storeId: string, request: StoreRequest): Promise<StoreResponse> => {
-  const { data } = await axiosClient.put<StoreResponse>(`/stores/${encodeURIComponent(storeId)}`, request);
+export const updateStore = async (
+  storeId: string,
+  request: StoreRequest,
+): Promise<StoreResponse> => {
+  const { data } = await axiosClient.put<StoreResponse>(
+    `/stores/${encodeURIComponent(storeId)}`,
+    request,
+  );
   return data;
 };

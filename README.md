@@ -25,6 +25,15 @@ not committed.
 
 ## Prerequisites
 
+For Mac Docker setup, follow the
+[macOS setup guide](docs/development/macos.md) and
+[daily runbook](backend/planogram-backend/RUN-MAC.local.md). The native setup
+commands below describe the Windows/PowerShell environment.
+
+Source cleanup progress and current verification limits are recorded in
+[the refactoring record](docs/REFACTORING_PLAN.md); regression commands are in
+[the testing checklist](docs/TESTING.md).
+
 - Windows PowerShell 5.1 or newer
 - Docker Desktop using Linux containers
 - Java 25
@@ -63,7 +72,7 @@ services:
 | `retail-vision-minio` | Product and inspection images | 9000/9001 |
 
 It also creates ignored `.env` files, generates missing local secrets, imports
-the canonical schema only into an empty database, and verifies exactly 13
+the canonical schema only into an empty database, and verifies exactly 14
 tables. Re-running the initializer is safe and does not re-import a populated
 database.
 
@@ -198,7 +207,7 @@ AI Worker:
 
 ```powershell
 Set-Location '.\backend\ai-worker'
-& '.\.venv\Scripts\python.exe' -m unittest discover -p 'test*.py'
+& '.\.venv\Scripts\python.exe' -m unittest discover -s tests -p 'test*.py'
 Set-Location '..\..'
 ```
 
@@ -232,6 +241,7 @@ Backups are written to the ignored
 
 ## Documentation
 
-See [`docs/README.md`](docs/README.md) for the maintained documentation index.
-The latest verified business flow is recorded in
-[`docs/RETAILVISION_DEMO_E2E_REPORT.md`](docs/RETAILVISION_DEMO_E2E_REPORT.md).
+Start with [docs/README.md](docs/README.md) for current setup, architecture,
+authorization and testing references. Executed checks and remaining limits are
+recorded in [FINAL_REVIEW.md](docs/FINAL_REVIEW.md).
+Earlier demo/milestone evidence is retained in [the archive](docs/archive/README.md).

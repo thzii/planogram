@@ -96,7 +96,7 @@ class MediaSecurityTest {
         verify(storage, never()).putObject(any()); verify(storage, never()).getObject(any());
     }
 
-    @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "TRIAL_USER", "SYSTEM_ADMIN"})
+    @ParameterizedTest @ValueSource(strings = {"ADMIN", "FIELD_AGENT", "SALES_MANAGER", "SYSTEM_ADMIN"})
     void uploadRoleAndPurposeBoundaries(String role) throws Exception {
         boolean inspector = List.of("ADMIN", "FIELD_AGENT", "SALES_MANAGER").contains(role);
         int inspectionStatus = inspector ? 200 : ("SYSTEM_ADMIN".equals(role) ? 401 : 403);

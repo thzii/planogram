@@ -1,0 +1,42 @@
+.catalog-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.catalog-toolbar input[type="search"] {
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+}
+.catalog-toolbar > div:last-child {
+  background: transparent;
+  padding: 0;
+  gap: 3px;
+}
+.catalog-toolbar button {
+  padding: 9px 16px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+}
+.catalog-toolbar button[aria-pressed="true"] {
+  border-color: #b7c29c;
+  background: #e8edda;
+  box-shadow: none;
+  color: #45563a;
+}
+.collection-index {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 24px 0 20px;
+  font: 9px var(--font-mono);
+  color: var(--muted);
+}
+.collection-index p,
+.collection-index span {
+  font: inherit;
+}

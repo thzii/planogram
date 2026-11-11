@@ -1,5 +1,7 @@
 package com.planogram.planogrambackend.product.controller;
 
+import com.planogram.planogrambackend.common.paging.PageResponse;
+import com.planogram.planogrambackend.common.paging.StatusPageQuery;
 import com.planogram.planogrambackend.product.dto.request.ProductRequest;
 import com.planogram.planogrambackend.product.dto.response.ProductResponse;
 import com.planogram.planogrambackend.product.service.ProductService;
@@ -17,6 +19,12 @@ import java.util.List;
 public class ProductController {
 
     private final ProductService productService;
+
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FIELD_AGENT', 'SALES_MANAGER')")
+    public ResponseEntity<PageResponse<ProductResponse>> getProductsPage(@ModelAttribute StatusPageQuery query) {
+        return ResponseEntity.ok(productService.getProductsPage(query));
+    }
 
     @PostMapping
     public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
@@ -45,5 +53,3 @@ public class ProductController {
         return ResponseEntity.noContent().build();
     }
 }
-
-

@@ -86,6 +86,30 @@ class MariaDbCanonicalIntegrationTest {
     }
 
     @Test
+    void removingTrialRoleDisablesAccountsRevokesSessionsAndIsRepeatable() throws Exception {
+        jdbc.execute("ALTER TABLE `user` MODIFY COLUMN Role ENUM('SYSTEM_ADMIN','ADMIN','SALES_MANAGER','FIELD_AGENT','TRIAL_USER') NOT NULL");
+        organizations.saveAndFlush(organization("migration-org", OrganizationStatus.ACTIVE));
+        jdbc.update("INSERT INTO `user` (UserID,OrgID,Role,Username,PasswordHash,FullName,IsActive) VALUES (?,?,?,?,?,?,?)",
+                "retired-user", "migration-org", "TRIAL_USER", "retired-user", "fixture", "Retired account", true);
+        jdbc.update("INSERT INTO `user` (UserID,OrgID,Role,Username,PasswordHash,FullName,IsActive) VALUES (?,?,?,?,?,?,?)",
+                "existing-agent", "migration-org", "FIELD_AGENT", "existing-agent", "fixture", "Existing agent", true);
+        jdbc.update("INSERT INTO user_session (SessionID,UserID,RefreshTokenHash,ExpiresAt) VALUES (?,?,?,?)",
+                "retired-session", "retired-user", "fixture-token-hash", LocalDateTime.now().plusDays(1));
+        for (int run = 0; run < 2; run++) {
+            try (var connection = jdbc.getDataSource().getConnection()) {
+                org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
+                        new org.springframework.core.io.FileSystemResource("database/migrations/004_remove_trial_user.sql"));
+            }
+        }
+        assertEquals("FIELD_AGENT", jdbc.queryForObject("SELECT Role FROM `user` WHERE UserID='retired-user'", String.class));
+        assertEquals(0, jdbc.queryForObject("SELECT IsActive FROM `user` WHERE UserID='retired-user'", Integer.class));
+        assertNotNull(jdbc.queryForObject("SELECT RevokedAt FROM user_session WHERE SessionID='retired-session'", java.sql.Timestamp.class));
+        assertEquals(1, jdbc.queryForObject("SELECT IsActive FROM `user` WHERE UserID='existing-agent'", Integer.class));
+        assertEquals(2, jdbc.queryForObject("SELECT COUNT(*) FROM `user`", Integer.class));
+        assertFalse(jdbc.queryForObject("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='user' AND COLUMN_NAME='Role'", String.class).contains("TRIAL_USER"));
+    }
+
+    @Test
     void repositoriesPersistTheCanonicalRelationshipGraph() {
         Organization orgA = organization("it-org-a", OrganizationStatus.ACTIVE);
         Organization orgB = organization("it-org-b", OrganizationStatus.ACTIVE);

@@ -1,0 +1,97 @@
+name: Source checks
+
+'on':
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: npx playwright install --with-deps chrome
+      - run: npm run test:ui
+        env:
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: frontend-failures
+          path: frontend/test-results/
+          retention-days: 7
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend/planogram-backend
+    env:
+      DEV_SEED_ENABLED: 'false'
+      MARIADB_HOST: localhost
+      MARIADB_PORT: '3306'
+      MARIADB_DATABASE: ci_unused
+      MARIADB_USERNAME: ci_fixture
+      MARIADB_PASSWORD: ci_fixture_unused
+      MONGODB_URI: mongodb://localhost:27017/ci_unused
+      MINIO_ENDPOINT: http://localhost:9000
+      MINIO_ACCESS_KEY: ci_fixture_unused
+      MINIO_SECRET_KEY: ci_fixture_unused
+      MINIO_BUCKET: ci-unused
+      JWT_SECRET: ci-only-fixture-signing-key-never-used-in-production
+      AI_CALLBACK_SECRET: ci-only-fixture-worker-key-never-used-in-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      # Context and opt-in MariaDB tests require the separate real-service checks.
+      - run: sh mvnw -B test -Dspring.dotenv.enabled=false '-Dtest=*,!PlanogrambackendApplicationTests'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: backend-failures
+          path: backend/planogram-backend/target/surefire-reports/
+          retention-days: 7
+
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend/ai-worker
+    env:
+      MPLCONFIGDIR: /tmp/retailvision-matplotlib
+      YOLO_CONFIG_DIR: /tmp/retailvision-yolo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/ai-worker/requirements*.txt
+      - run: python -m pip install torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: python -m unittest discover -s tests -p 'test*.py'
+      - run: python -m unittest discover -s ../../scripts/local-dev -p 'test_*.py'

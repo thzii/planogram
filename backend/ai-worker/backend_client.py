@@ -1,22 +1,30 @@
 """Job-scoped service calls to the Spring Planogram API."""
+
 from __future__ import annotations
 
-from typing import Any, Dict, Optional, Sequence
-from urllib.parse import urljoin
-from urllib.parse import urlsplit
 import urllib.request
+from typing import Any, Dict, Optional, Sequence
+from urllib.parse import urljoin, urlsplit
 
 import requests
 
 from core.config import config
+
 
 def _send(method: str, url: str, **kwargs):
     """Never propagate credential-bearing request/response objects or remote text."""
     try:
         return getattr(requests, method)(url, **kwargs)
     except requests.RequestException as error:
-        kind = requests.Timeout if isinstance(error, requests.Timeout) else (
-            requests.ConnectionError if isinstance(error, requests.ConnectionError) else requests.RequestException)
+        kind = (
+            requests.Timeout
+            if isinstance(error, requests.Timeout)
+            else (
+                requests.ConnectionError
+                if isinstance(error, requests.ConnectionError)
+                else requests.RequestException
+            )
+        )
         raise kind("Backend request failed") from None
 
 
@@ -26,7 +34,9 @@ def _check_response(response):
     except requests.HTTPError:
         safe_response = requests.Response()
         safe_response.status_code = response.status_code
-        raise requests.HTTPError(f"Backend request failed (HTTP {response.status_code})", response=safe_response) from None
+        raise requests.HTTPError(
+            f"Backend request failed (HTTP {response.status_code})", response=safe_response
+        ) from None
     if isinstance(response.status_code, int) and 300 <= response.status_code < 400:
         raise requests.HTTPError("Backend redirects are not accepted")
 
@@ -61,20 +71,20 @@ def download_media(url: str, org_id: str) -> bytes:
     """Authenticate managed media with job-scoped worker identity, never a user JWT."""
     parsed = urlsplit(url)
     backend = urlsplit(config.BACKEND_BASE_URL)
-    managed = parsed.path.startswith('/api/media/files/')
+    managed = parsed.path.startswith("/api/media/files/")
     if managed:
         if parsed.query or parsed.fragment or parsed.username or parsed.password:
-            raise ValueError('Invalid managed media URL')
+            raise ValueError("Invalid managed media URL")
         if parsed.netloc and (parsed.scheme, parsed.netloc) != (backend.scheme, backend.netloc):
-            raise ValueError('Managed media URL must use the configured backend')
-        if not parsed.netloc and (parsed.scheme or not url.startswith('/api/media/files/')):
-            raise ValueError('Invalid managed media URL')
-        path_org = parsed.path[len('/api/media/files/'):].split('/', 1)[0]
+            raise ValueError("Managed media URL must use the configured backend")
+        if not parsed.netloc and (parsed.scheme or not url.startswith("/api/media/files/")):
+            raise ValueError("Invalid managed media URL")
+        path_org = parsed.path[len("/api/media/files/") :].split("/", 1)[0]
         if path_org != org_id:
-            raise ValueError('Managed media organization does not match the job')
+            raise ValueError("Managed media organization does not match the job")
         response = _worker_request("get", urljoin(_base_url(), parsed.path), org_id, timeout=30)
         if not 200 <= response.status_code < 300:
-            raise requests.HTTPError('Managed media request was not accepted')
+            raise requests.HTTPError("Managed media request was not accepted")
         return response.content
     with urllib.request.urlopen(url, timeout=30) as response:
         return response.read()
@@ -84,15 +94,24 @@ def callback_headers(org_id: str) -> Dict[str, str]:
     return worker_headers(org_id)
 
 
-def report_result(session_id: str, status: str, org_id: str,
-                  payload: dict | None = None, error_msg: str | None = None):
+def report_result(
+    session_id: str,
+    status: str,
+    org_id: str,
+    payload: dict | None = None,
+    error_msg: str | None = None,
+):
     """Return only after the backend accepts persistence; propagate all failures."""
-    data = {'sessionId': session_id, 'status': status,
-            'aiModelVersion': 'YOLO11n-SKU110K-640-DINOv2-Cosine-block-compliance-v2', 'processingTimeMs': 0}
+    data = {
+        "sessionId": session_id,
+        "status": status,
+        "aiModelVersion": f"YOLO11n-SKU110K-{config.DETECTOR_IMAGE_SIZE}-DINOv2-Cosine-block-compliance-v2",
+        "processingTimeMs": 0,
+    }
     if payload:
         data.update(payload)
     if error_msg:
-        data['failureReason'] = error_msg
+        data["failureReason"] = error_msg
     _worker_request("post", config.BACKEND_API_URL, org_id, json=data, timeout=10)
 
 

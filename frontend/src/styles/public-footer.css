@@ -1,0 +1,43 @@
+.public-footer {
+  padding: 60px 4.5% 0;
+  background: var(--page);
+}
+.public-footer-top {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.7fr;
+  gap: 30px;
+  padding-bottom: 60px;
+}
+.public-footer-top > p {
+  font-size: 17px;
+  font-weight: 450;
+  letter-spacing: -0.035em;
+  line-height: 1.6;
+}
+.public-footer-top > div {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.public-footer-top a:not(.brand-wordmark) {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.public-footer-top svg {
+  width: 13px;
+  height: 13px;
+}
+.public-footer-top .brand-wordmark > .brand-mark {
+  width: 25px;
+  height: 25px;
+}
+.public-footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--border);
+  padding: 22px 0;
+  font: 8px var(--font-mono);
+  color: var(--muted);
+}

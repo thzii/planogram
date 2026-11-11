@@ -1,0 +1,24 @@
+.page-profile
+  main
+  > div[class*="grid"]
+  > div:first-child
+  > section:first-child {
+  background: #e6ecda;
+  border-color: #d1dabc;
+}
+.page-profile .lt-card {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+}
+.page-profile h2 {
+  font-size: 21px;
+  font-weight: 450;
+}
+.page-profile .ui-field input {
+  background: transparent;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #bec8b0;
+  padding: 10px 0;
+}

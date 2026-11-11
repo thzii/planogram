@@ -1,22 +1,25 @@
 """Build CosineMatcher candidate_embeddings from Planogram product references."""
+
 from __future__ import annotations
 
 from typing import Callable, Dict, List, Tuple
 
 import numpy as np
 
-from recognizer.base_recognizer import BaseRecognizer
 from core.config import config
+from recognizer.base_recognizer import BaseRecognizer
 
 
 def parse_persisted_candidates(candidates: list[dict]) -> Dict[str, List[List[float]]]:
     """Validate the explicit model contract and group all references by ProductID."""
     grouped: Dict[str, List[List[float]]] = {}
     for candidate in candidates:
-        if candidate.get("modelName") != config.RECOGNIZER_MODEL_NAME \
-                or candidate.get("modelVersion") != config.RECOGNIZER_MODEL_VERSION \
-                or candidate.get("embeddingType") != config.RECOGNIZER_EMBEDDING_TYPE \
-                or candidate.get("preprocessingVersion") != config.RECOGNIZER_PREPROCESSING_VERSION:
+        if (
+            candidate.get("modelName") != config.RECOGNIZER_MODEL_NAME
+            or candidate.get("modelVersion") != config.RECOGNIZER_MODEL_VERSION
+            or candidate.get("embeddingType") != config.RECOGNIZER_EMBEDDING_TYPE
+            or candidate.get("preprocessingVersion") != config.RECOGNIZER_PREPROCESSING_VERSION
+        ):
             raise ValueError("Candidate embedding model contract mismatch")
         if candidate.get("vectorDimension") != config.RECOGNIZER_VECTOR_DIMENSION:
             raise ValueError("Candidate embedding dimension metadata mismatch")
@@ -33,7 +36,7 @@ def parse_persisted_candidates(candidates: list[dict]) -> Dict[str, List[List[fl
 
 
 def require_usable_candidates(
-    candidates: Dict[str, List[List[float]]]
+    candidates: Dict[str, List[List[float]]],
 ) -> Dict[str, List[List[float]]]:
     if not candidates:
         raise RuntimeError("Organization has no usable compatible reference embeddings")
@@ -101,7 +104,5 @@ def build_candidate_embeddings(
     for product_id, embedding in zip(product_ids, embeddings):
         candidates[product_id] = embedding
 
-    print(
-        f"Built candidate_embeddings for {len(candidates)}/{len(references)} reference products"
-    )
+    print(f"Built candidate_embeddings for {len(candidates)}/{len(references)} reference products")
     return candidates

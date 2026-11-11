@@ -1,61 +1,77 @@
-import React, { useRef, useEffect } from 'react';
-
-interface RevealLayerProps {
+import { useEffect, useRef, type CSSProperties } from "react";
+/** A local pointer mask: no global listeners, and no React renders per animation frame. */
+export default function RevealLayer({
+  image,
+  spotlightR = 180,
+  showAll = false,
+}: {
   image: string;
   spotlightR?: number;
-  bgPosition?: string;
-}
-
-const RevealLayer: React.FC<RevealLayerProps> = ({
-  image,
-  spotlightR = 260,
-  bgPosition = 'center',
-}) => {
-  const layerRef = useRef<HTMLDivElement>(null);
-
-  // Animate only the mask, without rendering React or encoding a canvas image.
+  showAll?: boolean;
+}) {
+  const layer = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const layer = layerRef.current;
-    if (!layer) return;
-    const mouse = { x: -999, y: -999 };
-    const smooth = { x: -999, y: -999 };
+    const element = layer.current;
+    const parent = element?.parentElement;
+    if (!element || !parent || showAll) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame: number | null = null;
-
-    const loop = () => {
-      const settled = Math.abs(mouse.x - smooth.x) < 0.1 && Math.abs(mouse.y - smooth.y) < 0.1;
-      smooth.x = settled ? mouse.x : smooth.x + (mouse.x - smooth.x) * 0.12;
-      smooth.y = settled ? mouse.y : smooth.y + (mouse.y - smooth.y) * 0.12;
-      const mask = smooth.x < -100 || smooth.y < -100 ? 'none' :
-        `radial-gradient(circle ${spotlightR}px at ${smooth.x}px ${smooth.y}px, rgba(255,255,255,1) 0%, rgba(255,255,255,1) 40%, rgba(255,255,255,0.75) 60%, rgba(255,255,255,0.4) 75%, rgba(255,255,255,0.12) 88%, rgba(255,255,255,0) 100%)`;
-      layer.style.maskImage = mask;
-      layer.style.webkitMaskImage = mask;
-      frame = settled ? null : requestAnimationFrame(loop);
+    let active = false;
+    let targetX = 0,
+      targetY = 0,
+      x = 0,
+      y = 0;
+    const draw = () => {
+      x += (targetX - x) * 0.18;
+      y += (targetY - y) * 0.18;
+      element.style.setProperty("--reveal-x", `${x}px`);
+      element.style.setProperty("--reveal-y", `${y}px`);
+      if (
+        active &&
+        (Math.abs(targetX - x) > 0.2 || Math.abs(targetY - y) > 0.2)
+      )
+        frame = requestAnimationFrame(draw);
+      else frame = null;
     };
-
-    const handleMouseMove = (event: MouseEvent) => {
-      mouse.x = event.clientX;
-      mouse.y = event.clientY;
-      if (frame === null) frame = requestAnimationFrame(loop);
+    const move = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      const rect = parent.getBoundingClientRect();
+      targetX = event.clientX - rect.left;
+      targetY = event.clientY - rect.top;
+      if (!active || reduce.matches) {
+        x = targetX;
+        y = targetY;
+      }
+      active = true;
+      element.dataset.active = "true";
+      if (frame === null) frame = requestAnimationFrame(draw);
     };
-    window.addEventListener('mousemove', handleMouseMove);
+    const leave = () => {
+      active = false;
+      element.dataset.active = "false";
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
+    };
+    parent.addEventListener("pointermove", move);
+    parent.addEventListener("pointerleave", leave);
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove);
+      parent.removeEventListener("pointermove", move);
+      parent.removeEventListener("pointerleave", leave);
       if (frame !== null) cancelAnimationFrame(frame);
     };
-  }, [spotlightR]);
-
+  }, [showAll]);
   return (
-    <>
-      <div
-        ref={layerRef}
-        className="absolute inset-0 bg-contain bg-no-repeat z-30 pointer-events-none"
-        style={{
+    <div
+      ref={layer}
+      className={`shelf-reveal ${showAll ? "shelf-reveal--all" : ""}`}
+      data-testid="shelf-reveal"
+      style={
+        {
           backgroundImage: `url(${image})`,
-          backgroundPosition: bgPosition,
-        }}
-      />
-    </>
+          "--reveal-radius": `${spotlightR}px`,
+        } as CSSProperties
+      }
+      aria-hidden="true"
+    />
   );
-};
-
-export default RevealLayer;
+}

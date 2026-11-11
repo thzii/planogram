@@ -2,6 +2,7 @@ package com.planogram.planogrambackend.auth.repository;
 
 import com.planogram.planogrambackend.auth.entity.User;
 import com.planogram.planogrambackend.common.repository.BaseJpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -10,8 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface UserRepository extends BaseJpaRepository<User, String> {
-
+public interface UserRepository extends BaseJpaRepository<User, String>, JpaSpecificationExecutor<User> {
 
     @Query(
             value = "SELECT * FROM `user` WHERE Username = :username",
@@ -32,7 +32,6 @@ public interface UserRepository extends BaseJpaRepository<User, String> {
             String username,
             String orgId
     );
-
 
     boolean existsByUsername(String username);
 

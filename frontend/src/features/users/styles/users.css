@@ -1,0 +1,29 @@
+.page-users section > button {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 22px 18px;
+}
+.page-users section > button[class*="ring-2"] {
+  box-shadow: inset 3px 0 #8ca371;
+  background: #eaf0dc;
+}
+.page-users section > button p:first-child {
+  font-size: 16px;
+  font-weight: 500;
+}
+.page-users aside {
+  background: #eef0e5;
+  border: 0;
+  border-top: 3px solid #91a675;
+  border-radius: 0;
+  padding: 28px;
+}
+.page-users form,
+.page-systemconsole form {
+  border: 0;
+  border-top: 2px solid #8fa373;
+  border-radius: 0;
+}

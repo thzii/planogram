@@ -71,9 +71,13 @@ class PlanogramLifecycleServiceTest {
         when(planograms.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(blocks.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(configs.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-        service = new PlanogramServiceImpl(planograms, blocks, configs,
-                Mappers.getMapper(PlanogramMapper.class), products,
-                new ProductReferenceImageResponseMapper(), access);
+        service = PlanogramTestServices.create(planograms,
+                blocks,
+                configs,
+                Mappers.getMapper(PlanogramMapper.class),
+                products,
+                new ProductReferenceImageResponseMapper(),
+                access);
     }
 
     @AfterEach void cleanup() { TenantContext.clear(); }

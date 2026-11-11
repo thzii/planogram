@@ -85,6 +85,12 @@ public class GlobalExceptionHandler {
                 "The request conflicts with existing data", request, null);
     }
 
+    @ExceptionHandler({org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+            org.springframework.validation.BindException.class})
+    ResponseEntity<ApiErrorResponse> handleInvalidParameters(Exception exception, HttpServletRequest request) {
+        return response(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "The request is invalid", request, null);
+    }
+
     @ExceptionHandler(Exception.class)
     ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
         log.error("Unexpected API error on {} {}", request.getMethod(), request.getRequestURI(), exception);
@@ -94,12 +100,16 @@ public class GlobalExceptionHandler {
 
     private ResponseEntity<ApiErrorResponse> response(HttpStatus status, String code, String message,
                                                        HttpServletRequest request, Map<String, String> fields) {
-        return ResponseEntity.status(status).body(new ApiErrorResponse(
+        String language = ErrorMessages.language(request);
+        return ResponseEntity.status(status)
+                .header("Content-Language", language)
+                .header("Vary", "Accept-Language")
+                .body(new ApiErrorResponse(
                 code,
-                message,
+                ErrorMessages.message(code, message, language),
                 Instant.now().toString(),
                 request.getRequestURI(),
-                fields
+                ErrorMessages.fields(fields, language)
         ));
     }
 

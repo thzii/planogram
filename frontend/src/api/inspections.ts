@@ -1,4 +1,4 @@
-import axiosClient from './axiosClient';
+import axiosClient from "./axiosClient";
 
 export interface AnalyzeRequest {
   planogramId: string;
@@ -49,9 +49,20 @@ export interface SessionResultResponse {
   recognitionScore: number | null;
   complianceResult: ComplianceResult | null;
   failureReason: string | null;
-  context: { orgID: string; userID: string; storeID: string; planogramID: string } | null;
-  mediaAsset: { originalImageUrl: string | null; resultImageUrl: string | null; fileSize: number | null;
-    imageWidth: number | null; imageHeight: number | null; qualityWarnings: string[] | null } | null;
+  context: {
+    orgID: string;
+    userID: string;
+    storeID: string;
+    planogramID: string;
+  } | null;
+  mediaAsset: {
+    originalImageUrl: string | null;
+    resultImageUrl: string | null;
+    fileSize: number | null;
+    imageWidth: number | null;
+    imageHeight: number | null;
+    qualityWarnings: string[] | null;
+  } | null;
   inspectionSnapshot: InspectionSnapshot | null;
   createdAt: string | null;
   completedAt: string | null;
@@ -112,7 +123,7 @@ export interface ComplianceResult {
   modelVersion: string;
   comparatorVersion?: string;
   scoreScope: string;
-  blockComplianceStatus?: 'AVAILABLE' | 'PARTIAL' | 'UNAVAILABLE';
+  blockComplianceStatus?: "AVAILABLE" | "PARTIAL" | "UNAVAILABLE";
   blockComplianceScore?: number | null;
   totalExpectedBlocks?: number;
   totalObservedBlocks?: number;
@@ -190,7 +201,11 @@ export interface AnalyzeResponse {
   message: string;
 }
 
-export type InspectionStatus = 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+export type InspectionStatus =
+  | "PENDING"
+  | "PROCESSING"
+  | "COMPLETED"
+  | "FAILED";
 
 export interface InspectionHistoryItem {
   sessionId: string;
@@ -240,27 +255,46 @@ export interface AnalysisInput {
 }
 
 export const saveSessionInput = (sessionId: string, input: AnalysisInput) => {
-  sessionStorage.setItem(`analysisSession:${sessionId}`, JSON.stringify({ ...input, sessionId }));
+  sessionStorage.setItem(
+    `analysisSession:${sessionId}`,
+    JSON.stringify({ ...input, sessionId }),
+  );
 };
 
 export const readSessionInput = (sessionId: string): AnalysisInput | null => {
   try {
-    const raw = sessionStorage.getItem(`analysisSession:${sessionId}`) || localStorage.getItem('analysisData');
+    const raw =
+      sessionStorage.getItem(`analysisSession:${sessionId}`) ||
+      localStorage.getItem("analysisData");
     const input: AnalysisInput | null = raw ? JSON.parse(raw) : null;
-    return input?.sessionId === sessionId && typeof input.planogramId === 'string' &&
-      typeof input.imageUrl === 'string' ? input : null;
+    return input?.sessionId === sessionId &&
+      typeof input.planogramId === "string" &&
+      typeof input.imageUrl === "string"
+      ? input
+      : null;
   } catch {
     return null;
   }
 };
 
-export const analyzeShelf = async (request: AnalyzeRequest): Promise<AnalyzeResponse> => {
-  const response = await axiosClient.post<AnalyzeResponse>('/inspections/analyze', request);
+export const analyzeShelf = async (
+  request: AnalyzeRequest,
+): Promise<AnalyzeResponse> => {
+  const response = await axiosClient.post<AnalyzeResponse>(
+    "/inspections/analyze",
+    request,
+  );
   return response.data;
 };
 
-export const getSessionStatus = async (sessionId: string, signal?: AbortSignal): Promise<SessionResultResponse> => {
-  const response = await axiosClient.get<SessionResultResponse>(`/inspections/${encodeURIComponent(sessionId)}`, { signal });
+export const getSessionStatus = async (
+  sessionId: string,
+  signal?: AbortSignal,
+): Promise<SessionResultResponse> => {
+  const response = await axiosClient.get<SessionResultResponse>(
+    `/inspections/${encodeURIComponent(sessionId)}`,
+    { signal },
+  );
   return response.data;
 };
 
@@ -268,9 +302,12 @@ export const fetchInspectionHistory = async (
   filters: InspectionHistoryFilters,
   signal?: AbortSignal,
 ): Promise<InspectionHistoryPage> => {
-  const response = await axiosClient.get<InspectionHistoryPage>('/inspections', {
-    params: filters,
-    signal,
-  });
+  const response = await axiosClient.get<InspectionHistoryPage>(
+    "/inspections",
+    {
+      params: filters,
+      signal,
+    },
+  );
   return response.data;
 };

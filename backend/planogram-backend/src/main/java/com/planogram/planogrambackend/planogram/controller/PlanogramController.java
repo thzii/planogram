@@ -1,7 +1,9 @@
 package com.planogram.planogrambackend.planogram.controller;
 
-import com.planogram.planogrambackend.planogram.dto.request.PlanogramRequest;
+import com.planogram.planogrambackend.common.paging.PageResponse;
 import com.planogram.planogrambackend.planogram.dto.request.DuplicatePlanogramRequest;
+import com.planogram.planogrambackend.planogram.dto.request.PlanogramPageQuery;
+import com.planogram.planogrambackend.planogram.dto.request.PlanogramRequest;
 import com.planogram.planogrambackend.planogram.dto.request.PlanogramStatusRequest;
 import com.planogram.planogrambackend.planogram.dto.response.PlanogramResponse;
 import com.planogram.planogrambackend.planogram.service.PlanogramService;
@@ -18,6 +20,12 @@ import java.util.List;
 public class PlanogramController {
 
     private final PlanogramService planogramService;
+
+    @GetMapping("/page")
+    @PreAuthorize("hasAnyRole('ADMIN', 'FIELD_AGENT', 'SALES_MANAGER')")
+    public ResponseEntity<PageResponse<PlanogramResponse>> getPlanogramsPage(@ModelAttribute PlanogramPageQuery query) {
+        return ResponseEntity.ok(planogramService.getPlanogramsPage(query));
+    }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'SALES_MANAGER')")

@@ -84,7 +84,7 @@ class DashboardSecurityHttpTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"TRIAL_USER", "SYSTEM_ADMIN"})
+    @ValueSource(strings = {"SYSTEM_ADMIN"})
     void nonOperationalRolesCannotReadDashboard(String role) throws Exception {
         int status = "SYSTEM_ADMIN".equals(role) ? 401 : 403;
         mvc.perform(get("/api/dashboard/overview")

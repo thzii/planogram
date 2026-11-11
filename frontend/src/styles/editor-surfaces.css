@@ -1,0 +1,33 @@
+.page-createplanogram form > fieldset > section,
+.page-registerproduct main > form,
+.page-registerproduct .space-y-6 > form {
+  border-radius: 3px;
+  border-top: 2px solid #a9b792;
+}
+.page-createplanogram form section > div:first-child > span,
+.page-registerproduct form fieldset > div:first-child > span {
+  border-radius: 0;
+  background: #e4ebd3;
+  color: #647e48;
+  font: 18px var(--font-display);
+}
+.page-createplanogram h2,
+.page-registerproduct h2 {
+  font-size: 22px;
+  font-weight: 450;
+}
+.page-createplanogram [class*="bg-lt-elevated"],
+.page-registerproduct [class*="bg-lt-elevated"] {
+  background-color: #f1f3e9;
+}
+.page-createplanogram [class*="rounded-2xl"],
+.page-registerproduct section[class*="rounded-2xl"] {
+  border-radius: 4px;
+}
+.page-planogramdetail .lt-card {
+  border-radius: 3px;
+}
+.page-planogramdetail h2 {
+  font-size: 25px;
+  font-weight: 450;
+}

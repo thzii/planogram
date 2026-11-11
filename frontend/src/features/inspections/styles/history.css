@@ -1,0 +1,18 @@
+.page-history .space-y-3 > a {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  padding: 23px 0;
+}
+.page-history .space-y-3 > a:hover {
+  background: #eff1e5;
+}
+.page-history form {
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  padding: 22px 0;
+}
