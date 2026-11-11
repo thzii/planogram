@@ -2,11 +2,21 @@ import unittest
 from unittest.mock import patch
 
 import requests
+from pydantic import SecretStr
 
 import backend_client
 
 
 class MediaTest(unittest.TestCase):
+    def setUp(self):
+        settings = patch.multiple(
+            backend_client.config,
+            AI_CALLBACK_SECRET=SecretStr("fixture-only-media-worker-key-for-unit-tests"),
+            BACKEND_BASE_URL="http://localhost:8080",
+        )
+        settings.start()
+        self.addCleanup(settings.stop)
+
     def test_managed_media_uses_job_scoped_worker_identity(self):
         with patch.object(backend_client.requests, "get") as get:
             get.return_value.status_code = 200

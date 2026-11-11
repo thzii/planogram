@@ -112,8 +112,8 @@ Brand usage is maintained in the [frontend README](../frontend/README.md).
   enforcement for every issued access JWT remains a separate hardening task.
 - Managed media reads are organization-scoped, not store-assignment/operational-
   role scoped. The authorization reference states this explicitly.
-- Hosted GitHub Actions was not triggered. Local Linux ARM CPU image validation
-  does not establish the hosted x86 workflow result.
+- Hosted CI runs on pushes; see [Source checks](https://github.com/thzii/planogram/actions/workflows/checks.yml)
+  for the current commit status. The table above records local/Docker checks.
 - No real email was sent. A new real-photo inspection through upload, embeddings,
   Kafka, recognition and persisted results was not created in this review.
   Startup, contract tests and a blank-image compatibility smoke do not measure
