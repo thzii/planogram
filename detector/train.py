@@ -28,6 +28,10 @@ def prepare():
     source = Path(ultralytics.__file__).parent / "cfg/datasets/SKU-110K.yaml"
     cfg = yaml.safe_load(source.read_text())
     cfg["path"] = str(DATA)
+    if "download" in cfg:
+        cfg["download"] = cfg["download"].replace(
+            "http://trax-geometry.s3.amazonaws.com/", "https://trax-geometry.s3.amazonaws.com/"
+        )
     YAML.parent.mkdir(parents=True, exist_ok=True)
     # Preserve the package's download/conversion recipe only for initial setup.
     if ready:

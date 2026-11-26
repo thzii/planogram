@@ -14,7 +14,7 @@ Chỉ stage các file của workflow này:
 
 ```bash
 git switch feat/sku110k-detector-training
-git add .gitignore detector/requirements.txt detector/train.py detector/README.md
+git add .gitignore detector/requirements.txt detector/train.py detector/run_gpu.sh detector/README.md
 git diff --cached --stat
 git diff --cached
 git commit -m "Add standalone SKU-110K detector training workflow"
@@ -98,6 +98,18 @@ python detector/train.py smoke --name sku110k_yolo11m_b2 --batch 2
 ```
 
 ## 6. Train trong tmux
+
+Để tự chạy toàn bộ prepare → smoke → train → test (dừng ngay khi một bước lỗi),
+trên máy đã cài môi trường và chưa chạy smoke/train trước đó:
+
+```bash
+tmux new -s shelf-train
+bash detector/run_gpu.sh
+```
+
+Xem `detector/artifacts/pipeline-status.txt` và `pipeline-v1.log` để biết bước
+hiện tại. Chạy một lần; nếu bị gián đoạn, xem lỗi và dùng resume cho run đang dở.
+Các lệnh bên dưới dùng khi muốn chạy từng bước thủ công.
 
 Máy cần có tmux (trên Ubuntu, có thể cài bằng apt nếu được cấp quyền).
 
