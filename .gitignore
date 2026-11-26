@@ -17,6 +17,10 @@ node_modules
 /.tmp/
 /data/
 /detector/artifacts/
+/detector/.venv/
+/detector/datasets/
+/detector/runs/
+/detector/weights/
 /.metals/
 /-
 
