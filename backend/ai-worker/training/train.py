@@ -4,11 +4,10 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 from datetime import datetime, timezone
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "datasets" / "SKU-110K"
@@ -57,13 +56,17 @@ def prepare():
 
 def record_environment(directory, args):
     directory.mkdir(parents=True, exist_ok=True)
-    metadata = dict(command=sys.argv, options=vars(args), utc=datetime.now(timezone.utc).isoformat())
+    metadata = dict(
+        command=sys.argv, options=vars(args), utc=datetime.now(timezone.utc).isoformat()
+    )
     result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True)
     metadata["git_sha"] = result.stdout.strip()
     if YAML.exists():
         metadata["dataset_yaml_sha256"] = hashlib.sha256(YAML.read_bytes()).hexdigest()
     (directory / "launch.json").write_text(json.dumps(metadata, indent=2))
-    result = subprocess.run([sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True, check=True)
+    result = subprocess.run(
+        [sys.executable, "-m", "pip", "freeze"], capture_output=True, text=True, check=True
+    )
     (directory / "environment.txt").write_text(result.stdout)
 
 
@@ -108,10 +111,17 @@ def main():
         if not checkpoint.is_file():
             raise FileNotFoundError(checkpoint)
         YOLO(str(checkpoint)).val(
-            data=str(YAML), split=args.mode, imgsz=args.imgsz,
-            batch=args.batch, device=0, workers=args.workers,
-            max_det=1000, conf=0.001, iou=0.7,
-            project=str(ROOT / "artifacts/evaluation"), name=f"{args.name}_{args.mode}",
+            data=str(YAML),
+            split=args.mode,
+            imgsz=args.imgsz,
+            batch=args.batch,
+            device=0,
+            workers=args.workers,
+            max_det=1000,
+            conf=0.001,
+            iou=0.7,
+            project=str(ROOT / "artifacts/evaluation"),
+            name=f"{args.name}_{args.mode}",
         )
         return
     if run_dir.exists():
@@ -122,11 +132,20 @@ def main():
     os.chdir(weights)  # Keep automatically downloaded weights out of the repository root.
     model = YOLO(str(checkpoint) if checkpoint else "yolo11m.pt")
     model.train(
-        data=str(YAML), epochs=1 if args.mode == "smoke" else 100,
+        data=str(YAML),
+        epochs=1 if args.mode == "smoke" else 100,
         fraction=0.02 if args.mode == "smoke" else 1.0,
-        imgsz=args.imgsz, batch=args.batch, device=0, workers=args.workers,
-        max_det=1000, seed=42, patience=20, save_period=10,
-        project=str(ROOT / "runs"), name=name, exist_ok=False,
+        imgsz=args.imgsz,
+        batch=args.batch,
+        device=0,
+        workers=args.workers,
+        max_det=1000,
+        seed=42,
+        patience=20,
+        save_period=10,
+        project=str(ROOT / "runs"),
+        name=name,
+        exist_ok=False,
     )
 
 

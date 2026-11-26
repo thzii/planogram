@@ -39,6 +39,12 @@ class CallbackTest(unittest.TestCase):
                 data = post.call_args.kwargs["json"]
                 self.assertEqual(status, data["status"])
                 self.assertEqual(123, data["processingTimeMs"])
+                self.assertEqual(
+                    f"{backend_client.config.DETECTOR_MODEL_VERSION}-"
+                    f"{backend_client.config.DETECTOR_IMAGE_SIZE}-"
+                    "DINOv2-Cosine-block-compliance-v2",
+                    data["aiModelVersion"],
+                )
 
     def test_http_and_network_failures_propagate(self):
         for status in [400, 401, 403, 500]:

@@ -10,7 +10,7 @@ from kafka.structs import OffsetAndMetadata, TopicPartition
 from backend_client import report_result
 from core.config import config
 from core.pipeline import AnalysisPipeline
-from detector.yolo26_detector import YOLO26Detector
+from detector.yolo_detector import YOLODetector
 from handlers.embedding import process_embedding_event
 from handlers.inspection import analyze_inspection_event
 from matcher.cosine_matcher import CosineMatcher
@@ -19,7 +19,7 @@ from recognizer.dinov2_recognizer import DinoV2Recognizer
 
 def run_worker():
     print("Initializing AI Pipeline models...")
-    detector = YOLO26Detector()
+    detector = YOLODetector()
     detector.load_model()
 
     recognizer = DinoV2Recognizer()

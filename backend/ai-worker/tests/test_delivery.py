@@ -17,7 +17,7 @@ class DeliveryTest(unittest.TestCase):
         calls.attach_mock(consumer.commit, "commit")
         with (
             patch.object(worker, "KafkaConsumer", return_value=consumer),
-            patch.object(worker, "YOLO26Detector"),
+            patch.object(worker, "YOLODetector"),
             patch.object(worker, "DinoV2Recognizer"),
             patch.object(worker, "AnalysisPipeline"),
             patch.object(

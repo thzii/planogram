@@ -8,9 +8,9 @@ from detector.base_detector import BaseDetector
 from domain.models import BoundingBox, DetectedObject
 
 
-class YOLO26Detector(BaseDetector):
+class YOLODetector(BaseDetector):
     """
-    YOLO26 implementation of the BaseDetector using Ultralytics API.
+    Ultralytics detector; the configured checkpoint selects the YOLO architecture.
     """
 
     def __init__(self):
@@ -18,7 +18,7 @@ class YOLO26Detector(BaseDetector):
 
     def load_model(self) -> None:
         """
-        Loads the YOLO26 model using configuration from core.config.
+        Loads the configured YOLO checkpoint.
         """
         # Initialize the YOLO model from Ultralytics API
         self.model = YOLO(config.DETECTOR_MODEL_PATH)
@@ -36,7 +36,7 @@ class YOLO26Detector(BaseDetector):
 
     def detect(self, image: Union[np.ndarray, str]) -> List[DetectedObject]:
         """
-        Runs YOLO26 inference on the provided image.
+        Runs the configured YOLO model on the provided image.
         """
         if self.model is None:
             raise RuntimeError("Model is not loaded. Call load_model() first.")
@@ -46,6 +46,7 @@ class YOLO26Detector(BaseDetector):
             source=self._to_ultralytics_bgr(image),
             conf=config.DETECTOR_CONF_THRESHOLD,
             imgsz=config.DETECTOR_IMAGE_SIZE,
+            max_det=config.DETECTOR_MAX_DETECTIONS,
             device=config.DETECTOR_DEVICE,
             verbose=False,
         )

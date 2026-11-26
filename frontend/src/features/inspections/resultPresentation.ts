@@ -6,21 +6,21 @@ import type { ProductResponse } from "../../api/products";
 export const blockStatusColor = (status?: string | null) => {
   switch (status) {
     case "CORRECT":
-      return "#059669";
+      return "#39ff14";
     case "MISPLACED":
-      return "#d97706";
+      return "#ffb000";
     case "MISSING":
-      return "#dc2626";
+      return "#ff375f";
     case "EXTRA":
-      return "#7c3aed";
+      return "#ff2bd6";
     case "AMBIGUOUS":
-      return "#0284c7";
+      return "#38bdf8";
     case "UNAVAILABLE":
-      return "#71717a";
+      return "#e2e8f0";
     case "UNKNOWN":
-      return "#475569";
+      return "#00e5ff";
     default:
-      return "#0F766E";
+      return "#00e5ff";
   }
 };
 

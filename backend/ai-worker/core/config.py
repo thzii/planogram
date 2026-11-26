@@ -4,12 +4,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class AppConfig(BaseSettings):
     # Detector Configuration
-    DETECTOR_MODEL_PATH: str = "models/sku110k-yolo11-n640.pt"
+    DETECTOR_MODEL_PATH: str = "models/sku110k_yolo11m_v1.pt"
+    DETECTOR_MODEL_VERSION: str = "YOLO11m-SKU110K-v1"
     DETECTOR_CONF_THRESHOLD: float = 0.5
-    # This SKU110K checkpoint splits large bottle facings into neck/label boxes
-    # at 640+. Calibrated at 448 on the local two-shelf bottle regression image.
-    # Keep configurable for shelves with smaller, more densely packed products.
-    DETECTOR_IMAGE_SIZE: int = 448
+    # Match the custom SKU-110K model's training/evaluation resolution.
+    DETECTOR_IMAGE_SIZE: int = 960
+    DETECTOR_MAX_DETECTIONS: int = 1000
     DETECTOR_DEVICE: str = "cpu"  # 'cpu', 'cuda', or 'mps'
 
     # Recognizer Configuration

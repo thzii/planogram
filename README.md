@@ -11,11 +11,10 @@ retailvision/
 |-- frontend/                   React, TypeScript, and Vite
 |-- backend/
 |   |-- planogram-backend/      Spring Boot API and canonical SQL schema
-|   `-- ai-worker/              Kafka worker, YOLO, DINOv2, and comparator
+|   `-- ai-worker/              Worker, custom YOLO11m, reports, training, and DINOv2
 |-- scripts/local-dev/          Local setup, startup, status, backup, and stop scripts
 |-- docs/                       Project decisions, audit, and verification reports
-|-- data/                       Local datasets (ignored by Git)
-`-- detector/                   Local training artifacts (ignored by Git)
+`-- data/                       Local datasets (ignored by Git)
 ```
 
 The canonical database definition is
@@ -40,7 +39,7 @@ Source cleanup progress and current verification limits are recorded in
 - Python 3.12
 - Node.js 24 and npm
 - Local YOLO checkpoint at
-  `backend/ai-worker/models/sku110k-yolo11-n640.pt`
+  `backend/ai-worker/models/sku110k_yolo11m_v1.pt`
 
 Check the required tools:
 

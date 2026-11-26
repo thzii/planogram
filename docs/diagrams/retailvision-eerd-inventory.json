@@ -1,0 +1,6114 @@
+{
+  "sql": {
+    "organization": {
+      "fields": [
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "OrgID             VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "OrgName",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "OrgName           VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "ContactName",
+          "type": "VARCHAR(150)",
+          "nullable": true,
+          "definition": "ContactName       VARCHAR(150) NULL"
+        },
+        {
+          "name": "ContactEmail",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "definition": "ContactEmail      VARCHAR(255) NULL"
+        },
+        {
+          "name": "ContactPhone",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "definition": "ContactPhone      VARCHAR(30)  NULL"
+        },
+        {
+          "name": "SubscriptionPlan",
+          "type": "ENUM('TRIAL', 'PREMIUM')",
+          "nullable": false,
+          "definition": "SubscriptionPlan  ENUM('TRIAL', 'PREMIUM') NOT NULL DEFAULT 'TRIAL'"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED')",
+          "nullable": false,
+          "definition": "Status            ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED') NOT NULL DEFAULT 'ACTIVE'"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy         VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy         VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "OrgID"
+      ],
+      "unique": {},
+      "indexes": {
+        "idx_organization_status": [
+          "Status"
+        ],
+        "idx_organization_plan": [
+          "SubscriptionPlan"
+        ]
+      }
+    },
+    "store": {
+      "fields": [
+        {
+          "name": "StoreID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "StoreID       VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "OrgID         VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "StoreCode",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "definition": "StoreCode     VARCHAR(100) NULL"
+        },
+        {
+          "name": "StoreName",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "StoreName     VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "Address",
+          "type": "VARCHAR(500)",
+          "nullable": true,
+          "definition": "Address       VARCHAR(500) NULL"
+        },
+        {
+          "name": "Region",
+          "type": "VARCHAR(150)",
+          "nullable": true,
+          "definition": "Region        VARCHAR(150) NULL"
+        },
+        {
+          "name": "GPS_Lat",
+          "type": "DECIMAL(10, 7)",
+          "nullable": true,
+          "definition": "GPS_Lat       DECIMAL(10, 7) NULL"
+        },
+        {
+          "name": "GPS_Long",
+          "type": "DECIMAL(10, 7)",
+          "nullable": true,
+          "definition": "GPS_Long      DECIMAL(10, 7) NULL"
+        },
+        {
+          "name": "OwnerName",
+          "type": "VARCHAR(150)",
+          "nullable": true,
+          "definition": "OwnerName     VARCHAR(150) NULL"
+        },
+        {
+          "name": "OwnerPhone",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "definition": "OwnerPhone    VARCHAR(30) NULL"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "definition": "IsActive      BOOLEAN NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy     VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy     VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "StoreID"
+      ],
+      "unique": {
+        "uq_store_org_code": [
+          "OrgID",
+          "StoreCode"
+        ]
+      },
+      "indexes": {
+        "idx_store_org": [
+          "OrgID"
+        ],
+        "idx_store_active": [
+          "IsActive"
+        ],
+        "idx_store_region": [
+          "Region"
+        ]
+      }
+    },
+    "user": {
+      "fields": [
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "UserID        VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "OrgID         VARCHAR(64)  NULL"
+        },
+        {
+          "name": "Role",
+          "type": "ENUM('SYSTEM_ADMIN', 'ADMIN', 'SALES_MANAGER', 'FIELD_AGENT')",
+          "nullable": false,
+          "definition": "Role          ENUM('SYSTEM_ADMIN', 'ADMIN', 'SALES_MANAGER', 'FIELD_AGENT') NOT NULL"
+        },
+        {
+          "name": "Username",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "definition": "Username      VARCHAR(100) NOT NULL"
+        },
+        {
+          "name": "PasswordHash",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "PasswordHash  VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "FullName",
+          "type": "VARCHAR(200)",
+          "nullable": false,
+          "definition": "FullName      VARCHAR(200) NOT NULL"
+        },
+        {
+          "name": "Email",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "definition": "Email         VARCHAR(255) NULL"
+        },
+        {
+          "name": "Phone",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "definition": "Phone         VARCHAR(30)  NULL"
+        },
+        {
+          "name": "LastLoginAt",
+          "type": "DATETIME",
+          "nullable": true,
+          "definition": "LastLoginAt   DATETIME NULL"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "definition": "IsActive      BOOLEAN NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy     VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy     VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "UserID"
+      ],
+      "unique": {
+        "uq_user_username": [
+          "Username"
+        ]
+      },
+      "indexes": {
+        "idx_user_org": [
+          "OrgID"
+        ],
+        "idx_user_role": [
+          "Role"
+        ],
+        "idx_user_active": [
+          "IsActive"
+        ],
+        "idx_user_email": [
+          "Email"
+        ]
+      }
+    },
+    "user_store": {
+      "fields": [
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "UserID      VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "StoreID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "StoreID     VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "AssignedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "AssignedAt  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "AssignedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "AssignedBy  VARCHAR(64) NULL"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "definition": "IsActive    BOOLEAN NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        }
+      ],
+      "pk": [
+        "UserID",
+        "StoreID"
+      ],
+      "unique": {},
+      "indexes": {
+        "idx_user_store_store": [
+          "StoreID"
+        ],
+        "idx_user_store_active": [
+          "IsActive"
+        ],
+        "idx_user_store_assigned_by": [
+          "AssignedBy"
+        ]
+      }
+    },
+    "brand": {
+      "fields": [
+        {
+          "name": "BrandID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "BrandID      VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "BrandName",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "BrandName    VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "nullable": true,
+          "definition": "Description  TEXT NULL"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "definition": "IsActive     BOOLEAN NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy    VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy    VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "BrandID"
+      ],
+      "unique": {
+        "uq_brand_name": [
+          "BrandName"
+        ]
+      },
+      "indexes": {
+        "idx_brand_active": [
+          "IsActive"
+        ]
+      }
+    },
+    "category": {
+      "fields": [
+        {
+          "name": "CategoryID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "CategoryID    VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "CategoryName",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "CategoryName  VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "nullable": true,
+          "definition": "Description   TEXT NULL"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "definition": "IsActive      BOOLEAN NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy     VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt     DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy     VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "CategoryID"
+      ],
+      "unique": {
+        "uq_category_name": [
+          "CategoryName"
+        ]
+      },
+      "indexes": {
+        "idx_category_active": [
+          "IsActive"
+        ]
+      }
+    },
+    "product": {
+      "fields": [
+        {
+          "name": "ProductID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "ProductID           VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "OrgID               VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "SKU_Code",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "definition": "SKU_Code            VARCHAR(150) NOT NULL"
+        },
+        {
+          "name": "ProductName",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "ProductName         VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "BrandID",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "BrandID             VARCHAR(64)  NULL"
+        },
+        {
+          "name": "CategoryID",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CategoryID          VARCHAR(64)  NULL"
+        },
+        {
+          "name": "Barcode",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "definition": "Barcode             VARCHAR(100) NULL"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "nullable": true,
+          "definition": "Description         TEXT NULL"
+        },
+        {
+          "name": "ThumbnailURL",
+          "type": "VARCHAR(2048)",
+          "nullable": true,
+          "definition": "ThumbnailURL        VARCHAR(2048) NULL"
+        },
+        {
+          "name": "ThumbnailObjectKey",
+          "type": "VARCHAR(1024)",
+          "nullable": true,
+          "definition": "ThumbnailObjectKey  VARCHAR(1024) NULL"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "nullable": false,
+          "definition": "IsActive            BOOLEAN NOT NULL DEFAULT TRUE"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy           VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy           VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "ProductID"
+      ],
+      "unique": {
+        "uq_product_org_sku": [
+          "OrgID",
+          "SKU_Code"
+        ]
+      },
+      "indexes": {
+        "idx_product_org": [
+          "OrgID"
+        ],
+        "idx_product_brand": [
+          "BrandID"
+        ],
+        "idx_product_category": [
+          "CategoryID"
+        ],
+        "idx_product_name": [
+          "ProductName"
+        ],
+        "idx_product_barcode": [
+          "Barcode"
+        ],
+        "idx_product_active": [
+          "IsActive"
+        ]
+      }
+    },
+    "product_image": {
+      "fields": [
+        {
+          "name": "ProductImageID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "ProductImageID    VARCHAR(64)   NOT NULL"
+        },
+        {
+          "name": "ProductID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "ProductID         VARCHAR(64)   NOT NULL"
+        },
+        {
+          "name": "ImageURL",
+          "type": "VARCHAR(2048)",
+          "nullable": false,
+          "definition": "ImageURL          VARCHAR(2048) NOT NULL"
+        },
+        {
+          "name": "ObjectKey",
+          "type": "VARCHAR(1024)",
+          "nullable": false,
+          "definition": "ObjectKey         VARCHAR(1024) NOT NULL"
+        },
+        {
+          "name": "OriginalFileName",
+          "type": "VARCHAR(255)",
+          "nullable": true,
+          "definition": "OriginalFileName  VARCHAR(255) NULL"
+        },
+        {
+          "name": "MimeType",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "definition": "MimeType          VARCHAR(100) NULL"
+        },
+        {
+          "name": "FileSizeBytes",
+          "type": "BIGINT UNSIGNED",
+          "nullable": true,
+          "definition": "FileSizeBytes     BIGINT UNSIGNED NULL"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('ACTIVE', 'INACTIVE', 'PROCESSING', 'FAILED')",
+          "nullable": false,
+          "definition": "Status            ENUM('ACTIVE', 'INACTIVE', 'PROCESSING', 'FAILED') NOT NULL DEFAULT 'ACTIVE'"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy         VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy         VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "ProductImageID"
+      ],
+      "unique": {},
+      "indexes": {
+        "idx_product_image_product": [
+          "ProductID"
+        ],
+        "idx_product_image_status": [
+          "Status"
+        ],
+        "idx_product_image_created_by": [
+          "CreatedBy"
+        ]
+      }
+    },
+    "product_image_embedding": {
+      "fields": [
+        {
+          "name": "EmbeddingID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "EmbeddingID           VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "ProductImageID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "ProductImageID        VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "ModelName",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "definition": "ModelName             VARCHAR(150) NOT NULL"
+        },
+        {
+          "name": "ModelVersion",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "definition": "ModelVersion          VARCHAR(100) NOT NULL"
+        },
+        {
+          "name": "EmbeddingType",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "definition": "EmbeddingType         VARCHAR(100) NOT NULL DEFAULT 'IMAGE_FEATURE'"
+        },
+        {
+          "name": "VectorDimension",
+          "type": "INT UNSIGNED",
+          "nullable": false,
+          "definition": "VectorDimension       INT UNSIGNED NOT NULL"
+        },
+        {
+          "name": "EmbeddingData",
+          "type": "LONGTEXT",
+          "nullable": true,
+          "definition": "EmbeddingData         LONGTEXT NULL"
+        },
+        {
+          "name": "VectorRef",
+          "type": "VARCHAR(1024)",
+          "nullable": true,
+          "definition": "VectorRef             VARCHAR(1024) NULL"
+        },
+        {
+          "name": "PreprocessingVersion",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "definition": "PreprocessingVersion  VARCHAR(100) NOT NULL DEFAULT 'v1'"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('READY', 'PROCESSING', 'FAILED', 'INACTIVE')",
+          "nullable": false,
+          "definition": "Status                ENUM('READY', 'PROCESSING', 'FAILED', 'INACTIVE') NOT NULL DEFAULT 'PROCESSING'"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt             DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy             VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "EmbeddingID"
+      ],
+      "unique": {
+        "uq_image_model_embedding": [
+          "ProductImageID",
+          "ModelName",
+          "ModelVersion",
+          "EmbeddingType",
+          "PreprocessingVersion"
+        ]
+      },
+      "indexes": {
+        "idx_embedding_image": [
+          "ProductImageID"
+        ],
+        "idx_embedding_model": [
+          "ModelName",
+          "ModelVersion"
+        ],
+        "idx_embedding_status": [
+          "Status"
+        ]
+      }
+    },
+    "planogram": {
+      "fields": [
+        {
+          "name": "PlanogramID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "PlanogramID  VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "StoreID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "StoreID      VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "Code",
+          "type": "VARCHAR(100)",
+          "nullable": false,
+          "definition": "Code         VARCHAR(100) NOT NULL"
+        },
+        {
+          "name": "Name",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "Name         VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "nullable": true,
+          "definition": "Description  TEXT NULL"
+        },
+        {
+          "name": "ZoneCode",
+          "type": "VARCHAR(100)",
+          "nullable": true,
+          "definition": "ZoneCode     VARCHAR(100) NULL"
+        },
+        {
+          "name": "ZoneName",
+          "type": "VARCHAR(150)",
+          "nullable": true,
+          "definition": "ZoneName     VARCHAR(150) NULL"
+        },
+        {
+          "name": "ValidFrom",
+          "type": "DATE",
+          "nullable": false,
+          "definition": "ValidFrom    DATE NOT NULL"
+        },
+        {
+          "name": "ValidTo",
+          "type": "DATE",
+          "nullable": true,
+          "definition": "ValidTo      DATE NULL"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('DRAFT', 'ACTIVE', 'INACTIVE', 'EXPIRED')",
+          "nullable": false,
+          "definition": "Status       ENUM('DRAFT', 'ACTIVE', 'INACTIVE', 'EXPIRED') NOT NULL DEFAULT 'DRAFT'"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "CreatedBy    VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy    VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "PlanogramID"
+      ],
+      "unique": {
+        "uq_planogram_store_code": [
+          "StoreID",
+          "Code"
+        ]
+      },
+      "indexes": {
+        "idx_planogram_store": [
+          "StoreID"
+        ],
+        "idx_planogram_status": [
+          "Status"
+        ],
+        "idx_planogram_validity": [
+          "ValidFrom",
+          "ValidTo"
+        ],
+        "idx_planogram_created_by": [
+          "CreatedBy"
+        ]
+      }
+    },
+    "planogram_product": {
+      "fields": [
+        {
+          "name": "PlanogramProductID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "PlanogramProductID  VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "PlanogramID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "PlanogramID         VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "ProductID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "ProductID           VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "ExpectedQuantity",
+          "type": "INT UNSIGNED",
+          "nullable": false,
+          "definition": "ExpectedQuantity    INT UNSIGNED NOT NULL DEFAULT 1"
+        },
+        {
+          "name": "ExpectedRow",
+          "type": "INT UNSIGNED",
+          "nullable": true,
+          "definition": "ExpectedRow         INT UNSIGNED NULL"
+        },
+        {
+          "name": "ExpectedOrder",
+          "type": "INT UNSIGNED",
+          "nullable": true,
+          "definition": "ExpectedOrder       INT UNSIGNED NULL"
+        },
+        {
+          "name": "ExpectedPosition",
+          "type": "VARCHAR(150)",
+          "nullable": true,
+          "definition": "ExpectedPosition    VARCHAR(150) NULL"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "CreatedBy           VARCHAR(64) NULL"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "UpdatedBy           VARCHAR(64) NULL"
+        }
+      ],
+      "pk": [
+        "PlanogramProductID"
+      ],
+      "unique": {},
+      "indexes": {
+        "idx_planogram_product_planogram": [
+          "PlanogramID"
+        ],
+        "idx_planogram_product_product": [
+          "ProductID"
+        ],
+        "idx_planogram_product_lookup": [
+          "PlanogramID",
+          "ProductID"
+        ]
+      }
+    },
+    "user_session": {
+      "fields": [
+        {
+          "name": "SessionID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "SessionID         VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "UserID            VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "RefreshTokenHash",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "RefreshTokenHash  VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "ExpiresAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "ExpiresAt         DATETIME NOT NULL"
+        },
+        {
+          "name": "RevokedAt",
+          "type": "DATETIME",
+          "nullable": true,
+          "definition": "RevokedAt         DATETIME NULL"
+        },
+        {
+          "name": "DeviceInfo",
+          "type": "VARCHAR(500)",
+          "nullable": true,
+          "definition": "DeviceInfo        VARCHAR(500) NULL"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt         DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        }
+      ],
+      "pk": [
+        "SessionID"
+      ],
+      "unique": {
+        "uq_user_session_token": [
+          "RefreshTokenHash"
+        ]
+      },
+      "indexes": {
+        "idx_user_session_user": [
+          "UserID"
+        ],
+        "idx_user_session_expiry": [
+          "ExpiresAt"
+        ],
+        "idx_user_session_revoked": [
+          "RevokedAt"
+        ]
+      }
+    },
+    "password_reset_token": {
+      "fields": [
+        {
+          "name": "ResetTokenID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "ResetTokenID  VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "UserID        VARCHAR(64) NOT NULL"
+        },
+        {
+          "name": "TokenHash",
+          "type": "CHAR(64)",
+          "nullable": false,
+          "definition": "TokenHash     CHAR(64) NOT NULL"
+        },
+        {
+          "name": "ExpiresAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "ExpiresAt     DATETIME NOT NULL"
+        },
+        {
+          "name": "UsedAt",
+          "type": "DATETIME",
+          "nullable": true,
+          "definition": "UsedAt        DATETIME NULL"
+        },
+        {
+          "name": "RequestedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "RequestedAt   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        }
+      ],
+      "pk": [
+        "ResetTokenID"
+      ],
+      "unique": {
+        "uq_password_reset_token_hash": [
+          "TokenHash"
+        ]
+      },
+      "indexes": {
+        "idx_password_reset_token_user": [
+          "UserID"
+        ],
+        "idx_password_reset_token_expiry": [
+          "ExpiresAt"
+        ]
+      }
+    },
+    "organization_registration": {
+      "fields": [
+        {
+          "name": "RegistrationID",
+          "type": "VARCHAR(64)",
+          "nullable": false,
+          "definition": "RegistrationID   VARCHAR(64)  NOT NULL"
+        },
+        {
+          "name": "OrgName",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "OrgName          VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "ContactName",
+          "type": "VARCHAR(150)",
+          "nullable": false,
+          "definition": "ContactName      VARCHAR(150) NOT NULL"
+        },
+        {
+          "name": "ContactEmail",
+          "type": "VARCHAR(255)",
+          "nullable": false,
+          "definition": "ContactEmail     VARCHAR(255) NOT NULL"
+        },
+        {
+          "name": "ContactPhone",
+          "type": "VARCHAR(30)",
+          "nullable": true,
+          "definition": "ContactPhone     VARCHAR(30)  NULL"
+        },
+        {
+          "name": "RequestedPlan",
+          "type": "ENUM('TRIAL', 'PREMIUM')",
+          "nullable": false,
+          "definition": "RequestedPlan    ENUM('TRIAL', 'PREMIUM') NOT NULL DEFAULT 'TRIAL'"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('PENDING', 'APPROVED', 'REJECTED')",
+          "nullable": false,
+          "definition": "Status           ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING'"
+        },
+        {
+          "name": "ReviewedBy",
+          "type": "VARCHAR(64)",
+          "nullable": true,
+          "definition": "ReviewedBy       VARCHAR(64) NULL"
+        },
+        {
+          "name": "ReviewedAt",
+          "type": "DATETIME",
+          "nullable": true,
+          "definition": "ReviewedAt       DATETIME NULL"
+        },
+        {
+          "name": "RejectionReason",
+          "type": "TEXT",
+          "nullable": true,
+          "definition": "RejectionReason  TEXT NULL"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "CreatedAt        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "nullable": false,
+          "definition": "UpdatedAt        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+        }
+      ],
+      "pk": [
+        "RegistrationID"
+      ],
+      "unique": {},
+      "indexes": {
+        "idx_registration_status": [
+          "Status"
+        ],
+        "idx_registration_email": [
+          "ContactEmail"
+        ],
+        "idx_registration_reviewed_by": [
+          "ReviewedBy"
+        ]
+      }
+    }
+  },
+  "foreign_keys": [
+    {
+      "name": "fk_store_organization",
+      "child": "store",
+      "column": "OrgID",
+      "parent": "organization",
+      "parent_column": "OrgID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_user_organization",
+      "child": "user",
+      "column": "OrgID",
+      "parent": "organization",
+      "parent_column": "OrgID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_user_store_user",
+      "child": "user_store",
+      "column": "UserID",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_user_store_store",
+      "child": "user_store",
+      "column": "StoreID",
+      "parent": "store",
+      "parent_column": "StoreID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_user_store_assigned_by",
+      "child": "user_store",
+      "column": "AssignedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_product_organization",
+      "child": "product",
+      "column": "OrgID",
+      "parent": "organization",
+      "parent_column": "OrgID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_product_brand",
+      "child": "product",
+      "column": "BrandID",
+      "parent": "brand",
+      "parent_column": "BrandID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_product_category",
+      "child": "product",
+      "column": "CategoryID",
+      "parent": "category",
+      "parent_column": "CategoryID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_product_image_product",
+      "child": "product_image",
+      "column": "ProductID",
+      "parent": "product",
+      "parent_column": "ProductID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_embedding_product_image",
+      "child": "product_image_embedding",
+      "column": "ProductImageID",
+      "parent": "product_image",
+      "parent_column": "ProductImageID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_planogram_store",
+      "child": "planogram",
+      "column": "StoreID",
+      "parent": "store",
+      "parent_column": "StoreID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_planogram_product_planogram",
+      "child": "planogram_product",
+      "column": "PlanogramID",
+      "parent": "planogram",
+      "parent_column": "PlanogramID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_planogram_product_product",
+      "child": "planogram_product",
+      "column": "ProductID",
+      "parent": "product",
+      "parent_column": "ProductID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_user_session_user",
+      "child": "user_session",
+      "column": "UserID",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_password_reset_token_user",
+      "child": "password_reset_token",
+      "column": "UserID",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_registration_reviewed_by",
+      "child": "organization_registration",
+      "column": "ReviewedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_organization_created_by",
+      "child": "organization",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_organization_updated_by",
+      "child": "organization",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_store_created_by",
+      "child": "store",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_store_updated_by",
+      "child": "store",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_user_created_by",
+      "child": "user",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_user_updated_by",
+      "child": "user",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_brand_created_by",
+      "child": "brand",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_brand_updated_by",
+      "child": "brand",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_category_created_by",
+      "child": "category",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_category_updated_by",
+      "child": "category",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_product_created_by",
+      "child": "product",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_product_updated_by",
+      "child": "product",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_product_image_created_by",
+      "child": "product_image",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_product_image_updated_by",
+      "child": "product_image",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_embedding_created_by",
+      "child": "product_image_embedding",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_planogram_created_by",
+      "child": "planogram",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "RESTRICT"
+    },
+    {
+      "name": "fk_planogram_updated_by",
+      "child": "planogram",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_planogram_product_created_by",
+      "child": "planogram_product",
+      "column": "CreatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    },
+    {
+      "name": "fk_planogram_product_updated_by",
+      "child": "planogram_product",
+      "column": "UpdatedBy",
+      "parent": "user",
+      "parent_column": "UserID",
+      "on_update": "CASCADE",
+      "on_delete": "SET NULL"
+    }
+  ],
+  "conceptual_weak_entities": {
+    "product": {
+      "owner": "organization",
+      "owner_column": "OrgID",
+      "partial_key": [
+        "SKU_Code"
+      ],
+      "identifying_fk": "fk_product_organization"
+    },
+    "planogram": {
+      "owner": "store",
+      "owner_column": "StoreID",
+      "partial_key": [
+        "Code"
+      ],
+      "identifying_fk": "fk_planogram_store"
+    }
+  },
+  "java_classes": {
+    "SystemAuditLog": {
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "java_name": "id",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Id"
+        },
+        {
+          "name": "ActionType",
+          "type": "String",
+          "java_name": "actionType",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"ActionType\")"
+        },
+        {
+          "name": "PerformedBy",
+          "type": "String",
+          "java_name": "performedBy",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"PerformedBy\")"
+        },
+        {
+          "name": "TargetEntity",
+          "type": "String",
+          "java_name": "targetEntity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"TargetEntity\")"
+        },
+        {
+          "name": "PreviousState",
+          "type": "Map<String, Object>",
+          "java_name": "previousState",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"PreviousState\")"
+        },
+        {
+          "name": "NewState",
+          "type": "Map<String, Object>",
+          "java_name": "newState",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"NewState\")"
+        },
+        {
+          "name": "Timestamp",
+          "type": "Date",
+          "java_name": "timestamp",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Timestamp\")"
+        }
+      ],
+      "collection": "SYSTEM_AUDIT_LOG",
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/audit/document/SystemAuditLog.java"
+    },
+    "AnalysisSession": {
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "java_name": "id",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Id"
+        },
+        {
+          "name": "SessionID",
+          "type": "String",
+          "java_name": "sessionId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"SessionID\")"
+        },
+        {
+          "name": "Status",
+          "type": "String",
+          "java_name": "status",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Status\")"
+        },
+        {
+          "name": "AiModelVersion",
+          "type": "String",
+          "java_name": "aiModelVersion",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"AiModelVersion\")"
+        },
+        {
+          "name": "TotalComplianceScore",
+          "type": "Double",
+          "java_name": "totalComplianceScore",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"TotalComplianceScore\")"
+        },
+        {
+          "name": "recognitionScore",
+          "type": "Double",
+          "java_name": "recognitionScore",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "complianceResult",
+          "type": "ComplianceResult",
+          "java_name": "complianceResult",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "failureReason",
+          "type": "String",
+          "java_name": "failureReason",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "ComplianceGrade",
+          "type": "String",
+          "java_name": "complianceGrade",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"ComplianceGrade\")"
+        },
+        {
+          "name": "ProcessingTimeMs",
+          "type": "Long",
+          "java_name": "processingTimeMs",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"ProcessingTimeMs\")"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "Instant",
+          "java_name": "createdAt",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"CreatedAt\")"
+        },
+        {
+          "name": "CompletedAt",
+          "type": "Instant",
+          "java_name": "completedAt",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"CompletedAt\")"
+        },
+        {
+          "name": "Zone_X1",
+          "type": "Integer",
+          "java_name": "zoneX1",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Zone_X1\")"
+        },
+        {
+          "name": "Zone_Y1",
+          "type": "Integer",
+          "java_name": "zoneY1",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Zone_Y1\")"
+        },
+        {
+          "name": "Zone_X2",
+          "type": "Integer",
+          "java_name": "zoneX2",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Zone_X2\")"
+        },
+        {
+          "name": "Zone_Y2",
+          "type": "Integer",
+          "java_name": "zoneY2",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Zone_Y2\")"
+        },
+        {
+          "name": "Context",
+          "type": "SessionContext",
+          "java_name": "context",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Context\")"
+        },
+        {
+          "name": "MediaAsset",
+          "type": "MediaAsset",
+          "java_name": "mediaAsset",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"MediaAsset\")"
+        },
+        {
+          "name": "InspectionSnapshot",
+          "type": "InspectionSnapshot",
+          "java_name": "inspectionSnapshot",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"InspectionSnapshot\")"
+        },
+        {
+          "name": "DetectedObject",
+          "type": "List<DetectedObject>",
+          "java_name": "detectedObjects",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"DetectedObject\")"
+        },
+        {
+          "name": "SessionKpiResult",
+          "type": "List<SessionKpiResult>",
+          "java_name": "sessionKpiResults",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"SessionKpiResult\")"
+        },
+        {
+          "name": "MetricLog",
+          "type": "List<MetricLog>",
+          "java_name": "metricLogs",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"MetricLog\")"
+        },
+        {
+          "name": "BrandSummaryReport",
+          "type": "List<BrandSummary>",
+          "java_name": "brandSummaryReports",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"BrandSummaryReport\")"
+        }
+      ],
+      "collection": "ANALYSIS_SESSION",
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/AnalysisSession.java"
+    },
+    "UserAnnotation": {
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "java_name": "id",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Id"
+        },
+        {
+          "name": "SessionID",
+          "type": "String",
+          "java_name": "sessionId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"SessionID\")"
+        },
+        {
+          "name": "OrgID",
+          "type": "String",
+          "java_name": "orgId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"OrgID\")"
+        },
+        {
+          "name": "AnnotatedBy",
+          "type": "String",
+          "java_name": "annotatedBy",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"AnnotatedBy\")"
+        },
+        {
+          "name": "BBox_X",
+          "type": "Integer",
+          "java_name": "bboxX",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"BBox_X\")"
+        },
+        {
+          "name": "BBox_Y",
+          "type": "Integer",
+          "java_name": "bboxY",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"BBox_Y\")"
+        },
+        {
+          "name": "BBox_W",
+          "type": "Integer",
+          "java_name": "bboxW",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"BBox_W\")"
+        },
+        {
+          "name": "BBox_H",
+          "type": "Integer",
+          "java_name": "bboxH",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"BBox_H\")"
+        },
+        {
+          "name": "UserSuggested_ProductID",
+          "type": "String",
+          "java_name": "userSuggestedProductId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"UserSuggested_ProductID\")"
+        },
+        {
+          "name": "Status",
+          "type": "String",
+          "java_name": "status",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Status\")"
+        },
+        {
+          "name": "ReviewedBy",
+          "type": "String",
+          "java_name": "reviewedBy",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"ReviewedBy\")"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "Date",
+          "java_name": "createdAt",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"CreatedAt\")"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "Date",
+          "java_name": "updatedAt",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"UpdatedAt\")"
+        }
+      ],
+      "collection": "USER_ANNOTATION",
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/UserAnnotation.java"
+    },
+    "BrandSummary": {
+      "fields": [
+        {
+          "name": "BrandName",
+          "type": "String",
+          "java_name": "brandName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"brandName\")\n    @Field(\"BrandName\")"
+        },
+        {
+          "name": "TotalFacing",
+          "type": "Integer",
+          "java_name": "totalFacing",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"totalFacing\")\n    @Field(\"TotalFacing\")"
+        },
+        {
+          "name": "ByCategory",
+          "type": "List<CategoryFacing>",
+          "java_name": "byCategory",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"byCategory\")\n    @Field(\"ByCategory\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/BrandSummary.java"
+    },
+    "CategoryFacing": {
+      "fields": [
+        {
+          "name": "CategoryName",
+          "type": "String",
+          "java_name": "categoryName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"categoryName\")\n        @Field(\"CategoryName\")"
+        },
+        {
+          "name": "FacingCount",
+          "type": "Integer",
+          "java_name": "facingCount",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"facingCount\")\n        @Field(\"FacingCount\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/BrandSummary.java"
+    },
+    "ComplianceResult": {
+      "fields": [
+        {
+          "name": "modelVersion",
+          "type": "String",
+          "java_name": "modelVersion",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "comparatorVersion",
+          "type": "String",
+          "java_name": "comparatorVersion",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "scoreScope",
+          "type": "String",
+          "java_name": "scoreScope",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "blockComplianceStatus",
+          "type": "String",
+          "java_name": "blockComplianceStatus",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "blockComplianceScore",
+          "type": "Double",
+          "java_name": "blockComplianceScore",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "totalExpectedBlocks",
+          "type": "Integer",
+          "java_name": "totalExpectedBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "totalObservedBlocks",
+          "type": "Integer",
+          "java_name": "totalObservedBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "totalEvaluatableExpectedBlocks",
+          "type": "Integer",
+          "java_name": "totalEvaluatableExpectedBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "correctBlocks",
+          "type": "Integer",
+          "java_name": "correctBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "missingBlocks",
+          "type": "Integer",
+          "java_name": "missingBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "misplacedBlocks",
+          "type": "Integer",
+          "java_name": "misplacedBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "extraBlocks",
+          "type": "Integer",
+          "java_name": "extraBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "unknownObjects",
+          "type": "Integer",
+          "java_name": "unknownObjects",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "ambiguousBlocks",
+          "type": "Integer",
+          "java_name": "ambiguousBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "unevaluableBlocks",
+          "type": "Integer",
+          "java_name": "unevaluableBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "quantityScore",
+          "type": "Double",
+          "java_name": "quantityScore",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedUnits",
+          "type": "Integer",
+          "java_name": "expectedUnits",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "matchedUnits",
+          "type": "Integer",
+          "java_name": "matchedUnits",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "missingUnits",
+          "type": "Integer",
+          "java_name": "missingUnits",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "extraUnits",
+          "type": "Integer",
+          "java_name": "extraUnits",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "unknownCount",
+          "type": "Integer",
+          "java_name": "unknownCount",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "missingProductCount",
+          "type": "Integer",
+          "java_name": "missingProductCount",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "misplacedCount",
+          "type": "Integer",
+          "java_name": "misplacedCount",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "rowInferenceMethod",
+          "type": "String",
+          "java_name": "rowInferenceMethod",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "orderInferenceMethod",
+          "type": "String",
+          "java_name": "orderInferenceMethod",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "limitations",
+          "type": "List<String>",
+          "java_name": "limitations",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "evaluationLimitations",
+          "type": "List<String>",
+          "java_name": "evaluationLimitations",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "products",
+          "type": "List<ProductResult>",
+          "java_name": "products",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedBlocks",
+          "type": "List<ExpectedBlockResult>",
+          "java_name": "expectedBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedBlocks",
+          "type": "List<ObservedBlockResult>",
+          "java_name": "observedBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "matchedBlocks",
+          "type": "List<MatchedBlockResult>",
+          "java_name": "matchedBlocks",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ComplianceResult.java"
+    },
+    "ProductResult": {
+      "fields": [
+        {
+          "name": "productId",
+          "type": "String",
+          "java_name": "productId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "productName",
+          "type": "String",
+          "java_name": "productName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedQuantity",
+          "type": "Integer",
+          "java_name": "expectedQuantity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "actualQuantity",
+          "type": "Integer",
+          "java_name": "actualQuantity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "java_name": "expectedRow",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "java_name": "expectedOrder",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedPosition",
+          "type": "String",
+          "java_name": "expectedPosition",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedRows",
+          "type": "List<Integer>",
+          "java_name": "observedRows",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedOrders",
+          "type": "List<Integer>",
+          "java_name": "observedOrders",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "missingQuantity",
+          "type": "Integer",
+          "java_name": "missingQuantity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "extraQuantity",
+          "type": "Integer",
+          "java_name": "extraQuantity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "java_name": "status",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "placementStatus",
+          "type": "String",
+          "java_name": "placementStatus",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ComplianceResult.java"
+    },
+    "ExpectedBlockResult": {
+      "fields": [
+        {
+          "name": "expectedBlockId",
+          "type": "String",
+          "java_name": "expectedBlockId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "planogramProductId",
+          "type": "String",
+          "java_name": "planogramProductId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "java_name": "productId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "productName",
+          "type": "String",
+          "java_name": "productName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "java_name": "expectedRow",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "java_name": "expectedOrder",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedQuantity",
+          "type": "Integer",
+          "java_name": "expectedQuantity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedPosition",
+          "type": "String",
+          "java_name": "expectedPosition",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "java_name": "status",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "matchedObservedBlockId",
+          "type": "String",
+          "java_name": "matchedObservedBlockId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "reason",
+          "type": "String",
+          "java_name": "reason",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "evaluable",
+          "type": "Boolean",
+          "java_name": "evaluable",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ComplianceResult.java"
+    },
+    "ObservedBlockResult": {
+      "fields": [
+        {
+          "name": "observedBlockId",
+          "type": "String",
+          "java_name": "observedBlockId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "java_name": "productId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedRow",
+          "type": "Integer",
+          "java_name": "observedRow",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "inferredGroupIndex",
+          "type": "Integer",
+          "java_name": "inferredGroupIndex",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedOrder",
+          "type": "Integer",
+          "java_name": "observedOrder",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "actualQuantity",
+          "type": "Integer",
+          "java_name": "actualQuantity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "objectIds",
+          "type": "List<String>",
+          "java_name": "objectIds",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "boundingBoxes",
+          "type": "List<BoundingBoxSnapshot>",
+          "java_name": "boundingBoxes",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "java_name": "status",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "matchedExpectedBlockId",
+          "type": "String",
+          "java_name": "matchedExpectedBlockId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "reason",
+          "type": "String",
+          "java_name": "reason",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ComplianceResult.java"
+    },
+    "BoundingBoxSnapshot": {
+      "fields": [
+        {
+          "name": "x",
+          "type": "Double",
+          "java_name": "x",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "y",
+          "type": "Double",
+          "java_name": "y",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "w",
+          "type": "Double",
+          "java_name": "w",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "h",
+          "type": "Double",
+          "java_name": "h",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ComplianceResult.java"
+    },
+    "MatchedBlockResult": {
+      "fields": [
+        {
+          "name": "expectedBlockId",
+          "type": "String",
+          "java_name": "expectedBlockId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedBlockId",
+          "type": "String",
+          "java_name": "observedBlockId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "java_name": "productId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "java_name": "expectedRow",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "java_name": "expectedOrder",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedRow",
+          "type": "Integer",
+          "java_name": "observedRow",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "observedOrder",
+          "type": "Integer",
+          "java_name": "observedOrder",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "java_name": "status",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "reason",
+          "type": "String",
+          "java_name": "reason",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ComplianceResult.java"
+    },
+    "DetectedObject": {
+      "fields": [
+        {
+          "name": "ObjectID",
+          "type": "String",
+          "java_name": "objectId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"objectID\")\n    @Field(\"ObjectID\")"
+        },
+        {
+          "name": "ProductID",
+          "type": "String",
+          "java_name": "productId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"productID\")\n    @Field(\"ProductID\")"
+        },
+        {
+          "name": "ObjectType",
+          "type": "String",
+          "java_name": "objectType",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"objectType\")\n    @Field(\"ObjectType\")"
+        },
+        {
+          "name": "DetectedRowIndex",
+          "type": "Integer",
+          "java_name": "detectedRowIndex",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"detectedRowIndex\")\n    @Field(\"DetectedRowIndex\")"
+        },
+        {
+          "name": "detectedOrderIndex",
+          "type": "Integer",
+          "java_name": "detectedOrderIndex",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "recognitionSimilarity",
+          "type": "Double",
+          "java_name": "recognitionSimilarity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "complianceStatus",
+          "type": "String",
+          "java_name": "complianceStatus",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "BBox_X",
+          "type": "Integer",
+          "java_name": "bboxX",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"bboxX\")\n    @Field(\"BBox_X\")"
+        },
+        {
+          "name": "BBox_Y",
+          "type": "Integer",
+          "java_name": "bboxY",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"bboxY\")\n    @Field(\"BBox_Y\")"
+        },
+        {
+          "name": "BBox_W",
+          "type": "Integer",
+          "java_name": "bboxW",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"bboxW\")\n    @Field(\"BBox_W\")"
+        },
+        {
+          "name": "BBox_H",
+          "type": "Integer",
+          "java_name": "bboxH",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"bboxH\")\n    @Field(\"BBox_H\")"
+        },
+        {
+          "name": "ConfidenceScore",
+          "type": "Double",
+          "java_name": "confidenceScore",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"confidenceScore\")\n    @Field(\"ConfidenceScore\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/DetectedObject.java"
+    },
+    "InspectionSnapshot": {
+      "fields": [
+        {
+          "name": "snapshotVersion",
+          "type": "String",
+          "java_name": "snapshotVersion",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "capturedAt",
+          "type": "Instant",
+          "java_name": "capturedAt",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "storeId",
+          "type": "String",
+          "java_name": "storeId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "storeCode",
+          "type": "String",
+          "java_name": "storeCode",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "storeName",
+          "type": "String",
+          "java_name": "storeName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "planogramId",
+          "type": "String",
+          "java_name": "planogramId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "planogramCode",
+          "type": "String",
+          "java_name": "planogramCode",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "planogramName",
+          "type": "String",
+          "java_name": "planogramName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "planogramDescription",
+          "type": "String",
+          "java_name": "planogramDescription",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "zoneCode",
+          "type": "String",
+          "java_name": "zoneCode",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "zoneName",
+          "type": "String",
+          "java_name": "zoneName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "validFrom",
+          "type": "LocalDate",
+          "java_name": "validFrom",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "validTo",
+          "type": "LocalDate",
+          "java_name": "validTo",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "planogramStatus",
+          "type": "String",
+          "java_name": "planogramStatus",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "layout",
+          "type": "LayoutSnapshot",
+          "java_name": "layout",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "products",
+          "type": "List<ProductBlockSnapshot>",
+          "java_name": "products",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "competitorProductIds",
+          "type": "List<String>",
+          "java_name": "competitorProductIds",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "kpiRules",
+          "type": "Map<String, Object>",
+          "java_name": "kpiRules",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "targetMetrics",
+          "type": "Map<String, Object>",
+          "java_name": "targetMetrics",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/InspectionSnapshot.java"
+    },
+    "LayoutSnapshot": {
+      "fields": [
+        {
+          "name": "rows",
+          "type": "Integer",
+          "java_name": "rows",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "columns",
+          "type": "Integer",
+          "java_name": "columns",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/InspectionSnapshot.java"
+    },
+    "ProductBlockSnapshot": {
+      "fields": [
+        {
+          "name": "planogramProductId",
+          "type": "String",
+          "java_name": "planogramProductId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "java_name": "productId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "skuCode",
+          "type": "String",
+          "java_name": "skuCode",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "productName",
+          "type": "String",
+          "java_name": "productName",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedQuantity",
+          "type": "Integer",
+          "java_name": "expectedQuantity",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "java_name": "expectedRow",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "java_name": "expectedOrder",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "expectedPosition",
+          "type": "String",
+          "java_name": "expectedPosition",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/InspectionSnapshot.java"
+    },
+    "MediaAsset": {
+      "fields": [
+        {
+          "name": "OriginalImageUrl",
+          "type": "String",
+          "java_name": "originalImageUrl",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"originalImageUrl\")\n    @Field(\"OriginalImageUrl\")"
+        },
+        {
+          "name": "ResultImageUrl",
+          "type": "String",
+          "java_name": "resultImageUrl",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"resultImageUrl\")\n    @Field(\"ResultImageUrl\")"
+        },
+        {
+          "name": "FileSize",
+          "type": "Long",
+          "java_name": "fileSize",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"fileSize\")\n    @Field(\"FileSize\")"
+        },
+        {
+          "name": "ImageWidth",
+          "type": "Integer",
+          "java_name": "imageWidth",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"imageWidth\")\n    @Field(\"ImageWidth\")"
+        },
+        {
+          "name": "ImageHeight",
+          "type": "Integer",
+          "java_name": "imageHeight",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"imageHeight\")\n    @Field(\"ImageHeight\")"
+        },
+        {
+          "name": "QualityWarnings",
+          "type": "List<String>",
+          "java_name": "qualityWarnings",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"qualityWarnings\")\n    @Field(\"QualityWarnings\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/MediaAsset.java"
+    },
+    "MetricLog": {
+      "fields": [
+        {
+          "name": "MetricType",
+          "type": "String",
+          "java_name": "metricType",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"metricType\")\n    @Field(\"MetricType\")"
+        },
+        {
+          "name": "Brand",
+          "type": "String",
+          "java_name": "brand",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"brand\")\n    @Field(\"Brand\")"
+        },
+        {
+          "name": "Category",
+          "type": "String",
+          "java_name": "category",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"category\")\n    @Field(\"Category\")"
+        },
+        {
+          "name": "ActualValue",
+          "type": "Double",
+          "java_name": "actualValue",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"actualValue\")\n    @Field(\"ActualValue\")"
+        },
+        {
+          "name": "ExpectedValue",
+          "type": "Double",
+          "java_name": "expectedValue",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"expectedValue\")\n    @Field(\"ExpectedValue\")"
+        },
+        {
+          "name": "GapValue",
+          "type": "Double",
+          "java_name": "gapValue",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"gapValue\")\n    @Field(\"GapValue\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/MetricLog.java"
+    },
+    "SessionContext": {
+      "fields": [
+        {
+          "name": "OrgID",
+          "type": "String",
+          "java_name": "orgId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"orgID\")\n    @Field(\"OrgID\")"
+        },
+        {
+          "name": "UserID",
+          "type": "String",
+          "java_name": "userId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"userID\")\n    @Field(\"UserID\")"
+        },
+        {
+          "name": "StoreID",
+          "type": "String",
+          "java_name": "storeId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"storeID\")\n    @Field(\"StoreID\")"
+        },
+        {
+          "name": "PlanogramID",
+          "type": "String",
+          "java_name": "planogramId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"planogramID\")\n    @Field(\"PlanogramID\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/SessionContext.java"
+    },
+    "SessionKpiResult": {
+      "fields": [
+        {
+          "name": "KpiType",
+          "type": "String",
+          "java_name": "kpiType",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"kpiType\")\n    @Field(\"KpiType\")"
+        },
+        {
+          "name": "Score",
+          "type": "Double",
+          "java_name": "score",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"score\")\n    @Field(\"Score\")"
+        },
+        {
+          "name": "ViolationCount",
+          "type": "Integer",
+          "java_name": "violationCount",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"violationCount\")\n    @Field(\"ViolationCount\")"
+        },
+        {
+          "name": "ViolationDetail",
+          "type": "List<ViolationDetail>",
+          "java_name": "violationDetails",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@JsonProperty(\"violationDetail\")\n    @Field(\"ViolationDetail\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/SessionKpiResult.java"
+    },
+    "ViolationDetail": {
+      "fields": [
+        {
+          "name": "IssueType",
+          "type": "String",
+          "java_name": "issueType",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"IssueType\")"
+        },
+        {
+          "name": "IssueDescription",
+          "type": "String",
+          "java_name": "issueDescription",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"IssueDescription\")"
+        },
+        {
+          "name": "CausedBy_ObjectID",
+          "type": "String",
+          "java_name": "causedByObjectId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"CausedBy_ObjectID\")"
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ViolationDetail.java"
+    },
+    "PlanogramConfig": {
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "java_name": "id",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Id"
+        },
+        {
+          "name": "OrgID",
+          "type": "String",
+          "java_name": "orgId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"OrgID\")"
+        },
+        {
+          "name": "PlanogramID",
+          "type": "String",
+          "java_name": "planogramId",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"PlanogramID\")"
+        },
+        {
+          "name": "Layout",
+          "type": "PlanogramLayout",
+          "java_name": "layout",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"Layout\")"
+        },
+        {
+          "name": "CompetitorProducts",
+          "type": "List<String>",
+          "java_name": "competitorProducts",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"CompetitorProducts\")"
+        },
+        {
+          "name": "KPIRules",
+          "type": "Map<String, Object>",
+          "java_name": "kpiRules",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"KPIRules\")"
+        },
+        {
+          "name": "TargetMetrics",
+          "type": "Map<String, Object>",
+          "java_name": "targetMetrics",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": "@Field(\"TargetMetrics\")"
+        }
+      ],
+      "collection": "PLANOGRAM_CONFIG",
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/planogram/document/PlanogramConfig.java"
+    },
+    "PlanogramLayout": {
+      "fields": [
+        {
+          "name": "rows",
+          "type": "Integer",
+          "java_name": "rows",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        },
+        {
+          "name": "columns",
+          "type": "Integer",
+          "java_name": "columns",
+          "column": null,
+          "inverse": false,
+          "embedded_id": false,
+          "annotations": ""
+        }
+      ],
+      "collection": null,
+      "table": null,
+      "extends": null,
+      "source": "backend/planogram-backend/src/main/java/com/planogram/planogrambackend/planogram/document/PlanogramLayout.java"
+    }
+  },
+  "coverage": {
+    "sql.brand": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "BrandID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s4"
+        },
+        {
+          "name": "BrandName",
+          "type": "VARCHAR(255)",
+          "shape_id": "s6"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "shape_id": "s8"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "shape_id": "s10"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s12"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s14"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s16"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s18"
+        }
+      ],
+      "entity_id": "s3"
+    },
+    "sql.category": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "CategoryID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s21"
+        },
+        {
+          "name": "CategoryName",
+          "type": "VARCHAR(255)",
+          "shape_id": "s23"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "shape_id": "s25"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "shape_id": "s27"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s29"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s31"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s33"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s35"
+        }
+      ],
+      "entity_id": "s20"
+    },
+    "sql.user_session": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "SessionID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s38"
+        },
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s40"
+        },
+        {
+          "name": "RefreshTokenHash",
+          "type": "VARCHAR(255)",
+          "shape_id": "s42"
+        },
+        {
+          "name": "ExpiresAt",
+          "type": "DATETIME",
+          "shape_id": "s44"
+        },
+        {
+          "name": "RevokedAt",
+          "type": "DATETIME",
+          "shape_id": "s46"
+        },
+        {
+          "name": "DeviceInfo",
+          "type": "VARCHAR(500)",
+          "shape_id": "s48"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s50"
+        }
+      ],
+      "entity_id": "s37"
+    },
+    "sql.password_reset_token": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "ResetTokenID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s53"
+        },
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s55"
+        },
+        {
+          "name": "TokenHash",
+          "type": "CHAR(64)",
+          "shape_id": "s57"
+        },
+        {
+          "name": "ExpiresAt",
+          "type": "DATETIME",
+          "shape_id": "s59"
+        },
+        {
+          "name": "UsedAt",
+          "type": "DATETIME",
+          "shape_id": "s61"
+        },
+        {
+          "name": "RequestedAt",
+          "type": "DATETIME",
+          "shape_id": "s63"
+        }
+      ],
+      "entity_id": "s52"
+    },
+    "sql.product": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "ProductID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s66"
+        },
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s68"
+        },
+        {
+          "name": "SKU_Code",
+          "type": "VARCHAR(150)",
+          "shape_id": "s70"
+        },
+        {
+          "name": "ProductName",
+          "type": "VARCHAR(255)",
+          "shape_id": "s72"
+        },
+        {
+          "name": "BrandID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s74"
+        },
+        {
+          "name": "CategoryID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s76"
+        },
+        {
+          "name": "Barcode",
+          "type": "VARCHAR(100)",
+          "shape_id": "s78"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "shape_id": "s80"
+        },
+        {
+          "name": "ThumbnailURL",
+          "type": "VARCHAR(2048)",
+          "shape_id": "s82"
+        },
+        {
+          "name": "ThumbnailObjectKey",
+          "type": "VARCHAR(1024)",
+          "shape_id": "s84"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "shape_id": "s86"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s88"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s90"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s92"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s94"
+        }
+      ],
+      "entity_id": "s65"
+    },
+    "sql.organization": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s97"
+        },
+        {
+          "name": "OrgName",
+          "type": "VARCHAR(255)",
+          "shape_id": "s99"
+        },
+        {
+          "name": "ContactName",
+          "type": "VARCHAR(150)",
+          "shape_id": "s101"
+        },
+        {
+          "name": "ContactEmail",
+          "type": "VARCHAR(255)",
+          "shape_id": "s103"
+        },
+        {
+          "name": "ContactPhone",
+          "type": "VARCHAR(30)",
+          "shape_id": "s105"
+        },
+        {
+          "name": "SubscriptionPlan",
+          "type": "ENUM('TRIAL', 'PREMIUM')",
+          "shape_id": "s107"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('ACTIVE', 'INACTIVE', 'SUSPENDED')",
+          "shape_id": "s109"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s111"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s113"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s115"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s117"
+        }
+      ],
+      "entity_id": "s96"
+    },
+    "sql.user": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s120"
+        },
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s122"
+        },
+        {
+          "name": "Role",
+          "type": "ENUM('SYSTEM_ADMIN', 'ADMIN', 'SALES_MANAGER', 'FIELD_AGENT')",
+          "shape_id": "s124"
+        },
+        {
+          "name": "Username",
+          "type": "VARCHAR(100)",
+          "shape_id": "s126"
+        },
+        {
+          "name": "PasswordHash",
+          "type": "VARCHAR(255)",
+          "shape_id": "s128"
+        },
+        {
+          "name": "FullName",
+          "type": "VARCHAR(200)",
+          "shape_id": "s130"
+        },
+        {
+          "name": "Email",
+          "type": "VARCHAR(255)",
+          "shape_id": "s132"
+        },
+        {
+          "name": "Phone",
+          "type": "VARCHAR(30)",
+          "shape_id": "s134"
+        },
+        {
+          "name": "LastLoginAt",
+          "type": "DATETIME",
+          "shape_id": "s136"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "shape_id": "s138"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s140"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s142"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s144"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s146"
+        }
+      ],
+      "entity_id": "s119"
+    },
+    "sql.organization_registration": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "RegistrationID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s149"
+        },
+        {
+          "name": "OrgName",
+          "type": "VARCHAR(255)",
+          "shape_id": "s151"
+        },
+        {
+          "name": "ContactName",
+          "type": "VARCHAR(150)",
+          "shape_id": "s153"
+        },
+        {
+          "name": "ContactEmail",
+          "type": "VARCHAR(255)",
+          "shape_id": "s155"
+        },
+        {
+          "name": "ContactPhone",
+          "type": "VARCHAR(30)",
+          "shape_id": "s157"
+        },
+        {
+          "name": "RequestedPlan",
+          "type": "ENUM('TRIAL', 'PREMIUM')",
+          "shape_id": "s159"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('PENDING', 'APPROVED', 'REJECTED')",
+          "shape_id": "s161"
+        },
+        {
+          "name": "ReviewedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s163"
+        },
+        {
+          "name": "ReviewedAt",
+          "type": "DATETIME",
+          "shape_id": "s165"
+        },
+        {
+          "name": "RejectionReason",
+          "type": "TEXT",
+          "shape_id": "s167"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s169"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s171"
+        }
+      ],
+      "entity_id": "s148"
+    },
+    "sql.product_image": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "ProductImageID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s174"
+        },
+        {
+          "name": "ProductID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s176"
+        },
+        {
+          "name": "ImageURL",
+          "type": "VARCHAR(2048)",
+          "shape_id": "s178"
+        },
+        {
+          "name": "ObjectKey",
+          "type": "VARCHAR(1024)",
+          "shape_id": "s180"
+        },
+        {
+          "name": "OriginalFileName",
+          "type": "VARCHAR(255)",
+          "shape_id": "s182"
+        },
+        {
+          "name": "MimeType",
+          "type": "VARCHAR(100)",
+          "shape_id": "s184"
+        },
+        {
+          "name": "FileSizeBytes",
+          "type": "BIGINT UNSIGNED",
+          "shape_id": "s186"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('ACTIVE', 'INACTIVE', 'PROCESSING', 'FAILED')",
+          "shape_id": "s188"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s190"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s192"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s194"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s196"
+        }
+      ],
+      "entity_id": "s173"
+    },
+    "sql.store": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "StoreID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s199"
+        },
+        {
+          "name": "OrgID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s201"
+        },
+        {
+          "name": "StoreCode",
+          "type": "VARCHAR(100)",
+          "shape_id": "s203"
+        },
+        {
+          "name": "StoreName",
+          "type": "VARCHAR(255)",
+          "shape_id": "s205"
+        },
+        {
+          "name": "Address",
+          "type": "VARCHAR(500)",
+          "shape_id": "s207"
+        },
+        {
+          "name": "Region",
+          "type": "VARCHAR(150)",
+          "shape_id": "s209"
+        },
+        {
+          "name": "GPS_Lat",
+          "type": "DECIMAL(10, 7)",
+          "shape_id": "s211"
+        },
+        {
+          "name": "GPS_Long",
+          "type": "DECIMAL(10, 7)",
+          "shape_id": "s213"
+        },
+        {
+          "name": "OwnerName",
+          "type": "VARCHAR(150)",
+          "shape_id": "s215"
+        },
+        {
+          "name": "OwnerPhone",
+          "type": "VARCHAR(30)",
+          "shape_id": "s217"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "shape_id": "s219"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s221"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s223"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s225"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s227"
+        }
+      ],
+      "entity_id": "s198"
+    },
+    "sql.user_store": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "UserID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s230"
+        },
+        {
+          "name": "StoreID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s232"
+        },
+        {
+          "name": "AssignedAt",
+          "type": "DATETIME",
+          "shape_id": "s234"
+        },
+        {
+          "name": "AssignedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s236"
+        },
+        {
+          "name": "IsActive",
+          "type": "BOOLEAN",
+          "shape_id": "s238"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s240"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s242"
+        }
+      ],
+      "entity_id": "s229"
+    },
+    "sql.product_image_embedding": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "EmbeddingID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s245"
+        },
+        {
+          "name": "ProductImageID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s247"
+        },
+        {
+          "name": "ModelName",
+          "type": "VARCHAR(150)",
+          "shape_id": "s249"
+        },
+        {
+          "name": "ModelVersion",
+          "type": "VARCHAR(100)",
+          "shape_id": "s251"
+        },
+        {
+          "name": "EmbeddingType",
+          "type": "VARCHAR(100)",
+          "shape_id": "s253"
+        },
+        {
+          "name": "VectorDimension",
+          "type": "INT UNSIGNED",
+          "shape_id": "s255"
+        },
+        {
+          "name": "EmbeddingData",
+          "type": "LONGTEXT",
+          "shape_id": "s257"
+        },
+        {
+          "name": "VectorRef",
+          "type": "VARCHAR(1024)",
+          "shape_id": "s259"
+        },
+        {
+          "name": "PreprocessingVersion",
+          "type": "VARCHAR(100)",
+          "shape_id": "s261"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('READY', 'PROCESSING', 'FAILED', 'INACTIVE')",
+          "shape_id": "s263"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s265"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s267"
+        }
+      ],
+      "entity_id": "s244"
+    },
+    "sql.planogram": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "PlanogramID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s270"
+        },
+        {
+          "name": "StoreID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s272"
+        },
+        {
+          "name": "Code",
+          "type": "VARCHAR(100)",
+          "shape_id": "s274"
+        },
+        {
+          "name": "Name",
+          "type": "VARCHAR(255)",
+          "shape_id": "s276"
+        },
+        {
+          "name": "Description",
+          "type": "TEXT",
+          "shape_id": "s278"
+        },
+        {
+          "name": "ZoneCode",
+          "type": "VARCHAR(100)",
+          "shape_id": "s280"
+        },
+        {
+          "name": "ZoneName",
+          "type": "VARCHAR(150)",
+          "shape_id": "s282"
+        },
+        {
+          "name": "ValidFrom",
+          "type": "DATE",
+          "shape_id": "s284"
+        },
+        {
+          "name": "ValidTo",
+          "type": "DATE",
+          "shape_id": "s286"
+        },
+        {
+          "name": "Status",
+          "type": "ENUM('DRAFT', 'ACTIVE', 'INACTIVE', 'EXPIRED')",
+          "shape_id": "s288"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s290"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s292"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s294"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s296"
+        }
+      ],
+      "entity_id": "s269"
+    },
+    "sql.planogram_product": {
+      "page": "01 · RETAILVISION — ENHANCED ENTITY–RELATIONSHIP DIAGRAM",
+      "page_id": "full-1",
+      "fields": [
+        {
+          "name": "PlanogramProductID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s299"
+        },
+        {
+          "name": "PlanogramID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s301"
+        },
+        {
+          "name": "ProductID",
+          "type": "VARCHAR(64)",
+          "shape_id": "s303"
+        },
+        {
+          "name": "ExpectedQuantity",
+          "type": "INT UNSIGNED",
+          "shape_id": "s305"
+        },
+        {
+          "name": "ExpectedRow",
+          "type": "INT UNSIGNED",
+          "shape_id": "s307"
+        },
+        {
+          "name": "ExpectedOrder",
+          "type": "INT UNSIGNED",
+          "shape_id": "s309"
+        },
+        {
+          "name": "ExpectedPosition",
+          "type": "VARCHAR(150)",
+          "shape_id": "s311"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "DATETIME",
+          "shape_id": "s313"
+        },
+        {
+          "name": "CreatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s315"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "DATETIME",
+          "shape_id": "s317"
+        },
+        {
+          "name": "UpdatedBy",
+          "type": "VARCHAR(64)",
+          "shape_id": "s319"
+        }
+      ],
+      "entity_id": "s298"
+    },
+    "mongo.PlanogramConfig": {
+      "page": "04 · MONGODB — ALL COLLECTION ATTRIBUTES",
+      "page_id": "full-4",
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "shape_id": "s866"
+        },
+        {
+          "name": "OrgID",
+          "type": "String",
+          "shape_id": "s868"
+        },
+        {
+          "name": "PlanogramID",
+          "type": "String",
+          "shape_id": "s870"
+        },
+        {
+          "name": "Layout",
+          "type": "PlanogramLayout",
+          "shape_id": "s872"
+        },
+        {
+          "name": "CompetitorProducts",
+          "type": "List<String>",
+          "shape_id": "s874"
+        },
+        {
+          "name": "KPIRules",
+          "type": "Map<String, Object>",
+          "shape_id": "s876"
+        },
+        {
+          "name": "TargetMetrics",
+          "type": "Map<String, Object>",
+          "shape_id": "s878"
+        }
+      ],
+      "entity_id": "s865"
+    },
+    "mongo.AnalysisSession": {
+      "page": "04 · MONGODB — ALL COLLECTION ATTRIBUTES",
+      "page_id": "full-4",
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "shape_id": "s882"
+        },
+        {
+          "name": "SessionID",
+          "type": "String",
+          "shape_id": "s884"
+        },
+        {
+          "name": "Status",
+          "type": "String",
+          "shape_id": "s886"
+        },
+        {
+          "name": "AiModelVersion",
+          "type": "String",
+          "shape_id": "s888"
+        },
+        {
+          "name": "TotalComplianceScore",
+          "type": "Double",
+          "shape_id": "s890"
+        },
+        {
+          "name": "recognitionScore",
+          "type": "Double",
+          "shape_id": "s892"
+        },
+        {
+          "name": "complianceResult",
+          "type": "ComplianceResult",
+          "shape_id": "s894"
+        },
+        {
+          "name": "failureReason",
+          "type": "String",
+          "shape_id": "s896"
+        },
+        {
+          "name": "ComplianceGrade",
+          "type": "String",
+          "shape_id": "s898"
+        },
+        {
+          "name": "ProcessingTimeMs",
+          "type": "Long",
+          "shape_id": "s900"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "Instant",
+          "shape_id": "s902"
+        },
+        {
+          "name": "CompletedAt",
+          "type": "Instant",
+          "shape_id": "s904"
+        },
+        {
+          "name": "Zone_X1",
+          "type": "Integer",
+          "shape_id": "s906"
+        },
+        {
+          "name": "Zone_Y1",
+          "type": "Integer",
+          "shape_id": "s908"
+        },
+        {
+          "name": "Zone_X2",
+          "type": "Integer",
+          "shape_id": "s910"
+        },
+        {
+          "name": "Zone_Y2",
+          "type": "Integer",
+          "shape_id": "s912"
+        },
+        {
+          "name": "Context",
+          "type": "SessionContext",
+          "shape_id": "s914"
+        },
+        {
+          "name": "MediaAsset",
+          "type": "MediaAsset",
+          "shape_id": "s916"
+        },
+        {
+          "name": "InspectionSnapshot",
+          "type": "InspectionSnapshot",
+          "shape_id": "s918"
+        },
+        {
+          "name": "DetectedObject",
+          "type": "List<DetectedObject>",
+          "shape_id": "s920"
+        },
+        {
+          "name": "SessionKpiResult",
+          "type": "List<SessionKpiResult>",
+          "shape_id": "s922"
+        },
+        {
+          "name": "MetricLog",
+          "type": "List<MetricLog>",
+          "shape_id": "s924"
+        },
+        {
+          "name": "BrandSummaryReport",
+          "type": "List<BrandSummary>",
+          "shape_id": "s926"
+        }
+      ],
+      "entity_id": "s881"
+    },
+    "mongo.UserAnnotation": {
+      "page": "04 · MONGODB — ALL COLLECTION ATTRIBUTES",
+      "page_id": "full-4",
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "shape_id": "s930"
+        },
+        {
+          "name": "SessionID",
+          "type": "String",
+          "shape_id": "s932"
+        },
+        {
+          "name": "OrgID",
+          "type": "String",
+          "shape_id": "s934"
+        },
+        {
+          "name": "AnnotatedBy",
+          "type": "String",
+          "shape_id": "s936"
+        },
+        {
+          "name": "BBox_X",
+          "type": "Integer",
+          "shape_id": "s938"
+        },
+        {
+          "name": "BBox_Y",
+          "type": "Integer",
+          "shape_id": "s940"
+        },
+        {
+          "name": "BBox_W",
+          "type": "Integer",
+          "shape_id": "s942"
+        },
+        {
+          "name": "BBox_H",
+          "type": "Integer",
+          "shape_id": "s944"
+        },
+        {
+          "name": "UserSuggested_ProductID",
+          "type": "String",
+          "shape_id": "s946"
+        },
+        {
+          "name": "Status",
+          "type": "String",
+          "shape_id": "s948"
+        },
+        {
+          "name": "ReviewedBy",
+          "type": "String",
+          "shape_id": "s950"
+        },
+        {
+          "name": "CreatedAt",
+          "type": "Date",
+          "shape_id": "s952"
+        },
+        {
+          "name": "UpdatedAt",
+          "type": "Date",
+          "shape_id": "s954"
+        }
+      ],
+      "entity_id": "s929"
+    },
+    "mongo.SystemAuditLog": {
+      "page": "04 · MONGODB — ALL COLLECTION ATTRIBUTES",
+      "page_id": "full-4",
+      "fields": [
+        {
+          "name": "_id",
+          "type": "String",
+          "shape_id": "s958"
+        },
+        {
+          "name": "ActionType",
+          "type": "String",
+          "shape_id": "s960"
+        },
+        {
+          "name": "PerformedBy",
+          "type": "String",
+          "shape_id": "s962"
+        },
+        {
+          "name": "TargetEntity",
+          "type": "String",
+          "shape_id": "s964"
+        },
+        {
+          "name": "PreviousState",
+          "type": "Map<String, Object>",
+          "shape_id": "s966"
+        },
+        {
+          "name": "NewState",
+          "type": "Map<String, Object>",
+          "shape_id": "s968"
+        },
+        {
+          "name": "Timestamp",
+          "type": "Date",
+          "shape_id": "s970"
+        }
+      ],
+      "entity_id": "s957"
+    },
+    "mongo.BrandSummary": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "BrandName",
+          "type": "String",
+          "shape_id": "s976"
+        },
+        {
+          "name": "TotalFacing",
+          "type": "Integer",
+          "shape_id": "s978"
+        },
+        {
+          "name": "ByCategory",
+          "type": "List<CategoryFacing>",
+          "shape_id": "s980"
+        }
+      ],
+      "entity_id": "s975"
+    },
+    "mongo.CategoryFacing": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "CategoryName",
+          "type": "String",
+          "shape_id": "s984"
+        },
+        {
+          "name": "FacingCount",
+          "type": "Integer",
+          "shape_id": "s986"
+        }
+      ],
+      "entity_id": "s983"
+    },
+    "mongo.DetectedObject": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "ObjectID",
+          "type": "String",
+          "shape_id": "s990"
+        },
+        {
+          "name": "ProductID",
+          "type": "String",
+          "shape_id": "s992"
+        },
+        {
+          "name": "ObjectType",
+          "type": "String",
+          "shape_id": "s994"
+        },
+        {
+          "name": "DetectedRowIndex",
+          "type": "Integer",
+          "shape_id": "s996"
+        },
+        {
+          "name": "detectedOrderIndex",
+          "type": "Integer",
+          "shape_id": "s998"
+        },
+        {
+          "name": "recognitionSimilarity",
+          "type": "Double",
+          "shape_id": "s1000"
+        },
+        {
+          "name": "complianceStatus",
+          "type": "String",
+          "shape_id": "s1002"
+        },
+        {
+          "name": "BBox_X",
+          "type": "Integer",
+          "shape_id": "s1004"
+        },
+        {
+          "name": "BBox_Y",
+          "type": "Integer",
+          "shape_id": "s1006"
+        },
+        {
+          "name": "BBox_W",
+          "type": "Integer",
+          "shape_id": "s1008"
+        },
+        {
+          "name": "BBox_H",
+          "type": "Integer",
+          "shape_id": "s1010"
+        },
+        {
+          "name": "ConfidenceScore",
+          "type": "Double",
+          "shape_id": "s1012"
+        }
+      ],
+      "entity_id": "s989"
+    },
+    "mongo.InspectionSnapshot": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "snapshotVersion",
+          "type": "String",
+          "shape_id": "s1016"
+        },
+        {
+          "name": "capturedAt",
+          "type": "Instant",
+          "shape_id": "s1018"
+        },
+        {
+          "name": "storeId",
+          "type": "String",
+          "shape_id": "s1020"
+        },
+        {
+          "name": "storeCode",
+          "type": "String",
+          "shape_id": "s1022"
+        },
+        {
+          "name": "storeName",
+          "type": "String",
+          "shape_id": "s1024"
+        },
+        {
+          "name": "planogramId",
+          "type": "String",
+          "shape_id": "s1026"
+        },
+        {
+          "name": "planogramCode",
+          "type": "String",
+          "shape_id": "s1028"
+        },
+        {
+          "name": "planogramName",
+          "type": "String",
+          "shape_id": "s1030"
+        },
+        {
+          "name": "planogramDescription",
+          "type": "String",
+          "shape_id": "s1032"
+        },
+        {
+          "name": "zoneCode",
+          "type": "String",
+          "shape_id": "s1034"
+        },
+        {
+          "name": "zoneName",
+          "type": "String",
+          "shape_id": "s1036"
+        },
+        {
+          "name": "validFrom",
+          "type": "LocalDate",
+          "shape_id": "s1038"
+        },
+        {
+          "name": "validTo",
+          "type": "LocalDate",
+          "shape_id": "s1040"
+        },
+        {
+          "name": "planogramStatus",
+          "type": "String",
+          "shape_id": "s1042"
+        },
+        {
+          "name": "layout",
+          "type": "LayoutSnapshot",
+          "shape_id": "s1044"
+        },
+        {
+          "name": "products",
+          "type": "List<ProductBlockSnapshot>",
+          "shape_id": "s1046"
+        },
+        {
+          "name": "competitorProductIds",
+          "type": "List<String>",
+          "shape_id": "s1048"
+        },
+        {
+          "name": "kpiRules",
+          "type": "Map<String, Object>",
+          "shape_id": "s1050"
+        },
+        {
+          "name": "targetMetrics",
+          "type": "Map<String, Object>",
+          "shape_id": "s1052"
+        }
+      ],
+      "entity_id": "s1015"
+    },
+    "mongo.LayoutSnapshot": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "rows",
+          "type": "Integer",
+          "shape_id": "s1056"
+        },
+        {
+          "name": "columns",
+          "type": "Integer",
+          "shape_id": "s1058"
+        }
+      ],
+      "entity_id": "s1055"
+    },
+    "mongo.ProductBlockSnapshot": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "planogramProductId",
+          "type": "String",
+          "shape_id": "s1062"
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "shape_id": "s1064"
+        },
+        {
+          "name": "skuCode",
+          "type": "String",
+          "shape_id": "s1066"
+        },
+        {
+          "name": "productName",
+          "type": "String",
+          "shape_id": "s1068"
+        },
+        {
+          "name": "expectedQuantity",
+          "type": "Integer",
+          "shape_id": "s1070"
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "shape_id": "s1072"
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "shape_id": "s1074"
+        },
+        {
+          "name": "expectedPosition",
+          "type": "String",
+          "shape_id": "s1076"
+        }
+      ],
+      "entity_id": "s1061"
+    },
+    "mongo.MediaAsset": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "OriginalImageUrl",
+          "type": "String",
+          "shape_id": "s1080"
+        },
+        {
+          "name": "ResultImageUrl",
+          "type": "String",
+          "shape_id": "s1082"
+        },
+        {
+          "name": "FileSize",
+          "type": "Long",
+          "shape_id": "s1084"
+        },
+        {
+          "name": "ImageWidth",
+          "type": "Integer",
+          "shape_id": "s1086"
+        },
+        {
+          "name": "ImageHeight",
+          "type": "Integer",
+          "shape_id": "s1088"
+        },
+        {
+          "name": "QualityWarnings",
+          "type": "List<String>",
+          "shape_id": "s1090"
+        }
+      ],
+      "entity_id": "s1079"
+    },
+    "mongo.MetricLog": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "MetricType",
+          "type": "String",
+          "shape_id": "s1094"
+        },
+        {
+          "name": "Brand",
+          "type": "String",
+          "shape_id": "s1096"
+        },
+        {
+          "name": "Category",
+          "type": "String",
+          "shape_id": "s1098"
+        },
+        {
+          "name": "ActualValue",
+          "type": "Double",
+          "shape_id": "s1100"
+        },
+        {
+          "name": "ExpectedValue",
+          "type": "Double",
+          "shape_id": "s1102"
+        },
+        {
+          "name": "GapValue",
+          "type": "Double",
+          "shape_id": "s1104"
+        }
+      ],
+      "entity_id": "s1093"
+    },
+    "mongo.SessionContext": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "OrgID",
+          "type": "String",
+          "shape_id": "s1108"
+        },
+        {
+          "name": "UserID",
+          "type": "String",
+          "shape_id": "s1110"
+        },
+        {
+          "name": "StoreID",
+          "type": "String",
+          "shape_id": "s1112"
+        },
+        {
+          "name": "PlanogramID",
+          "type": "String",
+          "shape_id": "s1114"
+        }
+      ],
+      "entity_id": "s1107"
+    },
+    "mongo.SessionKpiResult": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "KpiType",
+          "type": "String",
+          "shape_id": "s1118"
+        },
+        {
+          "name": "Score",
+          "type": "Double",
+          "shape_id": "s1120"
+        },
+        {
+          "name": "ViolationCount",
+          "type": "Integer",
+          "shape_id": "s1122"
+        },
+        {
+          "name": "ViolationDetail",
+          "type": "List<ViolationDetail>",
+          "shape_id": "s1124"
+        }
+      ],
+      "entity_id": "s1117"
+    },
+    "mongo.ViolationDetail": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "IssueType",
+          "type": "String",
+          "shape_id": "s1128"
+        },
+        {
+          "name": "IssueDescription",
+          "type": "String",
+          "shape_id": "s1130"
+        },
+        {
+          "name": "CausedBy_ObjectID",
+          "type": "String",
+          "shape_id": "s1132"
+        }
+      ],
+      "entity_id": "s1127"
+    },
+    "mongo.PlanogramLayout": {
+      "page": "05 · MONGODB — COMPLETE EMBEDDED OBJECTS",
+      "page_id": "full-5",
+      "fields": [
+        {
+          "name": "rows",
+          "type": "Integer",
+          "shape_id": "s1136"
+        },
+        {
+          "name": "columns",
+          "type": "Integer",
+          "shape_id": "s1138"
+        }
+      ],
+      "entity_id": "s1135"
+    },
+    "mongo.ComplianceResult": {
+      "page": "06 · MONGODB — COMPLETE COMPLIANCE RESULT",
+      "page_id": "full-6",
+      "fields": [
+        {
+          "name": "modelVersion",
+          "type": "String",
+          "shape_id": "s1144"
+        },
+        {
+          "name": "comparatorVersion",
+          "type": "String",
+          "shape_id": "s1146"
+        },
+        {
+          "name": "scoreScope",
+          "type": "String",
+          "shape_id": "s1148"
+        },
+        {
+          "name": "blockComplianceStatus",
+          "type": "String",
+          "shape_id": "s1150"
+        },
+        {
+          "name": "blockComplianceScore",
+          "type": "Double",
+          "shape_id": "s1152"
+        },
+        {
+          "name": "totalExpectedBlocks",
+          "type": "Integer",
+          "shape_id": "s1154"
+        },
+        {
+          "name": "totalObservedBlocks",
+          "type": "Integer",
+          "shape_id": "s1156"
+        },
+        {
+          "name": "totalEvaluatableExpectedBlocks",
+          "type": "Integer",
+          "shape_id": "s1158"
+        },
+        {
+          "name": "correctBlocks",
+          "type": "Integer",
+          "shape_id": "s1160"
+        },
+        {
+          "name": "missingBlocks",
+          "type": "Integer",
+          "shape_id": "s1162"
+        },
+        {
+          "name": "misplacedBlocks",
+          "type": "Integer",
+          "shape_id": "s1164"
+        },
+        {
+          "name": "extraBlocks",
+          "type": "Integer",
+          "shape_id": "s1166"
+        },
+        {
+          "name": "unknownObjects",
+          "type": "Integer",
+          "shape_id": "s1168"
+        },
+        {
+          "name": "ambiguousBlocks",
+          "type": "Integer",
+          "shape_id": "s1170"
+        },
+        {
+          "name": "unevaluableBlocks",
+          "type": "Integer",
+          "shape_id": "s1172"
+        },
+        {
+          "name": "quantityScore",
+          "type": "Double",
+          "shape_id": "s1174"
+        },
+        {
+          "name": "expectedUnits",
+          "type": "Integer",
+          "shape_id": "s1176"
+        },
+        {
+          "name": "matchedUnits",
+          "type": "Integer",
+          "shape_id": "s1178"
+        },
+        {
+          "name": "missingUnits",
+          "type": "Integer",
+          "shape_id": "s1180"
+        },
+        {
+          "name": "extraUnits",
+          "type": "Integer",
+          "shape_id": "s1182"
+        },
+        {
+          "name": "unknownCount",
+          "type": "Integer",
+          "shape_id": "s1184"
+        },
+        {
+          "name": "missingProductCount",
+          "type": "Integer",
+          "shape_id": "s1186"
+        },
+        {
+          "name": "misplacedCount",
+          "type": "Integer",
+          "shape_id": "s1188"
+        },
+        {
+          "name": "rowInferenceMethod",
+          "type": "String",
+          "shape_id": "s1190"
+        },
+        {
+          "name": "orderInferenceMethod",
+          "type": "String",
+          "shape_id": "s1192"
+        },
+        {
+          "name": "limitations",
+          "type": "List<String>",
+          "shape_id": "s1194"
+        },
+        {
+          "name": "evaluationLimitations",
+          "type": "List<String>",
+          "shape_id": "s1196"
+        },
+        {
+          "name": "products",
+          "type": "List<ProductResult>",
+          "shape_id": "s1198"
+        },
+        {
+          "name": "expectedBlocks",
+          "type": "List<ExpectedBlockResult>",
+          "shape_id": "s1200"
+        },
+        {
+          "name": "observedBlocks",
+          "type": "List<ObservedBlockResult>",
+          "shape_id": "s1202"
+        },
+        {
+          "name": "matchedBlocks",
+          "type": "List<MatchedBlockResult>",
+          "shape_id": "s1204"
+        }
+      ],
+      "entity_id": "s1143"
+    },
+    "mongo.ProductResult": {
+      "page": "06 · MONGODB — COMPLETE COMPLIANCE RESULT",
+      "page_id": "full-6",
+      "fields": [
+        {
+          "name": "productId",
+          "type": "String",
+          "shape_id": "s1208"
+        },
+        {
+          "name": "productName",
+          "type": "String",
+          "shape_id": "s1210"
+        },
+        {
+          "name": "expectedQuantity",
+          "type": "Integer",
+          "shape_id": "s1212"
+        },
+        {
+          "name": "actualQuantity",
+          "type": "Integer",
+          "shape_id": "s1214"
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "shape_id": "s1216"
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "shape_id": "s1218"
+        },
+        {
+          "name": "expectedPosition",
+          "type": "String",
+          "shape_id": "s1220"
+        },
+        {
+          "name": "observedRows",
+          "type": "List<Integer>",
+          "shape_id": "s1222"
+        },
+        {
+          "name": "observedOrders",
+          "type": "List<Integer>",
+          "shape_id": "s1224"
+        },
+        {
+          "name": "missingQuantity",
+          "type": "Integer",
+          "shape_id": "s1226"
+        },
+        {
+          "name": "extraQuantity",
+          "type": "Integer",
+          "shape_id": "s1228"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "shape_id": "s1230"
+        },
+        {
+          "name": "placementStatus",
+          "type": "String",
+          "shape_id": "s1232"
+        }
+      ],
+      "entity_id": "s1207"
+    },
+    "mongo.ExpectedBlockResult": {
+      "page": "06 · MONGODB — COMPLETE COMPLIANCE RESULT",
+      "page_id": "full-6",
+      "fields": [
+        {
+          "name": "expectedBlockId",
+          "type": "String",
+          "shape_id": "s1236"
+        },
+        {
+          "name": "planogramProductId",
+          "type": "String",
+          "shape_id": "s1238"
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "shape_id": "s1240"
+        },
+        {
+          "name": "productName",
+          "type": "String",
+          "shape_id": "s1242"
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "shape_id": "s1244"
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "shape_id": "s1246"
+        },
+        {
+          "name": "expectedQuantity",
+          "type": "Integer",
+          "shape_id": "s1248"
+        },
+        {
+          "name": "expectedPosition",
+          "type": "String",
+          "shape_id": "s1250"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "shape_id": "s1252"
+        },
+        {
+          "name": "matchedObservedBlockId",
+          "type": "String",
+          "shape_id": "s1254"
+        },
+        {
+          "name": "reason",
+          "type": "String",
+          "shape_id": "s1256"
+        },
+        {
+          "name": "evaluable",
+          "type": "Boolean",
+          "shape_id": "s1258"
+        }
+      ],
+      "entity_id": "s1235"
+    },
+    "mongo.ObservedBlockResult": {
+      "page": "06 · MONGODB — COMPLETE COMPLIANCE RESULT",
+      "page_id": "full-6",
+      "fields": [
+        {
+          "name": "observedBlockId",
+          "type": "String",
+          "shape_id": "s1262"
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "shape_id": "s1264"
+        },
+        {
+          "name": "observedRow",
+          "type": "Integer",
+          "shape_id": "s1266"
+        },
+        {
+          "name": "inferredGroupIndex",
+          "type": "Integer",
+          "shape_id": "s1268"
+        },
+        {
+          "name": "observedOrder",
+          "type": "Integer",
+          "shape_id": "s1270"
+        },
+        {
+          "name": "actualQuantity",
+          "type": "Integer",
+          "shape_id": "s1272"
+        },
+        {
+          "name": "objectIds",
+          "type": "List<String>",
+          "shape_id": "s1274"
+        },
+        {
+          "name": "boundingBoxes",
+          "type": "List<BoundingBoxSnapshot>",
+          "shape_id": "s1276"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "shape_id": "s1278"
+        },
+        {
+          "name": "matchedExpectedBlockId",
+          "type": "String",
+          "shape_id": "s1280"
+        },
+        {
+          "name": "reason",
+          "type": "String",
+          "shape_id": "s1282"
+        }
+      ],
+      "entity_id": "s1261"
+    },
+    "mongo.BoundingBoxSnapshot": {
+      "page": "06 · MONGODB — COMPLETE COMPLIANCE RESULT",
+      "page_id": "full-6",
+      "fields": [
+        {
+          "name": "x",
+          "type": "Double",
+          "shape_id": "s1286"
+        },
+        {
+          "name": "y",
+          "type": "Double",
+          "shape_id": "s1288"
+        },
+        {
+          "name": "w",
+          "type": "Double",
+          "shape_id": "s1290"
+        },
+        {
+          "name": "h",
+          "type": "Double",
+          "shape_id": "s1292"
+        }
+      ],
+      "entity_id": "s1285"
+    },
+    "mongo.MatchedBlockResult": {
+      "page": "06 · MONGODB — COMPLETE COMPLIANCE RESULT",
+      "page_id": "full-6",
+      "fields": [
+        {
+          "name": "expectedBlockId",
+          "type": "String",
+          "shape_id": "s1296"
+        },
+        {
+          "name": "observedBlockId",
+          "type": "String",
+          "shape_id": "s1298"
+        },
+        {
+          "name": "productId",
+          "type": "String",
+          "shape_id": "s1300"
+        },
+        {
+          "name": "expectedRow",
+          "type": "Integer",
+          "shape_id": "s1302"
+        },
+        {
+          "name": "expectedOrder",
+          "type": "Integer",
+          "shape_id": "s1304"
+        },
+        {
+          "name": "observedRow",
+          "type": "Integer",
+          "shape_id": "s1306"
+        },
+        {
+          "name": "observedOrder",
+          "type": "Integer",
+          "shape_id": "s1308"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "shape_id": "s1310"
+        },
+        {
+          "name": "reason",
+          "type": "String",
+          "shape_id": "s1312"
+        }
+      ],
+      "entity_id": "s1295"
+    }
+  },
+  "foreign_key_coverage": {
+    "fk_store_organization": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s429"
+    },
+    "fk_user_organization": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s442"
+    },
+    "fk_user_store_user": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s456"
+    },
+    "fk_user_store_store": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s471"
+    },
+    "fk_product_organization": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s484"
+    },
+    "fk_product_brand": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s497"
+    },
+    "fk_product_category": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s509"
+    },
+    "fk_product_image_product": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s521"
+    },
+    "fk_embedding_product_image": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s534"
+    },
+    "fk_planogram_store": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s547"
+    },
+    "fk_planogram_product_planogram": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s560"
+    },
+    "fk_planogram_product_product": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s573"
+    },
+    "fk_user_session_user": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s586"
+    },
+    "fk_password_reset_token_user": {
+      "page": "02 · SQL — BUSINESS RELATIONSHIPS",
+      "shape_id": "s599"
+    },
+    "fk_user_store_assigned_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s616"
+    },
+    "fk_registration_reviewed_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s628"
+    },
+    "fk_organization_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s640"
+    },
+    "fk_organization_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s652"
+    },
+    "fk_store_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s664"
+    },
+    "fk_store_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s676"
+    },
+    "fk_user_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s688"
+    },
+    "fk_user_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s700"
+    },
+    "fk_brand_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s712"
+    },
+    "fk_brand_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s724"
+    },
+    "fk_category_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s736"
+    },
+    "fk_category_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s748"
+    },
+    "fk_product_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s760"
+    },
+    "fk_product_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s772"
+    },
+    "fk_product_image_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s784"
+    },
+    "fk_product_image_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s796"
+    },
+    "fk_embedding_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s808"
+    },
+    "fk_planogram_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s820"
+    },
+    "fk_planogram_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s833"
+    },
+    "fk_planogram_product_created_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s845"
+    },
+    "fk_planogram_product_updated_by": {
+      "page": "03 · SQL — ALL AUDIT & REVIEW RELATIONSHIPS",
+      "shape_id": "s857"
+    }
+  },
+  "logical_references": [
+    [
+      "PlanogramConfig",
+      "OrgID",
+      "organization",
+      "OrgID"
+    ],
+    [
+      "PlanogramConfig",
+      "PlanogramID",
+      "planogram",
+      "PlanogramID"
+    ],
+    [
+      "PlanogramConfig",
+      "CompetitorProducts[]",
+      "product",
+      "ProductID"
+    ],
+    [
+      "SessionContext",
+      "OrgID",
+      "organization",
+      "OrgID"
+    ],
+    [
+      "SessionContext",
+      "UserID",
+      "user",
+      "UserID"
+    ],
+    [
+      "SessionContext",
+      "StoreID",
+      "store",
+      "StoreID"
+    ],
+    [
+      "SessionContext",
+      "PlanogramID",
+      "planogram",
+      "PlanogramID"
+    ],
+    [
+      "UserAnnotation",
+      "SessionID",
+      "AnalysisSession",
+      "SessionID"
+    ],
+    [
+      "UserAnnotation",
+      "OrgID",
+      "organization",
+      "OrgID"
+    ],
+    [
+      "UserAnnotation",
+      "AnnotatedBy",
+      "user",
+      "UserID"
+    ],
+    [
+      "UserAnnotation",
+      "ReviewedBy",
+      "user",
+      "UserID"
+    ],
+    [
+      "UserAnnotation",
+      "UserSuggested_ProductID",
+      "product",
+      "ProductID"
+    ],
+    [
+      "SystemAuditLog",
+      "PerformedBy",
+      "user",
+      "UserID"
+    ],
+    [
+      "DetectedObject",
+      "ProductID",
+      "product",
+      "ProductID"
+    ],
+    [
+      "ViolationDetail",
+      "CausedBy_ObjectID",
+      "DetectedObject",
+      "ObjectID"
+    ],
+    [
+      "InspectionSnapshot",
+      "storeId",
+      "store",
+      "StoreID"
+    ],
+    [
+      "InspectionSnapshot",
+      "planogramId",
+      "planogram",
+      "PlanogramID"
+    ],
+    [
+      "InspectionSnapshot",
+      "competitorProductIds[]",
+      "product",
+      "ProductID"
+    ],
+    [
+      "ProductBlockSnapshot",
+      "planogramProductId",
+      "planogram_product",
+      "PlanogramProductID"
+    ],
+    [
+      "ProductBlockSnapshot",
+      "productId",
+      "product",
+      "ProductID"
+    ],
+    [
+      "ProductResult",
+      "productId",
+      "product",
+      "ProductID"
+    ],
+    [
+      "ExpectedBlockResult",
+      "planogramProductId",
+      "planogram_product",
+      "PlanogramProductID"
+    ],
+    [
+      "ExpectedBlockResult",
+      "productId",
+      "product",
+      "ProductID"
+    ],
+    [
+      "ExpectedBlockResult",
+      "matchedObservedBlockId",
+      "ObservedBlockResult",
+      "observedBlockId"
+    ],
+    [
+      "ObservedBlockResult",
+      "productId",
+      "product",
+      "ProductID"
+    ],
+    [
+      "ObservedBlockResult",
+      "objectIds[]",
+      "DetectedObject",
+      "ObjectID"
+    ],
+    [
+      "ObservedBlockResult",
+      "matchedExpectedBlockId",
+      "ExpectedBlockResult",
+      "expectedBlockId"
+    ],
+    [
+      "MatchedBlockResult",
+      "expectedBlockId",
+      "ExpectedBlockResult",
+      "expectedBlockId"
+    ],
+    [
+      "MatchedBlockResult",
+      "observedBlockId",
+      "ObservedBlockResult",
+      "observedBlockId"
+    ],
+    [
+      "MatchedBlockResult",
+      "productId",
+      "product",
+      "ProductID"
+    ]
+  ],
+  "chen_constraints": {
+    "fk_store_organization": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_user_organization": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_user_store_user": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_user_store_store": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_user_store_assigned_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_product_organization": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_product_brand": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_product_category": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_product_image_product": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_embedding_product_image": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_planogram_store": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_planogram_product_planogram": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_planogram_product_product": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_user_session_user": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_password_reset_token_user": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_registration_reviewed_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_organization_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_organization_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_store_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_store_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_user_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_user_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_brand_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_brand_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_category_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_category_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_product_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_product_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_product_image_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_product_image_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_embedding_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_planogram_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "total"
+    },
+    "fk_planogram_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_planogram_product_created_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    },
+    "fk_planogram_product_updated_by": {
+      "parent_cardinality": "1",
+      "child_cardinality": "N",
+      "parent_participation": "partial",
+      "child_participation": "partial"
+    }
+  },
+  "counts": {
+    "sql_entities": 14,
+    "sql_attributes": 152,
+    "sql_foreign_keys": 35,
+    "mongo_collections": 4,
+    "mongo_collection_attributes": 50,
+    "embedded_types": 18,
+    "embedded_attributes": 151,
+    "embedded_ownerships": 18,
+    "pages": 12
+  }
+}

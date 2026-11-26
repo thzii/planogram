@@ -5,7 +5,7 @@ import argparse
 from PIL import Image
 
 from core.compliance import _infer_geometry
-from detector.yolo26_detector import YOLO26Detector
+from detector.yolo_detector import YOLODetector
 
 
 def main():
@@ -14,7 +14,7 @@ def main():
     args = parser.parse_args()
     with Image.open(args.image) as image:
         width, height = image.size
-    detector = YOLO26Detector()
+    detector = YOLODetector()
     detector.load_model()
     boxes = detector.detect(args.image)
     assert len(boxes) == 18, f"Expected 18 bottles, got {len(boxes)}"

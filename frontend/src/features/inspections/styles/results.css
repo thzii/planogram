@@ -67,6 +67,19 @@
 .result-viewer > div:nth-child(2) {
   background: #e6e9df;
 }
+.result-viewer .detection-box {
+  background: transparent;
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px #07111f,
+    inset 0 0 0 1px #07111f;
+}
+.result-viewer .detection-box:hover,
+.result-viewer .detection-box:focus-visible,
+.result-viewer .detection-box[data-selected="true"] {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
 .page-results .lt-card {
   border-radius: 3px;
 }

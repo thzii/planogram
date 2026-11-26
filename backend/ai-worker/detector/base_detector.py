@@ -9,7 +9,7 @@ from domain.models import DetectedObject
 class BaseDetector(ABC):
     """
     Abstract base class for all object detectors in the AI Pipeline.
-    Ensures that any detector (YOLO26, or future models) adheres to the same contract.
+    Ensures that any detector (YOLO, or future models) adheres to the same contract.
     """
 
     @abstractmethod

@@ -22,7 +22,7 @@ The development admin is seeded on backend startup. Read its password locally
 from `DEV_SEED_ADMIN_PASSWORD` in the backend `.env`.
 
 Provide the local model at
-`backend/ai-worker/models/sku110k-yolo11-n640.pt` before starting the worker.
+`backend/ai-worker/models/sku110k_yolo11m_v1.pt` before starting the worker.
 The recognizer downloads its configured model on first use. Startup may take
 time for dependency installation, image pulls and model downloads.
 

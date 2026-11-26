@@ -16,11 +16,11 @@ node_modules
 # Local datasets, generated model-training previews, and IDE metadata.
 /.tmp/
 /data/
-/detector/artifacts/
-/detector/.venv/
-/detector/datasets/
-/detector/runs/
-/detector/weights/
+/backend/ai-worker/training/artifacts/
+/backend/ai-worker/training/datasets/
+/backend/ai-worker/training/runs/
+/backend/ai-worker/training/weights/
+/backend/ai-worker/models/*/local-smoke/
 /.metals/
 /-
 

@@ -21,6 +21,7 @@ const InspectionResultView: React.FC<{ id: string | undefined }> = ({ id }) => {
   >(null);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+  const [showLabels, setShowLabels] = useState(false);
   const markImageUnavailable = useCallback(() => setImageError(true), []);
   const onSessionLoaded = useCallback(() => {
     setSelectedDetection(null);
@@ -142,9 +143,23 @@ const InspectionResultView: React.FC<{ id: string | undefined }> = ({ id }) => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
                 <div className="result-viewer">
-                  <div className="px-5 py-4 border-b border-lt-border flex justify-between text-xs text-lt-muted">
+                  <div className="px-5 py-4 border-b border-lt-border flex flex-wrap items-center justify-between gap-3 text-xs text-lt-muted">
                     <span>{t("Shelf Analysis")}</span>
-                    <span>{t(session.status)}</span>
+                    <div className="flex items-center gap-4">
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={showLabels}
+                          onChange={(event) =>
+                            setShowLabels(event.target.checked)
+                          }
+                          disabled={!imageLoaded || detections.length === 0}
+                          className="h-4 w-4 accent-brand"
+                        />
+                        {t("Show labels")}
+                      </label>
+                      <span>{t(session.status)}</span>
+                    </div>
                   </div>
                   {/* Auto height gives the overlay exactly the uncropped image's aspect ratio. */}
                   <div className="relative bg-lt-elevated">
@@ -191,7 +206,13 @@ const InspectionResultView: React.FC<{ id: string | undefined }> = ({ id }) => {
                                 observed?.observedBlockId ?? null,
                               );
                             }}
-                            className={`absolute border-2 hover:z-20 focus:z-20 ${selectedBlock ? "z-10 ring-2 ring-white" : ""}`}
+                            data-selected={
+                              selectedDetection === detection.objectID ||
+                              selectedBlock
+                                ? true
+                                : undefined
+                            }
+                            className={`detection-box group absolute border-2 hover:z-20 focus:z-20 ${selectedBlock ? "z-10" : ""}`}
                             style={{
                               left: `${detection.bboxX}%`,
                               top: `${detection.bboxY}%`,
@@ -201,7 +222,9 @@ const InspectionResultView: React.FC<{ id: string | undefined }> = ({ id }) => {
                               opacity: dimmed ? 0.25 : 1,
                             }}
                           >
-                            <span className="absolute -top-5 left-0 max-w-[180px] truncate bg-white/95 text-lt-text text-[9px] whitespace-nowrap px-1 shadow-sm">
+                            <span
+                              className={`pointer-events-none absolute -top-5 left-0 max-w-[180px] truncate bg-white/95 text-lt-text text-[9px] whitespace-nowrap px-1 shadow-sm ${showLabels || selectedDetection === detection.objectID ? "" : "invisible group-hover:visible group-focus-visible:visible"}`}
+                            >
                               {nameFor(detection.productID)}
                               {detection.recognitionSimilarity != null
                                 ? ` · sim ${detection.recognitionSimilarity.toFixed(2)}`
@@ -209,7 +232,6 @@ const InspectionResultView: React.FC<{ id: string | undefined }> = ({ id }) => {
                               {detection.detectedRowIndex != null
                                 ? ` · row ${detection.detectedRowIndex}`
                                 : ""}
-                              {observed ? ` · ${observed.observedBlockId}` : ""}
                             </span>
                           </Button>
                         );
@@ -597,6 +619,20 @@ const InspectionResultView: React.FC<{ id: string | undefined }> = ({ id }) => {
                     </div>
                     <p className="text-lt-text">
                       {nameFor(selected.productID)}
+                    </p>
+                    <p className="text-xs text-lt-muted mt-2">
+                      {t("Detection confidence")}:{" "}
+                      {percentOrUnavailable(
+                        selected.confidenceScore == null
+                          ? null
+                          : selected.confidenceScore * 100,
+                      )}
+                    </p>
+                    <p className="text-xs text-lt-muted mt-2">
+                      {t("Similarity")}:{" "}
+                      {selected.recognitionSimilarity == null
+                        ? t("Unavailable")
+                        : selected.recognitionSimilarity.toFixed(3)}
                     </p>
                     <p className="text-xs text-lt-muted mt-2">
                       {t("Product ID: ")}

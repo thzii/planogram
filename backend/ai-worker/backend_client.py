@@ -105,7 +105,7 @@ def report_result(
     data = {
         "sessionId": session_id,
         "status": status,
-        "aiModelVersion": f"YOLO11n-SKU110K-{config.DETECTOR_IMAGE_SIZE}-DINOv2-Cosine-block-compliance-v2",
+        "aiModelVersion": f"{config.DETECTOR_MODEL_VERSION}-{config.DETECTOR_IMAGE_SIZE}-DINOv2-Cosine-block-compliance-v2",
         "processingTimeMs": 0,
     }
     if payload:

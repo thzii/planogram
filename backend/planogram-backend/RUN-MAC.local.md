@@ -173,7 +173,7 @@ vì sẽ mất dữ liệu lưu trong volume.
 - `backend/planogram-backend/docker-compose.local.yml`: cấu hình chạy trên Mac.
 - `backend/planogram-backend/database/schema.local.sql`: schema khởi tạo MariaDB.
 - `backend/ai-worker/Dockerfile.dev`: image worker được quản lý trong Git.
-- `backend/ai-worker/models/sku110k-yolo11-n640.pt`: model nhận diện.
+- `backend/ai-worker/models/sku110k_yolo11m_v1.pt`: model nhận diện.
 
 Một số file local được Git bỏ qua nên clone repo mới có thể chưa có đủ.
 Schema chỉ được import tự động khi volume MariaDB còn trống; lệnh khởi động

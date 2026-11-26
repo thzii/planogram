@@ -1,0 +1,27 @@
+{
+  "model": "sku110k_yolo11m_v1.pt",
+  "architecture": "YOLO11m",
+  "dataset": "SKU-110K",
+  "classes": {
+    "0": "object"
+  },
+  "sha256": "2826e0914aa76d46f965535e4a62e08c9bad61d134fdd1532a0163a56a306be2",
+  "bytes": 40534252,
+  "evaluation": {
+    "source": "bootstrap-v1.log",
+    "split": "test",
+    "completed_utc": "2026-11-26T13:06:53Z",
+    "images": 2935,
+    "instances": 431419,
+    "precision": 0.918,
+    "recall": 0.898,
+    "mAP50": 0.953,
+    "mAP50_95": 0.611,
+    "inference_ms_per_image": 8.3
+  },
+  "inference": {
+    "image_size": 960,
+    "max_detections": 1000,
+    "confidence_threshold": 0.5
+  }
+}

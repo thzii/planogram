@@ -19,7 +19,9 @@ Runtime dependencies in `requirements.txt` are pinned to versions exercised by
 unit tests on macOS ARM64. CI checks Linux CPU separately; full model accuracy
 and live Kafka/storage verification remain separate checks. Update dependencies
 with matching regression evidence. Smoke tools run as modules, for example
-`python -m scripts.smoke_bottle_shelf /path/to/two-shelf-18-bottle.jpg`.
+`python -m scripts.smoke_detector /path/to/shelf.jpg`. This uses the same model
+and settings as the worker and saves a preview plus JSON under
+`training/artifacts/inference/`.
 
 ## Worker authentication
 
@@ -61,28 +63,52 @@ worker never backfills or recomputes completed historical sessions.
 
 ## Pipeline metadata and inspection states
 
-New terminal callbacks describe the current configured pipeline as
-`YOLO11n-SKU110K-448-DINOv2-Cosine-block-compliance-v2`: the existing YOLO11 Nano
-SKU-110K checkpoint at `models/sku110k-yolo11-n640.pt`, default inference size 448, DINOv2
-and cosine matching with the existing compliance pipeline. This is descriptive
-metadata, not a checkpoint selector or the compliance contract identifier.
-The compliance contract is `block-compliance-v2`. It groups visible objects into
-geometric shelf rows, groups consecutive identical ProductIDs into observed
-blocks, and matches those blocks against the immutable expected-block snapshot.
-Quantity/presence metrics from v1 remain in the snapshot as supplementary KPIs.
-Detector confidence remains 0.5. Recognition uses a 0.35 similarity threshold
-and a 0.05 top-1/top-2 margin; both must be calibrated against labeled shelf
-crops before an accuracy claim. If the configured pipeline is deliberately changed later, its descriptive
-label needs review too.
+New terminal callbacks describe the configured pipeline as
+`YOLO11m-SKU110K-v1-960-DINOv2-Cosine-block-compliance-v2`: the custom YOLO11 Medium
+SKU-110K checkpoint at `models/sku110k_yolo11m_v1.pt`, inference size 960, DINOv2
+and cosine matching. `DETECTOR_MODEL_VERSION` identifies the checkpoint in this
+label; update it together with `DETECTOR_MODEL_PATH` when switching models.
+Historical analysis sessions retain their original labels and results.
 
-`DETECTOR_IMAGE_SIZE` controls inference resolution and is included in callback
-metadata. On the local 18-bottle, two-shelf regression image, 640 produced 24
-partial detections; 448 produced 18 whole-bottle boxes and two rows of nine.
-Larger is not always better for this checkpoint: 960 and 1280 also split bottles.
-This calibration covers the local bottle shelf, not accuracy on all shelf types;
-evaluate dense shelves separately before changing the resolution.
+The compliance contract remains `block-compliance-v2`: geometric shelf rows and
+consecutive ProductID blocks are compared against the immutable inspection snapshot.
+Detector confidence is
+0.5, and `DETECTOR_MAX_DETECTIONS=1000` preserves capacity for dense shelves.
+Recognition uses a 0.35 similarity threshold and a 0.05 top-1/top-2 margin.
+The custom checkpoint's SKU-110K test results do not establish accuracy on local
+shelf photos; evaluate those separately before calibrating confidence or IoU.
 
-Run the real-model regression inside the worker with that shelf image:
+The current checkpoint and its reports live together in this worker:
+
+```text
+models/
+  sku110k_yolo11m_v1.pt
+  sku110k_yolo11m_v1/
+    manifest.json      SHA-256, test metrics and runtime settings
+    args.yaml          Original training configuration
+    results.csv        Per-epoch training/validation metrics
+    results.png        Training curves
+    bootstrap-v1.log   Original full log (local, ignored by Git)
+training/
+  train.py             Standalone NVIDIA training/evaluation workflow
+  run_gpu.sh
+  requirements.txt
+  README.md
+```
+
+The checkpoint and compact reports belong to the source tree. Full logs, local
+previews, datasets, downloaded initialization weights and generated training runs
+are ignored by Git. `manifest.json` records the verified checkpoint SHA-256.
+See [the model record](models/sku110k_yolo11m_v1/README.md) and
+[the training workflow](training/README.md).
+
+Keep the local `.env` synchronized with the detector settings in `.env.example`.
+Restart an existing worker after changing its checkpoint/configuration. Docker's
+local worker mounts this directory at `/app`, including `models/`.
+
+The old Nano checkpoint's 448-pixel bottle calibration does not apply to this
+model. The optional real-model regression below still checks the original
+18-bottle fixture and may expose differences with the new checkpoint:
 
 ```sh
 python -m scripts.smoke_bottle_shelf /path/to/two-shelf-18-bottle.jpg
