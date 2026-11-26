@@ -1,2 +1,3 @@
 # Separate training environment; do not install the Kafka worker requirements.
 ultralytics==8.4.210
+PyYAML==6.0.3
