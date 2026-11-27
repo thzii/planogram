@@ -1,17 +1,17 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
+import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
-import AuthLayout from "../layouts/AuthLayout";
-import Field from "../components/ui/Field";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
 import { apiErrorMessage } from "../api/errors";
 import {
   submitOrganizationRegistration,
   type RegistrationRequest,
 } from "../api/organizations";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import Field from "../components/ui/Field";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import AuthLayout from "../layouts/AuthLayout";
 const initial: RegistrationRequest = {
   orgName: "",
   contactName: "",
@@ -43,26 +43,7 @@ export default function Signup() {
   };
   return (
     <AuthLayout
-      eyebrow={t("A place for your team")}
-      story={
-        <>
-          {t("Good displays")}
-          <br />
-          <em>{t("start here.")}</em>
-        </>
-      }
-      description={t(
-        "Bring your catalog, shelf plans and store inspections into one shared perspective.",
-      )}
-      onboarding
       title={done ? t("You’re on the list.") : t("Start your workspace.")}
-      subtitle={
-        done
-          ? t("Your organization request has been received.")
-          : t(
-              "Tell us about your organization. After approval, your first administrator will receive a secure setup email.",
-            )
-      }
       footer={
         <>
           <span>{t("Already have a workspace?")}</span>
@@ -77,7 +58,6 @@ export default function Signup() {
               "Request received. We’ll review your details and send the activation link to your contact email.",
             )}
           </Alert>
-          <p>{t("Please check your inbox for the next step.")}</p>
         </div>
       ) : (
         <form

@@ -1,0 +1,8 @@
+{
+  "check": "catalog-reference-self-match",
+  "passed": true,
+  "dimension": 768,
+  "similarity": 0.9999998762583638,
+  "model": "simgcd_dino_vitb16_rpc",
+  "note": "Same reference image; verifies runtime/persistence/matching consistency, not shelf-photo accuracy."
+}

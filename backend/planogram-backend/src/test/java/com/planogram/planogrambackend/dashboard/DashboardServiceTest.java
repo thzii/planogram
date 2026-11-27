@@ -34,12 +34,12 @@ class DashboardServiceTest {
         Instant from = Instant.parse("2026-10-01T00:00:00Z");
         Instant to = Instant.parse("2026-10-12T00:00:00Z");
         DashboardAggregation aggregation = new DashboardAggregation(
-                8, 4, 2, 1, 1, 82.75, 3,
+                8, 4, 2, 1, 1, 82.75, 3, 1, 2, 1, 0,
                 List.of(new DashboardAggregation.InspectionTrendRow("2026-10-10", 2)),
                 List.of(new DashboardAggregation.ComplianceTrendRow("2026-10-10", 82.75, 2)),
                 List.of(new DashboardAggregation.RecentInspectionRow(
                         "session-a", to, to, "COMPLETED", "store-a", "Frozen store",
-                        "planogram-a", "Frozen planogram", "2.0.0", 82.75)),
+                        "planogram-a", "Frozen planogram", "4.0.0", 82.75, "FAIL", false)),
                 List.of(new DashboardAggregation.RecentStoreRow("store-a", "Frozen store", to, 5)));
         when(repository.aggregate("org-a", List.of("store-a", "store-b"), from, to, "Asia/Bangkok"))
                 .thenReturn(aggregation);
@@ -51,10 +51,10 @@ class DashboardServiceTest {
         assertEquals(2, response.pendingInspections());
         assertEquals(1, response.processingInspections());
         assertEquals(1, response.failedInspections());
-        assertEquals(82.75, response.averageBlockComplianceScore());
-        assertEquals(3, response.eligibleBlockComplianceSessions());
+        assertEquals(82.75, response.averagePlanogramComplianceScore());
+        assertEquals(3, response.eligiblePlanogramComplianceSessions());
         assertEquals("Frozen store", response.recentInspections().getFirst().storeName());
-        assertEquals("2.0.0", response.recentInspections().getFirst().comparatorVersion());
+        assertEquals("4.0.0", response.recentInspections().getFirst().comparatorVersion());
     }
 
     @Test
@@ -98,12 +98,12 @@ class DashboardServiceTest {
         var response = service.getOverview(from, to, null, null);
 
         assertEquals(0, response.totalInspections());
-        assertNull(response.averageBlockComplianceScore());
-        assertEquals(0, response.eligibleBlockComplianceSessions());
+        assertNull(response.averagePlanogramComplianceScore());
+        assertEquals(0, response.eligiblePlanogramComplianceSessions());
     }
 
     private DashboardAggregation emptyAggregation() {
-        return new DashboardAggregation(0, 0, 0, 0, 0, null, 0,
+        return new DashboardAggregation(0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0,
                 List.of(), List.of(), List.of(), List.of());
     }
 }

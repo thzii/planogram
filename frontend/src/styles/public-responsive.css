@@ -222,6 +222,7 @@
     padding: 94px 16px 24px;
   }
   .auth-story {
+    display: none;
     padding: 28px 7% 30px;
     min-height: auto;
     border-radius: 14px;
@@ -247,7 +248,7 @@
   .auth-form-area > .eyebrow {
     margin-bottom: 19px;
   }
-  .auth-form-area h2 {
+  .auth-form-area h1 {
     font-size: 34px;
   }
   .auth-form-description {

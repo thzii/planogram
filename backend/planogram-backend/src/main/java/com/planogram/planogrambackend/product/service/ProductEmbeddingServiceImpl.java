@@ -40,19 +40,19 @@ public class ProductEmbeddingServiceImpl implements ProductEmbeddingService {
     private final ObjectMapper objectMapper;
     private final StoreAccessService storeAccessService;
 
-    @Value("${EMBEDDING_MODEL_NAME:dinov2_vits14}")
+    @Value("${EMBEDDING_MODEL_NAME:simgcd_dino_vitb16_rpc}")
     private String modelName;
 
-    @Value("${EMBEDDING_MODEL_VERSION:main}")
+    @Value("${EMBEDDING_MODEL_VERSION:rpc-c15c7d0897674120}")
     private String modelVersion;
 
     @Value("${EMBEDDING_TYPE:IMAGE_FEATURE}")
     private String embeddingType;
 
-    @Value("${EMBEDDING_PREPROCESSING_VERSION:dinov2-default-224-v1}")
+    @Value("${EMBEDDING_PREPROCESSING_VERSION:simgcd-rpc-center-224-v1}")
     private String preprocessingVersion;
 
-    @Value("${EMBEDDING_VECTOR_DIMENSION:384}")
+    @Value("${EMBEDDING_VECTOR_DIMENSION:768}")
     private int vectorDimension;
 
     @Override

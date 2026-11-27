@@ -9,8 +9,12 @@ public record DashboardAggregation(
         long pendingInspections,
         long processingInspections,
         long failedInspections,
-        Double averageBlockComplianceScore,
-        long eligibleBlockComplianceSessions,
+        Double averagePlanogramComplianceScore,
+        long eligiblePlanogramComplianceSessions,
+        long passedAudits,
+        long nonCompliantAudits,
+        long reviewRequiredAudits,
+        long legacyCompletedSessions,
         List<InspectionTrendRow> inspectionTrend,
         List<ComplianceTrendRow> complianceTrend,
         List<RecentInspectionRow> recentInspections,
@@ -19,7 +23,7 @@ public record DashboardAggregation(
     public record InspectionTrendRow(String date, long inspectionCount) {
     }
 
-    public record ComplianceTrendRow(String date, Double averageBlockComplianceScore,
+    public record ComplianceTrendRow(String date, Double averagePlanogramComplianceScore,
                                      long eligibleSessionCount) {
     }
 
@@ -33,7 +37,9 @@ public record DashboardAggregation(
             String planogramId,
             String planogramName,
             String comparatorVersion,
-            Double blockComplianceScore
+            Double planogramComplianceScore,
+            String decision,
+            Boolean reviewRequired
     ) {
     }
 

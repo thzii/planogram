@@ -17,10 +17,6 @@ export function PublicFooter() {
           {t("Understand the bigger picture.")}
         </p>
         <div>
-          <Link to="/research">
-            {t("Research")}
-            <ArrowUpRight />
-          </Link>
           <Link to="/signup">
             {t("Start a workspace")}
             <ArrowUpRight />

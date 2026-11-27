@@ -1,8 +1,8 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { branding } from "../../config/branding";
 import { t } from "../../i18n/core";
 import { useI18n } from "../../i18n/useI18n";
-import { Link } from "react-router-dom";
-import { useState } from "react";
-import { branding } from "../../config/branding";
 export function BrandMark({ className = "" }: { className?: string }) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
   if (branding.logoSrc && failedSource !== branding.logoSrc) {

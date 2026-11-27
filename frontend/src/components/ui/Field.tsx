@@ -1,6 +1,6 @@
+import { useId, type InputHTMLAttributes } from "react";
 import { t } from "../../i18n/core";
 import { useI18n } from "../../i18n/useI18n";
-import { useId, type InputHTMLAttributes } from "react";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange"> & {
   label: string;

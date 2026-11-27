@@ -35,6 +35,8 @@ public class PlanogramRequest {
 
     private List<String> competitorProducts;
 
+    private com.planogram.planogrambackend.planogram.document.CompliancePolicy compliancePolicy;
+
     private Map<String, Object> kpiRules;
 
     private Map<String, Object> targetMetrics;

@@ -41,7 +41,7 @@ class GlobalCatalogSecurityTest {
 
     @Configuration
     @EnableWebMvc
-    @Import(SecurityConfig.class)
+    @Import({SecurityConfig.class, com.planogram.planogrambackend.common.compatibility.RetiredCatalogController.class})
     static class Config {
         @Bean JwtUtil jwtUtil() {
             return new JwtUtil("fixture-only-signing-key-for-tests-32bytes", 60000);
@@ -135,5 +135,19 @@ class GlobalCatalogSecurityTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(categories);
+    }
+    @Test
+    void retiredCatalogEndpointsKeepGoneAndRoleBoundaries() throws Exception {
+        mvc.perform(get("/api/competitor-products").header("Authorization", token("ADMIN")))
+                .andExpect(status().isGone());
+        mvc.perform(post("/api/competitor-products").header("Authorization", token("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/competitor-products").header("Authorization", token("SYSTEM_ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isGone());
+        mvc.perform(post("/api/categories/category/subcategories").header("Authorization", token("ADMIN"))
+                .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isGone());
     }
 }

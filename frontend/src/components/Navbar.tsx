@@ -24,9 +24,6 @@ export default function Navbar() {
       <Link to="/#workflow" onClick={() => setOpen(false)}>
         {t("How it works")}
       </Link>
-      <NavLink to="/research" onClick={() => setOpen(false)}>
-        {t("Field notes")}
-      </NavLink>
     </>
   );
   return (

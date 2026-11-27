@@ -13,8 +13,12 @@ public record DashboardOverviewResponse(
         long pendingInspections,
         long processingInspections,
         long failedInspections,
-        Double averageBlockComplianceScore,
-        long eligibleBlockComplianceSessions,
+        Double averagePlanogramComplianceScore,
+        long eligiblePlanogramComplianceSessions,
+        long passedAudits,
+        long nonCompliantAudits,
+        long reviewRequiredAudits,
+        long legacyCompletedSessions,
         List<InspectionTrendPoint> inspectionTrend,
         List<ComplianceTrendPoint> complianceTrend,
         List<RecentInspection> recentInspections,
@@ -25,7 +29,7 @@ public record DashboardOverviewResponse(
 
     public record ComplianceTrendPoint(
             String date,
-            Double averageBlockComplianceScore,
+            Double averagePlanogramComplianceScore,
             long eligibleSessionCount
     ) {
     }
@@ -40,7 +44,9 @@ public record DashboardOverviewResponse(
             String planogramId,
             String planogramName,
             String comparatorVersion,
-            Double blockComplianceScore
+            Double planogramComplianceScore,
+            String decision,
+            Boolean reviewRequired
     ) {
     }
 

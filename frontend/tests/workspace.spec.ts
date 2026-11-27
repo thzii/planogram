@@ -97,7 +97,7 @@ test("permanent deletion requires exact SKU and cancel preserves product", async
   await dialog.getByRole("button", { name: "Cancel" }).click();
   expect(deletions).toBe(0);
   await expect(
-    page.getByRole("heading", { name: "Manage Product" }),
+    page.getByRole("heading", { name: "Edit product" }),
   ).toBeVisible();
 });
 
@@ -313,13 +313,13 @@ for (const [route, heading] of [
   ["/planograms/create", "Create Planogram"],
   ["/planograms/plan-1", "Beverage display"],
   ["/planograms/plan-1/edit", "Edit Planogram"],
-  ["/products/new", "Register a new SKU"],
-  ["/products/product-1/setup", "Manage Product"],
-  ["/history", "Every inspection, in one place"],
-  ["/profile", "Profile & security"],
+  ["/products/new", "Add product"],
+  ["/products/product-1/setup", "Edit product"],
+  ["/history", "Inspection history"],
+  ["/profile", "Account"],
   ["/admin/users", "Users & access"],
   ["/results/session-review", "Beverage display"],
-  ["/processing/session-pending", "Your shelf is next in line."],
+  ["/processing/session-pending", "Waiting to process"],
 ] as const) {
   test(`full UI review: ${route}`, async ({ page }, testInfo) => {
     await mockWorkspace(page);
@@ -339,7 +339,7 @@ for (const [route, heading] of [
   });
 }
 
-test("home preserves the original diagonal shelf composition and pointer reveal", async ({
+test("home preserves the shelf composition and pointer reveal", async ({
   page,
 }, testInfo) => {
   const errors: string[] = [];
@@ -349,54 +349,25 @@ test("home preserves the original diagonal shelf composition and pointer reveal"
     page.getByRole("heading", { name: /Every shelf/ }),
   ).toBeVisible();
   await page.waitForFunction(() => document.fonts.status === "loaded");
-  await expect(page.getByLabel("Animated retail shelf")).toBeVisible();
-  const video = page.getByLabel("Animated retail shelf");
-  await video.scrollIntoViewIfNeeded();
+  const stage = page.getByTestId("shelf-explorer");
+  await stage.scrollIntoViewIfNeeded();
+  await expect(stage).toBeVisible();
+  const image = stage.locator("img").first();
+  await expect(image).toBeVisible();
   await expect
     .poll(() =>
-      video.evaluate((element) => {
-        const media = element as HTMLVideoElement;
-        return !media.paused && media.currentTime > 1.8;
-      }),
+      image.evaluate(
+        (element) =>
+          (element as HTMLImageElement).complete &&
+          (element as HTMLImageElement).naturalWidth > 0,
+      ),
     )
     .toBe(true);
-  expect(
-    await video.evaluate((element) => (element as HTMLVideoElement).controls),
-  ).toBe(false);
-  expect(
-    await video.evaluate((element) => (element as HTMLVideoElement).loop),
-  ).toBe(true);
-  await expect(
-    page.getByRole("button", {
-      name: /^(Play|Pause|Replay|Stop) shelf animation$/,
-    }),
-  ).toHaveCount(0);
-  await page.waitForFunction(() => {
-    const media = document.querySelector("video");
-    return media && media.currentTime > 3;
-  });
-  await video.evaluate((element) => (element as HTMLVideoElement).pause());
   await page.screenshot({
     path: testInfo.outputPath("home.png"),
     fullPage: true,
     scale: "css",
   });
-  const stage = page.getByTestId("shelf-explorer");
-  await stage.scrollIntoViewIfNeeded();
-  const videoBounds = await video.boundingBox();
-  const stageBounds = await stage.boundingBox();
-  expect(videoBounds).not.toBeNull();
-  expect(stageBounds).not.toBeNull();
-  if (videoBounds && stageBounds) {
-    expect(videoBounds.x).toBeLessThan(stageBounds.x);
-    expect(videoBounds.y).toBeLessThan(stageBounds.y);
-    expect(videoBounds.x + videoBounds.width / 2).toBeLessThan(
-      stageBounds.x + stageBounds.width / 2,
-    );
-    expect(videoBounds.y + videoBounds.height / 2).toBeLessThan(
-      stageBounds.y + stageBounds.height / 2,
-    );
-  }
   if (testInfo.project.name === "desktop") {
     await stage.hover({ position: { x: 180, y: 170 } });
     await expect(page.getByTestId("shelf-reveal")).toHaveAttribute(
@@ -422,12 +393,12 @@ test("home preserves the original diagonal shelf composition and pointer reveal"
 });
 
 for (const [route, heading] of [
-  ["/research", /Beyond what/],
+  ["/research", "Research"],
   ["/signup", "Start your workspace."],
-  ["/forgot-password", "A little help signing in?"],
-  ["/reset-password?token=review-token", "Make it a fresh start."],
-  ["/not-a-real-page", "This one isn’t on the shelf."],
-  ["/trial", "This one isn’t on the shelf."],
+  ["/forgot-password", "Forgot password"],
+  ["/reset-password?token=review-token", "Reset password"],
+  ["/not-a-real-page", "Page not found"],
+  ["/trial", "Page not found"],
 ] as const) {
   test(`public UI review: ${route}`, async ({ page }, testInfo) => {
     const errors: string[] = [];
@@ -700,7 +671,7 @@ test("Vietnamese workspace pages share translated controls without overflow", as
     ["/planograms", "Sơ đồ trưng bày"],
     ["/stores", "Cửa hàng của bạn"],
     ["/admin/users", "Người dùng và quyền truy cập"],
-    ["/history", "Mọi lần kiểm tra tại một nơi"],
+    ["/history", "Lịch sử kiểm tra"],
   ]) {
     await page.goto(route);
     await expect(

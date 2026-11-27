@@ -1,18 +1,19 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import { lifecycleTransitions } from "../features/planograms/lifecycle";
-import { useFeedback } from "../components/feedback/feedbackContext";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
 import React, { useEffect, useState } from "react";
-import { useParams, Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { planogramEditorRoles } from "../api/auth";
+import { apiErrorMessage } from "../api/errors";
+import type { PlanogramResponse, PlanogramStatus } from "../api/planograms";
+import { fetchPlanogram, updatePlanogramStatus } from "../api/planograms";
+import { useAuth } from "../auth/authContext";
+import { useFeedback } from "../components/feedback/feedbackContext";
 import MediaImage from "../components/MediaImage";
 import SectionLabel from "../components/SectionLabel";
-import { fetchPlanogram, updatePlanogramStatus } from "../api/planograms";
-import type { PlanogramResponse, PlanogramStatus } from "../api/planograms";
-import { apiErrorMessage } from "../api/errors";
-import { useAuth } from "../auth/authContext";
-import { planogramEditorRoles } from "../api/auth";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import Disclosure from "../components/ui/Disclosure";
+import { lifecycleTransitions } from "../features/planograms/lifecycle";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 const PlanogramDetail: React.FC = () => {
   useI18n();
@@ -134,12 +135,6 @@ const PlanogramDetail: React.FC = () => {
         <div className="max-w-6xl mx-auto">
           {/* Header */}
           <div className="mb-8">
-            <div className="mb-6"></div>
-
-            <SectionLabel className="mb-4">
-              {t("Planogram #")}
-              {planogram.planogramId}
-            </SectionLabel>
             <div className="flex items-center gap-4">
               <h1
                 className="font-space text-3xl sm:text-3xl md:text-3xl font-semibold text-lt-text"
@@ -195,11 +190,28 @@ const PlanogramDetail: React.FC = () => {
             </div>
           </div>
 
+          <Disclosure title="Audit policy" className="lt-card p-5">
+            <p>
+              {t("Facing requirement")}:{" "}
+              {t(
+                planogram.compliancePolicy?.facingMode === "MINIMUM"
+                  ? "Minimum count"
+                  : "Exact count",
+              )}
+            </p>
+            <p>
+              {t("Allowed extras")}:{" "}
+              {planogram.compliancePolicy?.allowedProductIds.length ?? 0}
+            </p>
+            <p>
+              {t("Adjacency rules")}:{" "}
+              {planogram.compliancePolicy?.adjacencyRules.length ?? 0}
+            </p>
+          </Disclosure>
+
           {/* Expected Shelf Layout */}
           <div className="lt-card p-6 mb-8">
-            <SectionLabel className="mb-6">
-              {t("Expected Shelf Layout")}
-            </SectionLabel>
+            <SectionLabel className="mb-6">{t("Shelf layout")}</SectionLabel>
 
             <div className="space-y-4 mb-8">
               {shelves.map((blocks, rowIndex) => (
@@ -211,7 +223,7 @@ const PlanogramDetail: React.FC = () => {
                     {t("Shelf ")}
                     {rowIndex + 1}
                   </p>
-                  <div className="flex gap-2 min-h-24 overflow-x-auto">
+                  <div className="flex gap-3 min-h-20 overflow-x-auto">
                     {blocks.length === 0 ? (
                       <div className="flex-1 grid place-items-center text-xs text-lt-dim border border-dashed border-lt-border rounded-lg">
                         {t("Empty")}
@@ -253,66 +265,75 @@ const PlanogramDetail: React.FC = () => {
               ))}
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm text-lt-muted">
-                <thead>
-                  <tr>
-                    {[
-                      "Product",
-                      "SKU",
-                      "Quantity",
-                      "Row",
-                      "Order",
-                      "Position",
-                    ].map((label) => (
-                      <th key={label} className="p-3">
-                        {t(label)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {planogram.products.map((product) => (
-                    <tr
-                      key={product.planogramProductId}
-                      className="border-t border-lt-border"
-                    >
-                      <td className="p-3">
-                        {product.referenceImageUrl && (
-                          <MediaImage
-                            src={product.referenceImageUrl}
-                            alt=""
-                            className="w-10 h-10 object-contain inline-block mr-2"
-                          />
-                        )}
-                        {product.productName || product.productId}
-                      </td>
-                      <td className="p-3">{product.skuCode ?? "—"}</td>
-                      <td className="p-3">{product.expectedQuantity ?? "—"}</td>
-                      <td className="p-3">{product.expectedRow ?? "—"}</td>
-                      <td className="p-3">{product.expectedOrder ?? "—"}</td>
-                      <td className="p-3">{product.expectedPosition ?? "—"}</td>
+            <Disclosure title="Product list" className="mt-4">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-lt-muted">
+                  <thead>
+                    <tr>
+                      {[
+                        "Product",
+                        "SKU",
+                        "Expected facings",
+                        "Row",
+                        "Order",
+                        "Position",
+                      ].map((label) => (
+                        <th key={label} className="p-3">
+                          {t(label)}
+                        </th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-              {planogram.products.length === 0 && (
-                <p className="text-lt-muted py-4">
-                  {t("No product expectations provided.")}
-                </p>
-              )}
-            </div>
-            <p className="mt-4 text-sm text-lt-muted">
-              {t("Store: ")}
-              {planogram.storeId} {t("· Zone: ")}
-              {planogram.zoneName || "—"} ({planogram.zoneCode || "—"})
-            </p>
-            <p className="mt-2 text-sm text-lt-muted">
-              {t("Valid: ")}
-              {planogram.validFrom || "—"} {t("to ")}
-              {planogram.validTo || "—"} {t("· Status: ")}
-              {t(planogram.status)}
-            </p>
+                  </thead>
+                  <tbody>
+                    {planogram.products.map((product) => (
+                      <tr
+                        key={product.planogramProductId}
+                        className="border-t border-lt-border"
+                      >
+                        <td className="p-3">
+                          {product.referenceImageUrl && (
+                            <MediaImage
+                              src={product.referenceImageUrl}
+                              alt=""
+                              className="w-10 h-10 object-contain inline-block mr-2"
+                            />
+                          )}
+                          {product.productName || product.productId}
+                        </td>
+                        <td className="p-3">{product.skuCode ?? "—"}</td>
+                        <td className="p-3">
+                          {product.expectedQuantity ?? "—"}
+                        </td>
+                        <td className="p-3">{product.expectedRow ?? "—"}</td>
+                        <td className="p-3">{product.expectedOrder ?? "—"}</td>
+                        <td className="p-3">
+                          {product.expectedPosition ?? "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {planogram.products.length === 0 && (
+                  <p className="text-lt-muted py-4">
+                    {t("No product expectations provided.")}
+                  </p>
+                )}
+              </div>
+            </Disclosure>
+            <Disclosure title="Planogram details">
+              {" "}
+              <p className="mt-4 text-sm text-lt-muted">
+                {t("Store: ")}
+                {planogram.storeId} {t("· Zone: ")}
+                {planogram.zoneName || "—"} ({planogram.zoneCode || "—"})
+              </p>
+              <p className="mt-2 text-sm text-lt-muted">
+                {t("Valid: ")}
+                {planogram.validFrom || "—"} {t("to ")}
+                {planogram.validTo || "—"} {t("· Status: ")}
+                {t(planogram.status)}
+              </p>
+            </Disclosure>
           </div>
 
           {/* Actions */}
@@ -321,7 +342,7 @@ const PlanogramDetail: React.FC = () => {
               {actionError}
             </Alert>
           )}
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-3">
             {user &&
               planogramEditorRoles.includes(user.role) &&
               ["DRAFT", "INACTIVE"].includes(planogram.status) && (

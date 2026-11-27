@@ -1,17 +1,4 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import Pagination from "../components/ui/Pagination";
-import ListTools from "../components/ui/ListTools";
-import Skeleton from "../components/ui/Skeleton";
-import useListQuery from "../hooks/useListQuery";
-import usePagedCollection from "../hooks/usePagedCollection";
-import EmptyState from "../components/ui/EmptyState";
-import PageHeader from "../components/ui/PageHeader";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
 import { useState } from "react";
-import StoreAssignments from "../features/users/components/StoreAssignments";
-import UserForm from "../features/users/components/UserForm";
 import { apiErrorMessage } from "../api/errors";
 import {
   createUser,
@@ -19,6 +6,19 @@ import {
   type CreateUserRequest,
   type UserResponse,
 } from "../api/users";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import EmptyState from "../components/ui/EmptyState";
+import ListTools from "../components/ui/ListTools";
+import PageHeader from "../components/ui/PageHeader";
+import Pagination from "../components/ui/Pagination";
+import Skeleton from "../components/ui/Skeleton";
+import StoreAssignments from "../features/users/components/StoreAssignments";
+import UserForm from "../features/users/components/UserForm";
+import useListQuery from "../hooks/useListQuery";
+import usePagedCollection from "../hooks/usePagedCollection";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 const emptyForm: CreateUserRequest = {
   username: "",
@@ -91,11 +91,7 @@ export default function Users() {
     <div className="page-users min-h-[60vh] bg-lt-bg">
       <main className="mx-auto max-w-7xl px-5 pb-16 pt-8">
         <PageHeader
-          eyebrow={t("Organization administration")}
           title={t("Users & access")}
-          description={t(
-            "Manage your team, account status and access to stores.",
-          )}
           actions={
             <Button
               type="button"
@@ -140,12 +136,7 @@ export default function Users() {
           <section className="space-y-3">
             {loading && <Skeleton />}
             {!loading && !users.length && !error && !listError && (
-              <EmptyState
-                title={t("Make room for your team.")}
-                description={t(
-                  "Add a user to start managing accounts and store access.",
-                )}
-              />
+              <EmptyState title={t("No users yet")} />
             )}
             {!loading &&
               users.map((user) => (
@@ -198,17 +189,9 @@ export default function Users() {
                     user={selected}
                     disabled={busy}
                   />
-                ) : (
-                  <p className="mt-7 text-sm text-lt-muted">
-                    {t("This role does not use store assignments.")}
-                  </p>
-                )}
+                ) : null}
               </>
-            ) : (
-              <p className="text-sm text-lt-muted">
-                {t("Select a user to manage status and store access.")}
-              </p>
-            )}
+            ) : null}
           </aside>
         </div>
         <Pagination

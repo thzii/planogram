@@ -73,8 +73,29 @@ class InspectionHistoryServiceTest {
         assertEquals("Frozen planogram", item.getPlanogramName());
         assertEquals("Zone A", item.getZoneName());
         assertEquals(82.5, item.getBlockComplianceScore());
+        assertNull(item.getPlanogramComplianceScore());
         assertEquals(90.0, item.getQuantityScore());
         assertEquals("2.0.0", item.getComparatorVersion());
+    }
+
+    @Test
+    void historyKeepsFacingAndPlacementScoresSeparate() {
+        AnalysisSession session = snapshotSession("session-v3", "store-a", "planogram-a");
+        ComplianceResult result = new ComplianceResult();
+        result.setModelVersion("planogram-compliance-v3");
+        result.setBlockComplianceStatus("AVAILABLE");
+        result.setBlockComplianceScore(100.0);
+        result.setPlanogramComplianceStatus("AVAILABLE");
+        result.setPlanogramComplianceScore(25.0);
+        session.setComplianceResult(result);
+        when(repository.findHistory(anyString(), anyCollection(), any(), any(), any(), any(), any(), anyInt(), anyInt()))
+                .thenReturn(new PageImpl<>(List.of(session), PageRequest.of(0, 10), 1));
+        var item = service.getHistory(0, 10, null, null, null, null, null).getContent().getFirst();
+        assertEquals(25.0, item.getPlanogramComplianceScore());
+        assertEquals(100.0, item.getBlockComplianceScore());
+        result.setPlanogramComplianceStatus("UNAVAILABLE");
+        assertNull(service.getHistory(0, 10, null, null, null, null, null)
+                .getContent().getFirst().getPlanogramComplianceScore());
     }
 
     @Test

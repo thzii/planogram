@@ -7,9 +7,6 @@ export default function Unavailable({ feature }: { feature: string }) {
     <StateLayout
       code="—"
       title={t("{feature} isn’t available yet.", { feature: t(feature) })}
-      description={t(
-        "Use an account provisioned by your administrator to access your workspace.",
-      )}
       to="/login"
       action={t("Back to sign in")}
     />

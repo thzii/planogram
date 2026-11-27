@@ -1,14 +1,14 @@
-import { lazy, Suspense } from "react";
 import { LoaderCircle } from "lucide-react";
-import { useI18n } from "../i18n/useI18n";
-import AppLayout from "../layouts/AppLayout";
-import { Routes, Route } from "react-router-dom";
-import ProtectedRoute from "../components/ProtectedRoute";
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router-dom";
 import {
   operationalRoles,
   planogramEditorRoles,
   productReadRoles,
 } from "../api/auth";
+import ProtectedRoute from "../components/ProtectedRoute";
+import { useI18n } from "../i18n/useI18n";
+import AppLayout from "../layouts/AppLayout";
 
 const Home = lazy(() => import("../pages/Home"));
 const Login = lazy(() => import("../pages/Login"));

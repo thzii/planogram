@@ -15,6 +15,17 @@ import java.util.Map;
 @AllArgsConstructor
 public class InspectionSnapshot {
     private String snapshotVersion;
+    private CaptureEvidence captureEvidence;
+
+    @Data @NoArgsConstructor @AllArgsConstructor
+    public static class CaptureEvidence {
+        private Boolean fullShelfConfirmed;
+        private Boolean emptyShelfConfirmed;
+        private String source;
+        private String confirmedBy;
+        private Instant confirmedAt;
+    }
+
     private Instant capturedAt;
     private String storeId;
     private String storeCode;
@@ -31,6 +42,8 @@ public class InspectionSnapshot {
     private LayoutSnapshot layout;
     private List<ProductBlockSnapshot> products;
     private List<String> competitorProductIds;
+    private com.planogram.planogrambackend.planogram.document.CompliancePolicy compliancePolicy;
+
     private Map<String, Object> kpiRules;
     private Map<String, Object> targetMetrics;
 

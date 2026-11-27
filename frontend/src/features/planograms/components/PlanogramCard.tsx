@@ -1,7 +1,3 @@
-import { t } from "../../../i18n/core";
-import { useI18n } from "../../../i18n/useI18n";
-import PlanogramPreview from "./PlanogramPreview";
-import { Link, useLocation } from "react-router-dom";
 import {
   ArrowUpRight,
   Columns3,
@@ -10,12 +6,16 @@ import {
   ScanLine,
   Store,
 } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import type {
   PlanogramResponse,
   PlanogramStatus,
 } from "../../../api/planograms";
 import Button from "../../../components/ui/Button";
+import { t } from "../../../i18n/core";
+import { useI18n } from "../../../i18n/useI18n";
 import { lifecycleTransitions } from "../lifecycle";
+import PlanogramPreview from "./PlanogramPreview";
 
 type Props = {
   planogram: PlanogramResponse;

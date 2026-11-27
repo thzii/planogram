@@ -81,6 +81,17 @@ public final class PlanogramValidator {
                 request.getLayout()
         );
 
+        if (request.getCompliancePolicy() != null) {
+            Set<String> positions = new HashSet<>();
+            for (var block : request.getProducts()) {
+                positions.add(block.getExpectedRow() + ":" + block.getExpectedOrder());
+                if (block.getExpectedQuantity() == null || block.getExpectedQuantity() <= 0) {
+                    throw invalidPlanogram("Every required block needs a positive expected facing count");
+                }
+            }
+            try { request.getCompliancePolicy().validate(positions); }
+            catch (IllegalArgumentException e) { throw invalidPlanogram(e.getMessage()); }
+        }
         if (request.getCompetitorProducts() == null) {
             request.setCompetitorProducts(
                     new ArrayList<>()

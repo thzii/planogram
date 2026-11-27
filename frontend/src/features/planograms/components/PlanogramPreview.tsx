@@ -1,6 +1,6 @@
+import type { PlanogramResponse } from "../../../api/planograms";
 import { t } from "../../../i18n/core";
 import { useI18n } from "../../../i18n/useI18n";
-import type { PlanogramResponse } from "../../../api/planograms";
 /** An abstract preview of the saved rows; each filled block maps to a real product. */
 export default function PlanogramPreview({
   planogram,

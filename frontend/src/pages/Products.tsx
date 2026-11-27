@@ -1,20 +1,20 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
+import { Plus, RefreshCw } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Plus, RefreshCw } from "lucide-react";
 import { useAuth } from "../auth/authContext";
 import { useFeedback } from "../components/feedback/feedbackContext";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import EmptyState from "../components/ui/EmptyState";
-import PageHeader from "../components/ui/PageHeader";
-import Skeleton from "../components/ui/Skeleton";
-import Pagination from "../components/ui/Pagination";
 import ListTools from "../components/ui/ListTools";
+import PageHeader from "../components/ui/PageHeader";
+import Pagination from "../components/ui/Pagination";
+import Skeleton from "../components/ui/Skeleton";
 import ProductCard from "../features/products/components/ProductCard";
 import useProducts from "../features/products/hooks/useProducts";
 import useListQuery from "../hooks/useListQuery";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 export default function Products() {
   useI18n();
@@ -51,11 +51,7 @@ export default function Products() {
   return (
     <main className="mx-auto max-w-7xl px-5 pb-16 pt-8">
       <PageHeader
-        eyebrow={t("Product management")}
         title={t("Product catalog")}
-        description={t(
-          "Keep your products organized and ready for shelf recognition.",
-        )}
         actions={
           <>
             <Button
@@ -137,18 +133,7 @@ export default function Products() {
           ) : (
             <EmptyState
               title={
-                hasFilters
-                  ? t("No matching products")
-                  : t("Build your product library")
-              }
-              description={
-                hasFilters
-                  ? t(
-                      "Try another search or clear your filters to see more products.",
-                    )
-                  : t(
-                      "Add your first product and reference images to prepare it for shelf recognition.",
-                    )
+                hasFilters ? t("No matching products") : t("No products yet")
               }
               action={
                 hasFilters ? (

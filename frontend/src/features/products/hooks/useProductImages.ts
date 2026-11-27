@@ -5,11 +5,9 @@ import {
   useState,
   type ChangeEvent,
   type Dispatch,
-  type SetStateAction,
   type RefObject,
+  type SetStateAction,
 } from "react";
-import { useFeedback } from "../../../components/feedback/feedbackContext";
-import { t } from "../../../i18n/core";
 import { apiErrorMessage } from "../../../api/errors";
 import {
   disableProductImage,
@@ -18,10 +16,12 @@ import {
   fetchProductImages,
   retryProductImageEmbedding,
   setProductThumbnail,
-  type ProductImageResponse,
   type ProductImageEmbeddingResponse,
+  type ProductImageResponse,
   type ProductResponse,
 } from "../../../api/products";
+import { useFeedback } from "../../../components/feedback/feedbackContext";
+import { t } from "../../../i18n/core";
 import {
   latestEmbedding,
   productToForm,
@@ -30,7 +30,7 @@ import {
   type ProductFormState,
 } from "../productForm";
 
-const MAX_IMAGE_BYTES = 1024 * 1024;
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const supportedImageTypes = new Set([
   "image/png",
   "image/jpeg",
@@ -203,7 +203,7 @@ export default function useProductImages({
     );
     if (oversized)
       return setUploadError(
-        `${oversized.name} must be larger than 0 bytes and no more than 1 MB.`,
+        `${oversized.name} must be larger than 0 bytes and no more than 20 MiB.`,
       );
     setSelectedFiles(files);
   };

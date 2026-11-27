@@ -35,6 +35,8 @@ public class PlanogramConfig implements TenantAware {
     private List<String> competitorProducts;
 
     @Field("KPIRules")
+    private com.planogram.planogrambackend.planogram.document.CompliancePolicy compliancePolicy;
+
     private Map<String, Object> kpiRules;
 
     @Field("TargetMetrics")

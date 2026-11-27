@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
+import type { PageQuery } from "../../../api/pagination";
 import {
   fetchProductImageEmbeddings,
   fetchProductImages,
   type ProductResponse,
 } from "../../../api/products";
-import type { PageQuery } from "../../../api/pagination";
 import usePagedCollection from "../../../hooks/usePagedCollection";
 
 export type RecognitionState = {

@@ -1,30 +1,30 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import Pagination from "../components/ui/Pagination";
+import { Building2, Plus } from "lucide-react";
+import React, { useState } from "react";
+import { apiErrorMessage } from "../api/errors";
+import type { StoreResponse } from "../api/stores";
+import { createStore, fetchStore, updateStore } from "../api/stores";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
 import ListTools from "../components/ui/ListTools";
-import useListQuery from "../hooks/useListQuery";
-import usePagedCollection from "../hooks/usePagedCollection";
 import PageHeader from "../components/ui/PageHeader";
+import Pagination from "../components/ui/Pagination";
 import {
+  StatusBadge,
   StoreDetail,
   StoreForm,
-  StatusBadge,
 } from "../features/stores/StorePanels";
 import {
   emptyForm,
+  storeSaveErrorMessage,
   toForm,
   toRequest,
   validate,
-  storeSaveErrorMessage,
   type StoreFormState,
 } from "../features/stores/storeForm";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
-import React, { useState } from "react";
-import { Building2, Plus } from "lucide-react";
-import { createStore, fetchStore, updateStore } from "../api/stores";
-import type { StoreResponse } from "../api/stores";
-import { apiErrorMessage } from "../api/errors";
+import useListQuery from "../hooks/useListQuery";
+import usePagedCollection from "../hooks/usePagedCollection";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 type StatusFilter = "ALL" | "ACTIVE" | "INACTIVE";
 
@@ -132,11 +132,7 @@ const Stores: React.FC = () => {
     <div className="page-stores min-h-[60vh] bg-lt-bg ">
       <main className="mx-auto max-w-7xl px-5 pb-20 pt-8">
         <PageHeader
-          eyebrow={t("Store management")}
           title={t("Your stores")}
-          description={t(
-            "Manage locations, store details and availability for inspections.",
-          )}
           actions={
             <Button type="button" variant="primary" onClick={openCreate}>
               <Plus className="h-4 w-4" />
@@ -203,9 +199,6 @@ const Stores: React.FC = () => {
                 <Building2 className="mx-auto mb-3 h-8 w-8 text-lt-dim" />
                 <p className="font-medium text-lt-text">
                   {t("No stores found.")}
-                </p>
-                <p className="mt-2 text-sm text-lt-muted">
-                  {t("Create a store or adjust the filters.")}
                 </p>
               </div>
             )}

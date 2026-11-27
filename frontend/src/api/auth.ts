@@ -1,6 +1,6 @@
 import { t } from "../i18n/core";
-import axiosClient from "./axiosClient";
 import type { AuthRequestConfig } from "./axiosClient";
+import axiosClient from "./axiosClient";
 
 export type UserRole =
   | "SYSTEM_ADMIN"

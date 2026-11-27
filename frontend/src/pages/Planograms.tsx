@@ -1,25 +1,25 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import Pagination from "../components/ui/Pagination";
-import ListTools from "../components/ui/ListTools";
-import useListQuery from "../hooks/useListQuery";
-import usePagedCollection from "../hooks/usePagedCollection";
-import PlanogramCard from "../features/planograms/components/PlanogramCard";
-import PageHeader from "../components/ui/PageHeader";
-import Modal from "../components/ui/Modal";
-import Field from "../components/ui/Field";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { planogramEditorRoles } from "../api/auth";
+import { apiErrorMessage } from "../api/errors";
+import type { PlanogramResponse, PlanogramStatus } from "../api/planograms";
+import { duplicatePlanogram, updatePlanogramStatus } from "../api/planograms";
+import type { StoreResponse } from "../api/stores";
+import { fetchStores } from "../api/stores";
+import { useAuth } from "../auth/authContext";
 import { useFeedback } from "../components/feedback/feedbackContext";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
-import { useEffect, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
-import { duplicatePlanogram, updatePlanogramStatus } from "../api/planograms";
-import type { PlanogramResponse, PlanogramStatus } from "../api/planograms";
-import { fetchStores } from "../api/stores";
-import type { StoreResponse } from "../api/stores";
-import { apiErrorMessage } from "../api/errors";
-import { useAuth } from "../auth/authContext";
-import { planogramEditorRoles } from "../api/auth";
+import Field from "../components/ui/Field";
+import ListTools from "../components/ui/ListTools";
+import Modal from "../components/ui/Modal";
+import PageHeader from "../components/ui/PageHeader";
+import Pagination from "../components/ui/Pagination";
+import PlanogramCard from "../features/planograms/components/PlanogramCard";
+import useListQuery from "../hooks/useListQuery";
+import usePagedCollection from "../hooks/usePagedCollection";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 const inputClass =
   "rounded-xl border border-lt-border bg-lt-elevated px-3 py-2.5 text-sm text-lt-text focus:outline-none focus:border-brand/40";
@@ -143,11 +143,7 @@ export default function Planograms() {
     <div className="min-h-[60vh] bg-lt-bg ">
       <main className="pt-8 pb-20 px-5 max-w-6xl mx-auto">
         <PageHeader
-          eyebrow={t("Shelf planning")}
           title={t("Planograms")}
-          description={t(
-            "Design shelf layouts and keep every store aligned with your plan.",
-          )}
           actions={
             user &&
             planogramEditorRoles.includes(user.role) && (
@@ -247,9 +243,7 @@ export default function Planograms() {
         {duplicate && (
           <Modal
             title={t("Duplicate {code}", { code: duplicate.code })}
-            description={t(
-              "Copy this layout and its SKU blocks into a new draft. Inspection history stays with the original.",
-            )}
+            description={t("Copy this planogram to a new draft?")}
             busy={Boolean(busyId)}
             onClose={() => setDuplicate(null)}
             footer={

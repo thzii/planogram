@@ -36,8 +36,10 @@ export default function RevealLayer({
     const move = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
       const rect = parent.getBoundingClientRect();
-      targetX = event.clientX - rect.left;
-      targetY = event.clientY - rect.top;
+      // Keep mask coordinates in the image's CSS space under zoom/scaling.
+      targetX = (event.clientX - rect.left) * (parent.clientWidth / rect.width);
+      targetY =
+        (event.clientY - rect.top) * (parent.clientHeight / rect.height);
       if (!active || reduce.matches) {
         x = targetX;
         y = targetY;
@@ -67,11 +69,12 @@ export default function RevealLayer({
       data-testid="shelf-reveal"
       style={
         {
-          backgroundImage: `url(${image})`,
           "--reveal-radius": `${spotlightR}px`,
         } as CSSProperties
       }
       aria-hidden="true"
-    />
+    >
+      <img src={image} alt="" draggable={false} />
+    </div>
   );
 }

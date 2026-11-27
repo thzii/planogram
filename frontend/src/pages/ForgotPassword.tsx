@@ -1,13 +1,13 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import { useState, type FormEvent } from "react";
 import { ArrowRight } from "lucide-react";
-import AuthLayout from "../layouts/AuthLayout";
-import Field from "../components/ui/Field";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
+import { useState, type FormEvent } from "react";
 import axiosClient from "../api/axiosClient";
 import { apiErrorMessage } from "../api/errors";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import Field from "../components/ui/Field";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import AuthLayout from "../layouts/AuthLayout";
 export default function ForgotPassword() {
   useI18n();
   const [email, setEmail] = useState("");
@@ -34,35 +34,12 @@ export default function ForgotPassword() {
     }
   };
   return (
-    <AuthLayout
-      eyebrow={t("Account recovery")}
-      story={
-        <>
-          {t("Find your")}
-          <br />
-          <em>{t("way back.")}</em>
-        </>
-      }
-      description={t(
-        "A small reset, and you’re back to seeing the bigger picture.",
-      )}
-      title={sent ? t("Check your inbox.") : t("A little help signing in?")}
-      subtitle={
-        sent
-          ? t("Your next step is in your email.")
-          : t(
-              "Enter your account email. We’ll send you a link to set a new password.",
-            )
-      }
-    >
+    <AuthLayout title={sent ? t("Check your inbox.") : t("Forgot password")}>
       {sent ? (
         <div className="auth-success">
           <Alert tone="success">
-            {t(
-              "If an active account matches this email, a reset link has been sent. Please check your inbox and spam folder.",
-            )}
+            {t("If the account exists, check your email for a reset link.")}
           </Alert>
-          <p>{t("The link expires after 15 minutes.")}</p>
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-6">
@@ -76,9 +53,7 @@ export default function ForgotPassword() {
             onChange={setEmail}
             placeholder={t("you@company.com")}
           />
-          <p className="text-[10px] leading-6 text-lt-muted">
-            {t("The reset link works once and expires after 15 minutes.")}
-          </p>
+
           <Button
             type="submit"
             variant="primary"

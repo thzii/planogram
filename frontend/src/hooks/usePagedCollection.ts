@@ -6,12 +6,12 @@ import {
   useSyncExternalStore,
   type SetStateAction,
 } from "react";
+import { apiErrorMessage } from "../api/errors";
 import {
   fetchPage,
   type PageQuery,
   type PageResponse,
 } from "../api/pagination";
-import { apiErrorMessage } from "../api/errors";
 import { getLanguage, subscribeLanguage, t } from "../i18n/core";
 
 const emptyItems: never[] = [];

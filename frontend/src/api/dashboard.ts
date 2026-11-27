@@ -6,7 +6,7 @@ export interface DashboardInspectionTrendPoint {
 }
 export interface DashboardComplianceTrendPoint {
   date: string;
-  averageBlockComplianceScore: number | null;
+  averagePlanogramComplianceScore: number | null;
   eligibleSessionCount: number;
 }
 export interface DashboardRecentInspection {
@@ -19,7 +19,9 @@ export interface DashboardRecentInspection {
   planogramId: string | null;
   planogramName: string | null;
   comparatorVersion: string | null;
-  blockComplianceScore: number | null;
+  planogramComplianceScore: number | null;
+  decision?: string | null;
+  reviewRequired?: boolean;
 }
 export interface DashboardRecentStore {
   storeId: string;
@@ -37,8 +39,12 @@ export interface DashboardOverviewResponse {
   pendingInspections: number;
   processingInspections: number;
   failedInspections: number;
-  averageBlockComplianceScore: number | null;
-  eligibleBlockComplianceSessions: number;
+  averagePlanogramComplianceScore: number | null;
+  eligiblePlanogramComplianceSessions: number;
+  passedAudits?: number;
+  nonCompliantAudits?: number;
+  reviewRequiredAudits?: number;
+  legacyCompletedSessions?: number;
   inspectionTrend: DashboardInspectionTrendPoint[];
   complianceTrend: DashboardComplianceTrendPoint[];
   recentInspections: DashboardRecentInspection[];

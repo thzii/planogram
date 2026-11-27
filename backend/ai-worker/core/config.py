@@ -13,12 +13,14 @@ class AppConfig(BaseSettings):
     DETECTOR_DEVICE: str = "cpu"  # 'cpu', 'cuda', or 'mps'
 
     # Recognizer Configuration
-    RECOGNIZER_MODEL_NAME: str = "dinov2_vits14"
-    # Git ref used by torch.hub and persisted with every embedding.
-    RECOGNIZER_MODEL_VERSION: str = "main"
+    RECOGNIZER_MODEL_NAME: str = "simgcd_dino_vitb16_rpc"
+    # Exported artifact identity, persisted with every reference embedding.
+    RECOGNIZER_MODEL_VERSION: str = "rpc-c15c7d0897674120"
     RECOGNIZER_EMBEDDING_TYPE: str = "IMAGE_FEATURE"
-    RECOGNIZER_PREPROCESSING_VERSION: str = "dinov2-default-224-v1"
-    RECOGNIZER_VECTOR_DIMENSION: int = 384
+    RECOGNIZER_PREPROCESSING_VERSION: str = "simgcd-rpc-center-224-v1"
+    RECOGNIZER_VECTOR_DIMENSION: int = 768
+    RECOGNIZER_ARTIFACT_DIR: str = "models/simgcd_rpc"
+    RECOGNIZER_BATCH_SIZE: int = 16
     # Cross-scene product crops score much lower than same-image pairs. Accept a
     # plausible match only when it also clearly beats the next product class.
     RECOGNIZER_MATCHING_THRESHOLD: float = 0.35

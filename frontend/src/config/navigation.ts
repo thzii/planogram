@@ -1,4 +1,3 @@
-import { t } from "../i18n/core";
 import {
   Activity,
   Building2,
@@ -11,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { operationalRoles, productReadRoles, type UserRole } from "../api/auth";
+import { t } from "../i18n/core";
 export const navigation = [
   {
     label: "System console",

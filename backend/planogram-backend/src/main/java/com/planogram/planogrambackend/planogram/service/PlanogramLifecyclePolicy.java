@@ -66,6 +66,9 @@ public class PlanogramLifecyclePolicy {
                     || !occupied.add(block.getExpectedRow() + ":" + block.getExpectedOrder())) {
                 throw lifecycleConflict("Planogram block layout is invalid");
             }
+            if (block.getExpectedQuantity() == null || block.getExpectedQuantity() <= 0) {
+                throw lifecycleConflict("Every required block needs a positive expected facing count");
+            }
             Product product = productRepository.findByProductIdAndOrgId(block.getProductId(), orgId)
                     .orElseThrow(() -> lifecycleConflict("Planogram contains an unavailable Product"));
             if (!Boolean.TRUE.equals(product.getIsActive())) {
@@ -73,6 +76,17 @@ public class PlanogramLifecyclePolicy {
                         "All Products must be active before Planogram activation");
             }
         }
+        try {
+            var policy = com.planogram.planogrambackend.planogram.document.CompliancePolicy.copyOf(config.getCompliancePolicy());
+            policy.validate(occupied);
+            for (String productId : policy.getAllowedProductIds()) {
+                var product = productRepository.findByProductIdAndOrgId(productId, orgId)
+                        .orElseThrow(() -> lifecycleConflict("Planogram contains an unavailable Product"));
+                if (!Boolean.TRUE.equals(product.getIsActive())) {
+                    throw lifecycleConflict("Permitted additional products must be active");
+                }
+            }
+        } catch (IllegalArgumentException e) { throw lifecycleConflict(e.getMessage()); }
     }
 
     public ApiException lifecycleConflict(String message) {

@@ -1,18 +1,18 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
 import { isAxiosError } from "axios";
+import type { ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import type { CurrentUser, LoginResponse } from "../api/auth";
+import { fetchCurrentUser } from "../api/auth";
 import axiosClient, {
   invalidateClientSession,
   registerSessionHandlers,
 } from "../api/axiosClient";
-import { fetchCurrentUser } from "../api/auth";
-import type { CurrentUser, LoginResponse } from "../api/auth";
 import { logApiError } from "../api/errors";
-import { AuthContext } from "./authContext";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 import type { AuthState } from "./authContext";
+import { AuthContext } from "./authContext";
 
 const clearAnalysis = () => {
   localStorage.removeItem("analysisData");

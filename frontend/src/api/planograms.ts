@@ -1,3 +1,16 @@
+export interface CompliancePolicy {
+  policyVersion: "relative-v1";
+  facingMode: "EXACT" | "MINIMUM";
+  allowedProductIds: string[];
+  adjacencyRules: { row: number; leftOrder: number; rightOrder: number }[];
+}
+export const defaultCompliancePolicy = (): CompliancePolicy => ({
+  policyVersion: "relative-v1",
+  facingMode: "EXACT",
+  allowedProductIds: [],
+  adjacencyRules: [],
+});
+
 import { t } from "../i18n/core";
 import axiosClient from "./axiosClient";
 import type { ProductResponse } from "./products";
@@ -23,6 +36,7 @@ export interface PlanogramRequest {
   layout: { rows: number; columns: number };
   products: PlanogramProductRequest[];
   competitorProducts?: string[];
+  compliancePolicy?: CompliancePolicy;
   kpiRules?: Record<string, unknown>;
   targetMetrics?: Record<string, unknown>;
 }
@@ -113,6 +127,7 @@ export interface PlanogramResponse {
   layout: { rows: number | null; columns: number | null } | null;
   products: PlanogramProductResponse[];
   competitorProducts: CompetitorProductResponse[];
+  compliancePolicy?: CompliancePolicy;
   kpiRules: Record<string, unknown>;
   targetMetrics: Record<string, unknown>;
 }

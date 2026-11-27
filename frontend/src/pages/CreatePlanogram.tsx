@@ -1,8 +1,8 @@
 import { useLocation, useParams } from "react-router-dom";
 import { type ReturnLocation } from "../config/returnLocation";
-import { useI18n } from "../i18n/useI18n";
-import usePlanogramEditor from "../features/planograms/hooks/usePlanogramEditor";
 import PlanogramEditor from "../features/planograms/components/PlanogramEditor";
+import usePlanogramEditor from "../features/planograms/hooks/usePlanogramEditor";
+import { useI18n } from "../i18n/useI18n";
 
 export default function CreatePlanogram() {
   useI18n();

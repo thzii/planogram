@@ -1,7 +1,4 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import { RouteBackLink } from "../components/ui/BackLink";
-import LanguageSwitcher from "../components/ui/LanguageSwitcher";
+import { ArrowUpRight, LogOut, Menu, UserRound, X } from "lucide-react";
 import { useState } from "react";
 import {
   Link,
@@ -10,21 +7,17 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import {
-  ArrowUpRight,
-  ChevronRight,
-  LogOut,
-  Menu,
-  UserRound,
-  X,
-} from "lucide-react";
-import { useAuth } from "../auth/authContext";
 import { apiErrorMessage } from "../api/errors";
-import { navigation, pageTitle } from "../config/navigation";
-import { useFeedback } from "../components/feedback/feedbackContext";
+import { useAuth } from "../auth/authContext";
 import Brand from "../components/brand/Brand";
+import { useFeedback } from "../components/feedback/feedbackContext";
+import { RouteBackLink } from "../components/ui/BackLink";
 import Button from "../components/ui/Button";
+import LanguageSwitcher from "../components/ui/LanguageSwitcher";
 import Modal from "../components/ui/Modal";
+import { navigation, pageTitle } from "../config/navigation";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 export default function AppLayout() {
   useI18n();
   const { user, logout } = useAuth();
@@ -54,12 +47,9 @@ export default function AppLayout() {
   const nav = (
     <>
       <Brand to="/" onClick={() => setMobileOpen(false)} />
-      <p className="sidebar-label">
-        {t("The workspace / ")}
-        {links.length.toString().padStart(2, "0")}
-      </p>
+
       <nav aria-label={t("Workspace navigation")} className="space-y-1">
-        {links.map(({ label, path, icon: Icon }, index) => (
+        {links.map(({ label, path, icon: Icon }) => (
           <NavLink
             key={path}
             to={path}
@@ -70,9 +60,6 @@ export default function AppLayout() {
           >
             <Icon />
             <span>{t(label)}</span>
-            <span className="nav-index" aria-hidden="true">
-              {(index + 1).toString().padStart(2, "0")}
-            </span>
           </NavLink>
         ))}
       </nav>
@@ -82,7 +69,7 @@ export default function AppLayout() {
           onClick={() => setMobileOpen(false)}
           className="sidebar-home"
         >
-          {t("Back to the experience")}
+          {t("Home")}
           <ArrowUpRight />
         </Link>
         <NavLink
@@ -132,8 +119,7 @@ export default function AppLayout() {
             >
               <Menu className="h-5 w-5" />
             </Button>
-            <span>{t("RV / Workspace")}</span>
-            <ChevronRight />
+
             <strong>{t(pageTitle(pathname))}</strong>
           </div>
           <div className="workspace-topbar-actions">
@@ -150,10 +136,6 @@ export default function AppLayout() {
           <RouteBackLink />
           <Outlet />
         </div>
-        <footer className="workspace-footer">
-          <span>{t("RetailVision / Every detail in place.")}</span>
-          <span>{t("Retail intelligence")}</span>
-        </footer>
       </div>
       {mobileOpen && (
         <Modal title={t("Your workspace")} onClose={() => setMobileOpen(false)}>

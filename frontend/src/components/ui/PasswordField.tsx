@@ -1,7 +1,7 @@
+import { Eye, EyeOff } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 import { t } from "../../i18n/core";
 import { useI18n } from "../../i18n/useI18n";
-import { useState, type ComponentProps } from "react";
-import { Eye, EyeOff } from "lucide-react";
 import Field from "./Field";
 export default function PasswordField(
   props: Omit<ComponentProps<typeof Field>, "type">,

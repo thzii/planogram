@@ -1,12 +1,12 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
 import { Link, Navigate, Outlet } from "react-router-dom";
 import { homePathForRole, type UserRole } from "../api/auth";
-import { useAuth } from "../auth/authContext";
 import { logApiError } from "../api/errors";
+import { useAuth } from "../auth/authContext";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import { BrandMark } from "./brand/Brand";
 import Alert from "./ui/Alert";
 import Button from "./ui/Button";
-import { BrandMark } from "./brand/Brand";
 export default function ProtectedRoute({
   roles,
 }: {

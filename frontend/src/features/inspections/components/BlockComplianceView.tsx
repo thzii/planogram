@@ -1,11 +1,12 @@
-import { t } from "../../../i18n/core";
-import { useI18n } from "../../../i18n/useI18n";
 import type {
   ComplianceResult,
   ExpectedBlockResult,
   ObservedBlockResult,
 } from "../../../api/inspections";
 import SectionLabel from "../../../components/SectionLabel";
+import Disclosure from "../../../components/ui/Disclosure";
+import { t } from "../../../i18n/core";
+import { useI18n } from "../../../i18n/useI18n";
 
 export type BlockStatus =
   | "CORRECT"
@@ -18,6 +19,7 @@ export type BlockStatus =
   | string;
 
 const statusStyles: Record<string, string> = {
+  PERMITTED: "border-sky-300 bg-sky-50 text-sky-800",
   CORRECT: "border-emerald-300 bg-emerald-50 text-emerald-800",
   MISPLACED: "border-amber-300 bg-amber-50 text-amber-900",
   MISSING: "border-red-300 bg-red-50 text-red-800",
@@ -119,24 +121,12 @@ export default function BlockComplianceView({
             {sku}
           </p>
         )}
-        <p className="mt-3 text-xs">
-          {t("Expected order ")}
-          {value(block.expectedOrder)}
-        </p>
+
         <p className="mt-1 text-xs">
           {t("Quantity: ")}
           {value(block.expectedQuantity)} {t("expected /")}{" "}
           {value(observed?.actualQuantity)} {t("observed")}
         </p>
-        {observed && (
-          <p className="mt-1 text-xs">
-            {t("Observed row/order: ")}
-            {value(observed.observedRow)} / {value(observed.observedOrder)}
-          </p>
-        )}
-        {block.reason && (
-          <p className="mt-2 text-[11px] opacity-80">{block.reason}</p>
-        )}
       </button>
     );
   };
@@ -145,17 +135,10 @@ export default function BlockComplianceView({
     <div className="space-y-6">
       <div className="lt-card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <SectionLabel>{t("Expected Shelf Layout")}</SectionLabel>
-          <p className="text-xs text-lt-muted">
-            {t(
-              "Rows and orders use the persisted 1-based comparator snapshot.",
-            )}
-          </p>
+          <SectionLabel>{t("Shelf layout")}</SectionLabel>
         </div>
         {!expectedBlocks.length ? (
-          <p className="text-sm text-lt-muted">
-            {t("No expected blocks were persisted for this inspection.")}
-          </p>
+          <p className="text-sm text-lt-muted">{t("No planned blocks.")}</p>
         ) : (
           <div className="space-y-5">
             {validRows.map((row) => (
@@ -195,10 +178,7 @@ export default function BlockComplianceView({
         )}
       </div>
 
-      <div className="lt-card p-6">
-        <SectionLabel className="mb-4">
-          {t("Block Comparison Detail")}
-        </SectionLabel>
+      <Disclosure title="Comparison details" className="lt-card p-5">
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left text-lt-muted">
             <thead>
@@ -263,25 +243,15 @@ export default function BlockComplianceView({
           </table>
         </div>
         {!expectedBlocks.length && (
-          <p className="text-sm text-lt-muted">
-            {t("No expected block detail is available.")}
-          </p>
+          <p className="text-sm text-lt-muted">{t("No block details.")}</p>
         )}
 
         <div className="mt-6 border-t border-lt-border pt-5">
           <p className="text-sm font-semibold text-lt-text">
             {t("Unmatched observed blocks")}
           </p>
-          <p className="mt-1 text-xs text-lt-muted">
-            {t(
-              "EXTRA and UNKNOWN observations remain visible even without a corresponding expected block.",
-            )}
-          </p>
-          {!unmatchedObserved.length ? (
-            <p className="mt-3 text-sm text-lt-muted">
-              {t("No unmatched observed blocks.")}
-            </p>
-          ) : (
+
+          {!unmatchedObserved.length ? null : (
             <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {unmatchedObserved.map((block) => {
                 const selected =
@@ -303,10 +273,7 @@ export default function BlockComplianceView({
                       </p>
                       <StatusBadge status={block.status} />
                     </div>
-                    <p className="mt-2 text-xs">
-                      {t("Observed row/order: ")}
-                      {value(block.observedRow)} / {value(block.observedOrder)}
-                    </p>
+
                     <p className="mt-1 text-xs">
                       {t("Detected objects: ")}
                       {block.actualQuantity}
@@ -322,7 +289,7 @@ export default function BlockComplianceView({
             </div>
           )}
         </div>
-      </div>
+      </Disclosure>
     </div>
   );
 }

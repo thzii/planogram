@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import { useAuth } from "../../auth/authContext";
 import { homePathForRole } from "../../api/auth";
+import { useAuth } from "../../auth/authContext";
 import { useI18n } from "../../i18n/useI18n";
 
 import { safeReturnTo, type ReturnLocation } from "../../config/returnLocation";

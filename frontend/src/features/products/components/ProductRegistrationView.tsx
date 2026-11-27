@@ -1,11 +1,3 @@
-import { Link } from "react-router-dom";
-import { t } from "../../../i18n/core";
-import ReferenceImages from "./ReferenceImages";
-import ProductFields from "./ProductFields";
-import ProgressStep from "./ProgressStep";
-import type useProductEditor from "../hooks/useProductEditor";
-import Alert from "../../../components/ui/Alert";
-import Button from "../../../components/ui/Button";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -15,7 +7,15 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import SectionLabel from "../../../components/SectionLabel";
+import { Link } from "react-router-dom";
+import Alert from "../../../components/ui/Alert";
+import Button from "../../../components/ui/Button";
+import Disclosure from "../../../components/ui/Disclosure";
+import { t } from "../../../i18n/core";
+import type useProductEditor from "../hooks/useProductEditor";
+import ProductFields from "./ProductFields";
+import ProgressStep from "./ProgressStep";
+import ReferenceImages from "./ReferenceImages";
 
 type Props = ReturnType<typeof useProductEditor> & { returnTo: string };
 export default function ProductRegistrationView({
@@ -73,19 +73,9 @@ export default function ProductRegistrationView({
     <div className="page-registerproduct min-h-[60vh] bg-lt-bg ">
       <main className="pt-8 pb-20 px-5 max-w-6xl mx-auto">
         <div className="mt-6 mb-9">
-          <SectionLabel className="mb-4">{t("Product Catalog")}</SectionLabel>
           <h1 className="font-space text-3xl sm:text-3xl font-semibold text-lt-text">
-            {product ? t("Manage Product") : t("Register a new SKU")}
+            {product ? t("Edit product") : t("Add product")}
           </h1>
-          <p className="mt-3 text-lt-muted max-w-2xl">
-            {product
-              ? t(
-                  "Manage product details, active status, reference images and recognition readiness.",
-                )
-              : t(
-                  "Enter Product details and reference images once. RetailVision will create the SKU, upload its images, and track embedding generation.",
-                )}
-          </p>
         </div>
 
         {error && (
@@ -134,9 +124,7 @@ export default function ProductRegistrationView({
                   </h2>
                 </div>
                 <p className="text-sm text-lt-muted mb-5">
-                  {t(
-                    "Choose one or more clear Product images. PNG, JPEG, GIF, or BMP; maximum 1 MB per image.",
-                  )}
+                  {t("Images · Max 20 MiB each")}
                 </p>
                 <label className="block border-2 border-dashed border-lt-border rounded-2xl p-7 text-center cursor-pointer transition-colors hover:border-brand/50">
                   <ImagePlus className="w-8 h-8 text-brand mx-auto mb-3" />
@@ -210,13 +198,6 @@ export default function ProductRegistrationView({
                   </>
                 )}
               </Button>
-              {selectedFiles.length === 0 && (
-                <p className="mt-3 text-xs text-lt-muted">
-                  {t(
-                    "At least one reference image is required to register a recognition-ready SKU.",
-                  )}
-                </p>
-              )}
             </fieldset>
           </form>
         ) : (
@@ -250,15 +231,9 @@ export default function ProductRegistrationView({
               </div>
             </section>
 
-            <section
-              className="lt-card p-6 sm:p-8"
-              aria-label={t("Registration progress")}
-            >
+            <Disclosure title="Setup details" className="lt-card p-5">
               <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
                 <div>
-                  <SectionLabel className="mb-2">
-                    {t("Registration Progress")}
-                  </SectionLabel>
                   <h2 className="text-xl font-medium text-lt-text">
                     {t("Recognition setup")}
                   </h2>
@@ -291,7 +266,7 @@ export default function ProductRegistrationView({
                   }
                 />
                 <ProgressStep
-                  label={t("Embeddings generated")}
+                  label={t("Recognition ready")}
                   detail={
                     activeImages.length > 0
                       ? `${readyCount}/${activeImages.length} READY${failedCount > 0 ? ` · ${failedCount} FAILED` : ""}${unavailableCount > 0 ? ` · ${unavailableCount} UNAVAILABLE` : ""}`
@@ -311,7 +286,7 @@ export default function ProductRegistrationView({
               {activeImages.length > 0 && (
                 <div className="mt-5">
                   <div className="mb-2 flex items-center justify-between text-xs text-lt-muted">
-                    <span>{t("Embedding progress")}</span>
+                    <span>{t("Processing")}</span>
                     <span>{embeddingProgress}%</span>
                   </div>
                   <div className="h-2.5 overflow-hidden rounded-full bg-lt-elevated">
@@ -322,14 +297,11 @@ export default function ProductRegistrationView({
                   </div>
                 </div>
               )}
-            </section>
+            </Disclosure>
 
             <form onSubmit={saveProductDetails} className="lt-card p-6 sm:p-8">
               <div className="flex items-center justify-between gap-4 mb-6">
                 <div>
-                  <SectionLabel className="mb-2">
-                    {t("Product Details")}
-                  </SectionLabel>
                   <h2 className="text-xl font-medium text-lt-text">
                     {t("Product information")}
                   </h2>
@@ -372,15 +344,11 @@ export default function ProductRegistrationView({
                 </h2>
               </div>
               <p className="text-sm text-lt-muted mb-6">
-                {t(
-                  "Choose multiple clear product images. PNG, JPEG, GIF, or BMP; maximum 1 MB per image. The Product remains available if an upload fails.",
-                )}
+                {t("Images · Max 20 MiB each")}
               </p>
               {product.isActive === false && (
                 <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                  {t(
-                    "Reactivate this Product before uploading images or changing recognition settings.",
-                  )}
+                  {t("Reactivate to edit images or recognition.")}
                 </p>
               )}
               <label
@@ -461,7 +429,7 @@ export default function ProductRegistrationView({
                     3
                   </span>
                   <h2 className="text-xl font-medium text-lt-text">
-                    {t("Embedding lifecycle")}
+                    {t("Saved images")}
                   </h2>
                 </div>
                 {refreshing && (
@@ -472,9 +440,7 @@ export default function ProductRegistrationView({
               </div>
               {images.length === 0 ? (
                 <p className="text-sm text-lt-muted">
-                  {t(
-                    "No reference images yet. Upload images above to start embedding generation.",
-                  )}
+                  {t("No reference images.")}
                 </p>
               ) : (
                 <ReferenceImages
@@ -493,13 +459,12 @@ export default function ProductRegistrationView({
             </section>
 
             <section className="rounded-2xl border border-red-200 bg-red-50 p-6 sm:p-8">
-              <SectionLabel className="mb-2">{t("Danger Zone")}</SectionLabel>
               <h2 className="text-xl font-medium text-red-800">
                 {t("Permanently delete Product")}
               </h2>
               <p className="mt-2 max-w-3xl text-sm text-red-700">
                 {t(
-                  "This permanently removes the product, its reference images and recognition data. Past inspection results are preserved. Products used by a planogram or still processing cannot be deleted.",
+                  "Permanently delete this product and its images? Products in use cannot be deleted.",
                 )}
               </p>
               <Button

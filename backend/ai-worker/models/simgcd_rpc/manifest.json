@@ -1,0 +1,12 @@
+{
+  "model_name": "simgcd_dino_vitb16_rpc",
+  "model_version": "rpc-c15c7d0897674120",
+  "embedding_type": "IMAGE_FEATURE",
+  "preprocessing_version": "simgcd-rpc-center-224-v1",
+  "vector_dimension": 768,
+  "artifact_sha256": "c15c7d08976741208d56a2a8ccb16e6af575f822739aabd77575e291834fc238",
+  "artifact": "embedding.ts",
+  "checkpoint_sha256": "941573ad2777c3bf1b63ab997ba1a548599081cfc5d92966e7619d03eb28ab55",
+  "epoch": 200,
+  "manifest_sha256": "5f9e46dcd363d9eb469f0b086f8d6aa52e0e4059a354d39f42dbac4963b7c72d"
+}

@@ -25,9 +25,7 @@ export default function Home() {
                 <em>{t("A bigger picture.")}</em>
               </h1>
               <p className="hero-description">
-                {t(
-                  "Recognize the products. Reveal the details. Turn every shelf into a clearer view of your store.",
-                )}
+                {t("Recognize products. Check shelf layouts.")}
               </p>
             </div>
             <div className="hero-scene-action">
@@ -55,11 +53,7 @@ export default function Home() {
               <br />
               <em>{t("A sharper view.")}</em>
             </h2>
-            <p>
-              {t(
-                "One connected workspace, from the products you register to the shelves you inspect.",
-              )}
-            </p>
+            <p>{t("Products, planograms and inspections.")}</p>
             <Link to="/signup" className="text-link">
               {t("Create your workspace")}
               <ArrowUpRight />
@@ -70,27 +64,21 @@ export default function Home() {
               [
                 "01",
                 t("Build your reference."),
-                t(
-                  "Give your products a home. Register SKUs, add reference images and prepare your catalog for recognition.",
-                ),
+                t("Add products and reference images."),
                 t("Product library"),
                 "/products",
               ],
               [
                 "02",
                 t("Put the plan in place."),
-                t(
-                  "Arrange your shelf layout, choose the products and define how the display should look.",
-                ),
+                t("Arrange products on shelves."),
                 t("Planogram studio"),
                 "/planograms",
               ],
               [
                 "03",
                 t("See how it measures up."),
-                t(
-                  "Upload a shelf image, review the inspection and follow up on placement and compliance.",
-                ),
+                t("Upload a shelf photo and review results."),
                 t("Inspection workspace"),
                 "/analyze",
               ],

@@ -1,6 +1,6 @@
 package com.planogram.planogrambackend.planogram.service;
 
-import com.planogram.planogrambackend.competitor.dto.response.CompetitorProductResponse;
+import com.planogram.planogrambackend.planogram.dto.response.CompetitorReferenceResponse;
 import com.planogram.planogrambackend.planogram.document.PlanogramConfig;
 import com.planogram.planogrambackend.planogram.dto.response.PlanogramLayoutResponse;
 import com.planogram.planogrambackend.planogram.dto.response.PlanogramProductResponse;
@@ -82,6 +82,7 @@ public class PlanogramResponseAssembler {
                     Collections.emptyList()
             );
 
+            response.setCompliancePolicy(new com.planogram.planogrambackend.planogram.document.CompliancePolicy());
             response.setKpiRules(
                     Collections.emptyMap()
             );
@@ -119,6 +120,7 @@ public class PlanogramResponseAssembler {
                 )
         );
 
+        response.setCompliancePolicy(com.planogram.planogrambackend.planogram.document.CompliancePolicy.copyOf(config.getCompliancePolicy()));
         response.setKpiRules(
                 config.getKpiRules() != null
                         ? config.getKpiRules()
@@ -176,7 +178,7 @@ public class PlanogramResponseAssembler {
         return result;
     }
 
-    private List<CompetitorProductResponse>
+    private List<CompetitorReferenceResponse>
     toCompetitorResponses(
             List<String> competitorProductIds
     ) {
@@ -186,7 +188,7 @@ public class PlanogramResponseAssembler {
                 .filter(id -> !isBlank(id))
                 .distinct()
                 .map(id -> {
-                    CompetitorProductResponse response = new CompetitorProductResponse();
+                    CompetitorReferenceResponse response = new CompetitorReferenceResponse();
                     response.setCompetitorProductId(id);
                     return response;
                 })

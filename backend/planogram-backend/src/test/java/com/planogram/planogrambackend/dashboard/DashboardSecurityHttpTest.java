@@ -79,7 +79,7 @@ class DashboardSecurityHttpTest {
                         .header("Authorization", token(role)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("totalInspections").value(0))
-                .andExpect(jsonPath("averageBlockComplianceScore").doesNotExist());
+                .andExpect(jsonPath("averagePlanogramComplianceScore").doesNotExist());
         verify(dashboardService).getOverview(null, null, null, "UTC");
     }
 
@@ -106,6 +106,6 @@ class DashboardSecurityHttpTest {
     private DashboardOverviewResponse emptyResponse() {
         Instant now = Instant.parse("2026-10-12T00:00:00Z");
         return new DashboardOverviewResponse(now.minusSeconds(86400), now, "UTC", null,
-                0, 0, 0, 0, 0, null, 0, List.of(), List.of(), List.of(), List.of());
+                0, 0, 0, 0, 0, null, 0, 0, 0, 0, 0, List.of(), List.of(), List.of(), List.of());
     }
 }

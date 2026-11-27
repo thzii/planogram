@@ -7,6 +7,8 @@ public class AnalyzeRequest {
     private String planogramId;
     private String storeId;
     private String originalImageUrl;
+    private Boolean fullShelfConfirmed;
+    private Boolean emptyShelfConfirmed;
 
     // Tọa độ vùng kệ
     private Integer zoneX1;

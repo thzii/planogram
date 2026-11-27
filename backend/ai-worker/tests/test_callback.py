@@ -42,7 +42,9 @@ class CallbackTest(unittest.TestCase):
                 self.assertEqual(
                     f"{backend_client.config.DETECTOR_MODEL_VERSION}-"
                     f"{backend_client.config.DETECTOR_IMAGE_SIZE}-"
-                    "DINOv2-Cosine-block-compliance-v2",
+                    f"{backend_client.config.RECOGNIZER_MODEL_NAME}-"
+                    f"{backend_client.config.RECOGNIZER_MODEL_VERSION}-"
+                    "Cosine-planogram-audit-v4",
                     data["aiModelVersion"],
                 )
 

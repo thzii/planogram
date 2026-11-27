@@ -14,7 +14,7 @@ from detector.yolo_detector import YOLODetector
 from handlers.embedding import process_embedding_event
 from handlers.inspection import analyze_inspection_event
 from matcher.cosine_matcher import CosineMatcher
-from recognizer.dinov2_recognizer import DinoV2Recognizer
+from recognizer.simgcd_rpc_recognizer import SimGCDRPCRecognizer
 
 
 def run_worker():
@@ -22,7 +22,9 @@ def run_worker():
     detector = YOLODetector()
     detector.load_model()
 
-    recognizer = DinoV2Recognizer()
+    recognizer = SimGCDRPCRecognizer(
+        config.RECOGNIZER_ARTIFACT_DIR, batch_size=config.RECOGNIZER_BATCH_SIZE
+    )
     recognizer.load_model()
 
     matcher = CosineMatcher()
@@ -68,6 +70,13 @@ def run_worker():
 
         print(f"Processing session: {session_id}")
         start_time = time.time()
+
+        try:
+            report_result(session_id, "PROCESSING", org_id)
+        except Exception:
+            traceback.print_exc()
+            consumer.close(autocommit=False)
+            raise
 
         try:
             payload = analyze_inspection_event(event, pipeline, start_time)

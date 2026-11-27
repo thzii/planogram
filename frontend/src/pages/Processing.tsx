@@ -1,17 +1,16 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import SectionLabel from "../components/SectionLabel";
-import { getSessionStatus } from "../api/inspections";
-import type { AnalysisInput, InspectionStatus } from "../api/inspections";
 import {
   apiErrorMessage,
-  logApiError,
   inspectionFailureMessage,
+  logApiError,
 } from "../api/errors";
+import type { AnalysisInput, InspectionStatus } from "../api/inspections";
+import { getSessionStatus } from "../api/inspections";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 const readLegacySessionId = (): string | null => {
   try {
@@ -126,25 +125,21 @@ const Processing: React.FC = () => {
   const pendingTooLong = status === "PENDING" && elapsedSeconds >= 60;
   const statusTitle =
     status === "PROCESSING"
-      ? t("A closer look is in progress.")
+      ? t("Analyzing")
       : status === "FAILED"
         ? t("Inspection failed")
-        : t("Your shelf is next in line.");
+        : t("Waiting to process");
 
   return (
     <div className="page-processing min-h-[60vh] bg-lt-bg ">
       <main className="flex min-h-[60vh] items-center justify-center px-5 py-24">
         <div className="w-full max-w-2xl">
-          <SectionLabel className="mb-6 block text-center">
-            {t("Inspection Session")}
-          </SectionLabel>
-          <h1 className="font-space text-3xl sm:text-3xl font-semibold text-lt-text text-center">
+          <h1
+            className="font-space text-3xl sm:text-3xl font-semibold text-lt-text text-center"
+            aria-live="polite"
+          >
             {statusTitle}
           </h1>
-          <p className="mt-4 text-center text-sm text-lt-muted break-all">
-            {t("Session: ")}
-            {sessionId || t("Unavailable")}
-          </p>
 
           <div
             className={`processing-shelf ${status === "FAILED" ? "is-failed" : status === "PROCESSING" || status === "PENDING" ? "is-scanning" : ""}`}
@@ -155,51 +150,14 @@ const Processing: React.FC = () => {
             ))}
             <i />
           </div>
-          <div className="lt-card mt-10 p-6">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs uppercase tracking-[0.18em] text-lt-dim">
-                  {t("Persisted status")}
-                </p>
-                <p
-                  role="status"
-                  className="mt-2 text-xl font-semibold text-lt-text"
-                >
-                  {status || (isChecking ? t("Loading...") : t("Unavailable"))}
-                </p>
-              </div>
-              {(status === "PENDING" ||
-                status === "PROCESSING" ||
-                (!status && isChecking)) && (
-                <div
-                  className="h-9 w-9 rounded-full border-2 border-brand/30 border-t-brand animate-spin"
-                  aria-hidden="true"
-                />
-              )}
-            </div>
+          <div className="mt-6 text-center">
             <p className="mt-5 text-sm text-lt-muted">
               {t("Elapsed: ")}
               {formatElapsed(elapsedSeconds)}
             </p>
-            {status === "PENDING" && (
-              <p className="mt-2 text-sm text-lt-muted">
-                {t(
-                  "The request is queued. It will move to processing when the inspection worker starts.",
-                )}
-              </p>
-            )}
-            {status === "PROCESSING" && (
-              <p className="mt-2 text-sm text-lt-muted">
-                {t(
-                  "Your image is being analyzed. You can leave this page and return through inspection history.",
-                )}
-              </p>
-            )}
             {pendingTooLong && (
               <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
-                {t(
-                  "This Inspection has remained pending for more than one minute. It may still complete. Check the worker and Kafka services; the UI will not mark it failed automatically.",
-                )}
+                {t("Still queued. You can follow progress in History.")}
               </div>
             )}
             {status === "FAILED" && (
@@ -208,9 +166,7 @@ const Processing: React.FC = () => {
                   {inspectionFailureMessage(failureReason)}
                 </Alert>
                 <p className="mt-2 text-xs text-red-700">
-                  {t(
-                    "This terminal session will not be republished automatically. Start a new Inspection after correcting the problem.",
-                  )}
+                  {t("Fix the error, then create a new inspection.")}
                 </p>
               </div>
             )}

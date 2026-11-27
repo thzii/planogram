@@ -1,5 +1,3 @@
-import { t } from "../../../i18n/core";
-import { useI18n } from "../../../i18n/useI18n";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,12 +7,14 @@ import {
   Trash2,
 } from "lucide-react";
 import type {
-  ProductImageResponse,
   ProductImageEmbeddingResponse,
+  ProductImageResponse,
 } from "../../../api/products";
+import Button from "../../../components/ui/Button";
+import { t } from "../../../i18n/core";
+import { useI18n } from "../../../i18n/useI18n";
 import { latestEmbedding, type EmbeddingMap } from "../productForm";
 import ProductImage from "./ProductImage";
-import Button from "../../../components/ui/Button";
 
 export default function ReferenceImages({
   images,
@@ -68,14 +68,6 @@ export default function ReferenceImages({
               )}
             </div>
             <div className="p-4">
-              <div className="flex items-center justify-between gap-2">
-                <p className="min-w-0 flex-1 truncate text-sm font-medium text-lt-text">
-                  {image.originalFileName || image.productImageId}
-                </p>
-                <span className="text-[9px] font-semibold tracking-wider text-lt-dim">
-                  {t(image.status)}
-                </span>
-              </div>
               <div
                 className={`mt-3 inline-flex items-center gap-1.5 text-xs font-semibold ${status === "READY" ? "text-green-700" : status === "FAILED" ? "text-red-600" : status === "INACTIVE" || status === "UNAVAILABLE" ? "text-lt-dim" : "text-amber-700"}`}
               >
@@ -88,7 +80,17 @@ export default function ReferenceImages({
                     className={`w-4 h-4 ${status === "PROCESSING" ? "animate-spin" : ""}`}
                   />
                 )}
-                {t(status)}
+                {t(
+                  status === "READY"
+                    ? "Ready"
+                    : status === "PROCESSING"
+                      ? "Processing"
+                      : status === "FAILED"
+                        ? "Failed"
+                        : status === "INACTIVE"
+                          ? "Inactive"
+                          : "Unavailable",
+                )}
               </div>
               <div className="flex flex-wrap gap-2 mt-4">
                 <Button
@@ -120,7 +122,7 @@ export default function ReferenceImages({
                       <RotateCcw className="w-3 h-3" />
                       {retrying === embedding.embeddingId
                         ? t("Retrying...")
-                        : t("Retry embedding")}
+                        : t("Retry")}
                     </Button>
                   )}
                 {image.status === "ACTIVE" && (

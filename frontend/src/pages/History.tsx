@@ -1,13 +1,6 @@
-import Field from "../components/ui/Field";
-import { getLocale } from "../i18n/core";
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import Pagination from "../components/ui/Pagination";
-import PageHeader from "../components/ui/PageHeader";
-import Button from "../components/ui/Button";
+import { RefreshCw } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { RefreshCw } from "lucide-react";
 import { apiErrorMessage, inspectionFailureMessage } from "../api/errors";
 import {
   fetchInspectionHistory,
@@ -16,6 +9,13 @@ import {
 } from "../api/inspections";
 import { fetchPlanograms, type PlanogramResponse } from "../api/planograms";
 import { fetchStores, type StoreResponse } from "../api/stores";
+import Button from "../components/ui/Button";
+import Field from "../components/ui/Field";
+import PageHeader from "../components/ui/PageHeader";
+import Pagination from "../components/ui/Pagination";
+import AuditDecisionBadge from "../features/inspections/components/AuditDecisionBadge";
+import { getLocale, t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 const statuses: InspectionStatus[] = [
   "PENDING",
@@ -181,11 +181,7 @@ const History: React.FC = () => {
       <main className="pt-8 pb-20 px-5">
         <div className="max-w-6xl mx-auto">
           <PageHeader
-            eyebrow={t("Inspection history")}
-            title={t("Every inspection, in one place")}
-            description={t(
-              "Review past inspections, compare results and follow up on shelf compliance.",
-            )}
+            title={t("Inspection history")}
             actions={
               <Button
                 type="button"
@@ -341,9 +337,6 @@ const History: React.FC = () => {
               <p className="font-medium text-lt-text">
                 {t("No inspections found.")}
               </p>
-              <p className="mt-2 text-sm text-lt-muted">
-                {t("Adjust the filters or run a new inspection.")}
-              </p>
             </div>
           )}
           {!loading && !error && history && history.content.length > 0 && (
@@ -351,6 +344,13 @@ const History: React.FC = () => {
               <div className="space-y-3">
                 {history.content.map((inspection) => {
                   const zone = inspection.zoneName || inspection.zoneCode;
+                  const isFacingScore = [
+                    "planogram-compliance-v3",
+                    "planogram-audit-v4",
+                  ].includes(inspection.complianceModelVersion ?? "");
+                  const complianceScore = isFacingScore
+                    ? inspection.planogramComplianceScore
+                    : inspection.blockComplianceScore;
                   return (
                     <Link
                       state={{ returnTo: location.pathname + location.search }}
@@ -379,9 +379,7 @@ const History: React.FC = () => {
                             {zone ? ` · ${zone}` : ""}
                           </p>
                           <p className="mt-2 text-xs text-lt-dim">
-                            {t("Created ")}
-                            {formatDate(inspection.createdAt)} {t("· Session")}{" "}
-                            {inspection.sessionId}
+                            {formatDate(inspection.createdAt)}
                           </p>
                           {inspection.status === "FAILED" &&
                             inspection.failureReason && (
@@ -392,15 +390,23 @@ const History: React.FC = () => {
                               </p>
                             )}
                         </div>
-                        <div className="flex shrink-0 gap-6 sm:text-right">
+                        <div className="flex shrink-0 flex-wrap gap-6 sm:text-right">
+                          <AuditDecisionBadge
+                            decision={inspection.decision}
+                            reviewRequired={inspection.reviewRequired}
+                          />
                           <div>
                             <p className="text-2xl font-semibold tabular-nums text-lt-text">
-                              {inspection.blockComplianceScore == null
+                              {complianceScore == null
                                 ? "—"
-                                : `${Math.round(inspection.blockComplianceScore)}%`}
+                                : `${Math.round(complianceScore)}%`}
                             </p>
                             <p className="mt-1 text-xs text-lt-dim">
-                              {t("Block compliance")}
+                              {t(
+                                isFacingScore
+                                  ? "Planogram compliance"
+                                  : "Block compliance",
+                              )}
                             </p>
                           </div>
                           {inspection.quantityScore != null && (

@@ -62,6 +62,7 @@ public final class PlanogramConfigMapper {
         );
 
         config.setLayout(layout);
+        config.setCompliancePolicy(com.planogram.planogrambackend.planogram.document.CompliancePolicy.copyOf(request.getCompliancePolicy()));
 
         config.setCompetitorProducts(
                 new ArrayList<>(
@@ -107,6 +108,7 @@ public final class PlanogramConfigMapper {
                     .filter(java.util.Objects::nonNull).max(Integer::compareTo).orElse(1)));
         }
         request.setLayout(layout);
+        request.setCompliancePolicy(com.planogram.planogrambackend.planogram.document.CompliancePolicy.copyOf(sourceConfig == null ? null : sourceConfig.getCompliancePolicy()));
         request.setCompetitorProducts(sourceConfig != null ? sourceConfig.getCompetitorProducts() : List.of());
         request.setKpiRules(sourceConfig != null ? sourceConfig.getKpiRules() : Map.of());
         request.setTargetMetrics(sourceConfig != null ? sourceConfig.getTargetMetrics() : Map.of());

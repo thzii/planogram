@@ -5,14 +5,15 @@ Current implementation and verification are separated from historical records.
 
 ## Current reference
 
+- [Planogram compliance design](PLANOGRAM_COMPLIANCE_DESIGN.md) — v4 scoring, evidence, policies, verdicts and acceptance cases; identifies implemented behavior and future extensions.
 - [Final review](FINAL_REVIEW.md) — current source assessment and executed checks.
 - [Architecture](ARCHITECTURE.md) — module boundaries, feature ownership and styling rules.
 - [Testing](TESTING.md) — repeatable commands and regression scenarios.
 - [Authorization](RETAILVISION_AUTHORIZATION_MATRIX.md) — implemented roles, data scope and limits.
 - [Database](../backend/planogram-backend/database/README.md) — schema, manual migrations and optional seeds.
-- [Cleanup inventory](CLEANUP_INVENTORY.md) — retained/removed files and reasons.
+- [Cleanup inventory](CLEANUP_INVENTORY.md) — current cleanup decisions and recovery location.
 - [Application E2E scenarios](APP_E2E_TEST_CASES.md) — manual scenarios, not a PASS report.
-- [Refactoring record](REFACTORING_PLAN.md) — structural changes and earlier verification context.
+- [Refactoring record](REFACTORING_PLAN.md) — latest structural changes and archived verification context.
 
 ## Development
 

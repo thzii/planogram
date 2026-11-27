@@ -1,7 +1,6 @@
-import { getLanguage } from "../i18n/core";
-import { t } from "../i18n/core";
-import axios from "axios";
 import type { AxiosRequestConfig, InternalAxiosRequestConfig } from "axios";
+import axios from "axios";
+import { getLanguage, t } from "../i18n/core";
 import type { LoginResponse } from "./auth";
 import { logApiError } from "./errors";
 

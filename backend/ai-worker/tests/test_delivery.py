@@ -18,7 +18,7 @@ class DeliveryTest(unittest.TestCase):
         with (
             patch.object(worker, "KafkaConsumer", return_value=consumer),
             patch.object(worker, "YOLODetector"),
-            patch.object(worker, "DinoV2Recognizer"),
+            patch.object(worker, "SimGCDRPCRecognizer"),
             patch.object(worker, "AnalysisPipeline"),
             patch.object(
                 worker,
@@ -40,7 +40,7 @@ class DeliveryTest(unittest.TestCase):
     def test_completed_callback_is_persisted_before_committing_next_offset(self):
         consumer, report, calls = self.consume({"sessionId": "s", "orgId": "org-a"})
         self.assertEqual(report.call_args.args[1], "COMPLETED")
-        self.assertEqual([call[0] for call in calls.mock_calls], ["report", "commit"])
+        self.assertEqual([call[0] for call in calls.mock_calls], ["report", "report", "commit"])
         self.assertEqual(next(iter(consumer.commit.call_args.args[0].values())).offset, 13)
 
     def test_failed_analysis_is_reported_before_commit(self):
@@ -48,15 +48,15 @@ class DeliveryTest(unittest.TestCase):
             {"sessionId": "s", "orgId": "org-a"}, analysis_error=ValueError("bad image")
         )
         self.assertEqual(report.call_args.args[1], "FAILED")
-        self.assertEqual([call[0] for call in calls.mock_calls], ["report", "commit"])
+        self.assertEqual([call[0] for call in calls.mock_calls], ["report", "report", "commit"])
         consumer.commit.assert_called_once()
 
-    def test_rejected_completion_is_not_overwritten_with_failed_or_committed(self):
+    def test_rejected_start_is_not_committed(self):
         consumer, report, _ = self.consume(
             {"sessionId": "s", "orgId": "org-a"}, callback_error=RuntimeError("offline")
         )
         report.assert_called_once()
-        self.assertEqual(report.call_args.args[1], "COMPLETED")
+        self.assertEqual(report.call_args.args[1], "PROCESSING")
         consumer.commit.assert_not_called()
         consumer.close.assert_called_once_with(autocommit=False)
 
@@ -64,8 +64,17 @@ class DeliveryTest(unittest.TestCase):
         consumer, _, _ = self.consume(
             {"sessionId": "s", "orgId": "org-a"},
             analysis_error=ValueError("bad image"),
-            callback_error=RuntimeError("offline"),
+            callback_error=[None, RuntimeError("offline")],
         )
+        consumer.commit.assert_not_called()
+        consumer.close.assert_called_once_with(autocommit=False)
+
+    def test_rejected_completion_is_not_overwritten_with_failed_or_committed(self):
+        consumer, report, _ = self.consume(
+            {"sessionId": "s", "orgId": "org-a"},
+            callback_error=[None, RuntimeError("offline")],
+        )
+        self.assertEqual([c.args[1] for c in report.call_args_list], ["PROCESSING", "COMPLETED"])
         consumer.commit.assert_not_called()
         consumer.close.assert_called_once_with(autocommit=False)
 

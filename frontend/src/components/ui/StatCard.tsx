@@ -1,6 +1,6 @@
+import type { ReactNode } from "react";
 import { t } from "../../i18n/core";
 import { useI18n } from "../../i18n/useI18n";
-import type { ReactNode } from "react";
 export default function StatCard({
   label,
   value,

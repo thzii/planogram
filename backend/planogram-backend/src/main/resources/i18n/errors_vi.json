@@ -153,5 +153,12 @@
   "SKU code already exists": "Mã SKU đã tồn tại",
   "Username is already in use": "Tên đăng nhập đã được sử dụng",
   "User not found": "Không tìm thấy người dùng",
-  "Role is invalid": "Vai trò không hợp lệ"
+  "Role is invalid": "Vai trò không hợp lệ",
+  "Invalid facing compliance snapshot": "Dữ liệu đánh giá mặt trưng bày không hợp lệ",
+  "Invalid evidence audit snapshot": "Dữ liệu đánh giá theo bằng chứng không hợp lệ",
+  "Invalid compliance policy": "Chính sách đánh giá không hợp lệ",
+  "Invalid adjacency rule": "Quy tắc đứng cạnh không hợp lệ",
+  "Every required block needs a positive expected facing count": "Mỗi khối bắt buộc cần số mặt trưng bày là số nguyên dương",
+  "Confirm full shelf scope before confirming an empty shelf": "Cần xác nhận đầy đủ phạm vi kệ trước khi xác nhận kệ trống",
+  "Permitted additional products must be active": "Sản phẩm bổ sung được phép phải đang hoạt động"
 }

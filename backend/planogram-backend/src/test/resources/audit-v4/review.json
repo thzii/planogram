@@ -1,0 +1,313 @@
+{
+  "sessionId": "session",
+  "status": "COMPLETED",
+  "aiModelVersion": "fixture-v4",
+  "processingTimeMs": 123,
+  "totalComplianceScore": null,
+  "recognitionScore": 100.0,
+  "complianceResult": {
+    "modelVersion": "planogram-audit-v4",
+    "comparatorVersion": "4.0.0",
+    "scoreScope": "FACING_PLACEMENT",
+    "planogramComplianceScore": null,
+    "planogramComplianceStatus": "UNAVAILABLE",
+    "expectedFacings": 4,
+    "correctFacings": null,
+    "evaluationCoverage": 25.0,
+    "presenceScore": null,
+    "blockComplianceStatus": "UNAVAILABLE",
+    "blockComplianceScore": null,
+    "totalExpectedBlocks": 1,
+    "totalObservedBlocks": 1,
+    "totalEvaluatableExpectedBlocks": 0,
+    "correctBlocks": 0,
+    "missingBlocks": 0,
+    "misplacedBlocks": 0,
+    "extraBlocks": 0,
+    "unknownObjects": 0,
+    "ambiguousBlocks": 0,
+    "unevaluableBlocks": 1,
+    "quantityScore": null,
+    "expectedUnits": 4,
+    "matchedUnits": null,
+    "missingUnits": null,
+    "extraUnits": 0,
+    "missingProductCount": null,
+    "unknownCount": 0,
+    "misplacedCount": 0,
+    "rowInferenceMethod": "BBOX_VERTICAL_AFFINITY_TOP_TO_BOTTOM",
+    "orderInferenceMethod": "CONSECUTIVE_PRODUCT_RUN_CENTER_X",
+    "limitations": [
+      "Full shelf scope and image readability require inspector confirmation; no full-shelf score is published"
+    ],
+    "evaluationLimitations": [
+      "Full shelf scope and image readability require inspector confirmation; no full-shelf score is published"
+    ],
+    "products": [
+      {
+        "productId": "product-1",
+        "productName": "PRODUCT-1",
+        "expectedQuantity": 4,
+        "actualQuantity": 4,
+        "expectedRow": 1,
+        "expectedOrder": 1,
+        "expectedPosition": null,
+        "observedRows": [
+          1
+        ],
+        "observedOrders": [
+          1
+        ],
+        "missingQuantity": null,
+        "extraQuantity": 0,
+        "status": "UNAVAILABLE",
+        "placementStatus": "UNAVAILABLE"
+      }
+    ],
+    "expectedBlocks": [
+      {
+        "expectedBlockId": "block-1",
+        "planogramProductId": "block-1",
+        "productId": "product-1",
+        "productName": "PRODUCT-1",
+        "expectedRow": 1,
+        "expectedOrder": 1,
+        "expectedQuantity": 4,
+        "expectedPosition": null,
+        "status": "UNAVAILABLE",
+        "matchedObservedBlockId": "observed-1-1",
+        "reason": "Shelf scope or recognition evidence is insufficient to verify this placement",
+        "evaluable": false
+      }
+    ],
+    "observedBlocks": [
+      {
+        "observedBlockId": "observed-1-1",
+        "productId": "product-1",
+        "observedRow": 1,
+        "inferredGroupIndex": 1,
+        "observedOrder": 1,
+        "actualQuantity": 4,
+        "objectIds": [
+          "a-0",
+          "a-1",
+          "a-2",
+          "a-3"
+        ],
+        "boundingBoxes": [
+          {
+            "x": 0,
+            "y": 0,
+            "w": 10,
+            "h": 10
+          },
+          {
+            "x": 12,
+            "y": 0,
+            "w": 10,
+            "h": 10
+          },
+          {
+            "x": 24,
+            "y": 0,
+            "w": 10,
+            "h": 10
+          },
+          {
+            "x": 36,
+            "y": 0,
+            "w": 10,
+            "h": 10
+          }
+        ],
+        "status": "UNAVAILABLE",
+        "matchedExpectedBlockId": "block-1",
+        "reason": "Shelf scope or recognition evidence is insufficient to verify this placement"
+      }
+    ],
+    "matchedBlocks": [
+      {
+        "expectedBlockId": "block-1",
+        "observedBlockId": "observed-1-1",
+        "productId": "product-1",
+        "expectedRow": 1,
+        "expectedOrder": 1,
+        "observedRow": 1,
+        "observedOrder": 1,
+        "status": "UNAVAILABLE",
+        "reason": "Shelf scope or recognition evidence is insufficient to verify this placement"
+      }
+    ],
+    "compliancePolicy": {
+      "policyVersion": "relative-v1",
+      "facingMode": "EXACT",
+      "allowedProductIds": [],
+      "adjacencyRules": []
+    },
+    "captureEvidence": {
+      "fullShelfConfirmed": false,
+      "emptyShelfConfirmed": false,
+      "source": "INSPECTOR_CONFIRMATION",
+      "confirmedBy": "inspector-1",
+      "confirmedAt": "2026-11-27T00:00:00Z"
+    },
+    "captureCoverage": "UNVERIFIED",
+    "decision": "REVIEW_REQUIRED",
+    "reviewRequired": true,
+    "ruleResults": [
+      {
+        "ruleId": "configuration",
+        "ruleType": "CONFIGURATION",
+        "status": "PASS",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "Supported policy and facing requirements",
+        "expectedValue": null,
+        "observedValue": null,
+        "expectedBlockId": null,
+        "objectIds": []
+      },
+      {
+        "ruleId": "capture",
+        "ruleType": "CAPTURE_SCOPE",
+        "status": "UNKNOWN",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "Confirm full shelf coverage and readable, unobstructed products; recapture if needed",
+        "expectedValue": null,
+        "observedValue": null,
+        "expectedBlockId": null,
+        "objectIds": []
+      },
+      {
+        "ruleId": "presence:product-1",
+        "ruleType": "SKU_PRESENCE",
+        "status": "UNKNOWN",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "Verify or replenish the required SKU",
+        "expectedValue": 1,
+        "observedValue": 1,
+        "expectedBlockId": null,
+        "objectIds": [
+          "a-0",
+          "a-1",
+          "a-2",
+          "a-3"
+        ]
+      },
+      {
+        "ruleId": "placement:block-1",
+        "ruleType": "BLOCK_PLACEMENT",
+        "status": "UNKNOWN",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "Shelf scope or recognition evidence is insufficient to verify this placement",
+        "expectedValue": null,
+        "observedValue": null,
+        "expectedBlockId": "block-1",
+        "objectIds": [
+          "a-0",
+          "a-1",
+          "a-2",
+          "a-3"
+        ]
+      },
+      {
+        "ruleId": "facing:block-1",
+        "ruleType": "FACING_COUNT",
+        "status": "UNKNOWN",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "Verify and correct the block facing count",
+        "expectedValue": 4,
+        "observedValue": null,
+        "expectedBlockId": "block-1",
+        "objectIds": [
+          "a-0",
+          "a-1",
+          "a-2",
+          "a-3"
+        ]
+      },
+      {
+        "ruleId": "unauthorized",
+        "ruleType": "UNAUTHORIZED_PRODUCTS",
+        "status": "UNKNOWN",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "Check for unauthorized products",
+        "expectedValue": 0,
+        "observedValue": 0,
+        "expectedBlockId": null,
+        "objectIds": []
+      },
+      {
+        "ruleId": "extra-occurrences",
+        "ruleType": "EXTRA_BLOCKS",
+        "status": "UNKNOWN",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "No excess SKU blocks verified",
+        "expectedValue": 0,
+        "observedValue": 0,
+        "expectedBlockId": null,
+        "objectIds": []
+      },
+      {
+        "ruleId": "recognition",
+        "ruleType": "RECOGNITION",
+        "status": "PASS",
+        "required": true,
+        "severity": "MAJOR",
+        "reason": "Recognition references and detected SKUs are available",
+        "expectedValue": 0,
+        "observedValue": 0,
+        "expectedBlockId": null,
+        "objectIds": []
+      }
+    ],
+    "metricResults": {
+      "presence": {
+        "status": "UNAVAILABLE",
+        "score": null,
+        "passed": 0,
+        "evaluated": 0,
+        "total": 1
+      },
+      "placement": {
+        "status": "UNAVAILABLE",
+        "score": null,
+        "passed": 0,
+        "evaluated": 0,
+        "total": 1
+      },
+      "facingAccuracy": {
+        "status": "UNAVAILABLE",
+        "score": null,
+        "passed": 0,
+        "evaluated": 0,
+        "total": 1
+      },
+      "adjacency": {
+        "status": "NOT_APPLICABLE",
+        "score": null,
+        "passed": 0,
+        "evaluated": 0,
+        "total": 0
+      }
+    },
+    "blockEvaluationCoverage": 0.0,
+    "unauthorizedFacings": 0,
+    "extraBlockFacings": 0
+  },
+  "detectedObjects": [],
+  "sessionKpiResults": [
+    {
+      "kpiType": "PLANOGRAM_COMPLIANCE",
+      "score": null,
+      "violationCount": 0,
+      "violationDetail": []
+    }
+  ]
+}

@@ -1,5 +1,5 @@
-import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 
 type Props = Omit<
   InputHTMLAttributes<HTMLInputElement>,

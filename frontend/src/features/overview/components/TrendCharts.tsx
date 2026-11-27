@@ -1,7 +1,6 @@
-import { getLocale } from "../../../i18n/core";
-import { t } from "../../../i18n/core";
-import { useI18n } from "../../../i18n/useI18n";
 import type { DashboardOverviewResponse } from "../../../api/dashboard";
+import { getLocale, t } from "../../../i18n/core";
+import { useI18n } from "../../../i18n/useI18n";
 
 const formatChartDate = (value: string) =>
   new Intl.DateTimeFormat(getLocale(), {
@@ -60,13 +59,13 @@ export const ComplianceTrendChart = ({
   useI18n();
   const points = data.filter(
     (point) =>
-      point.averageBlockComplianceScore !== null &&
+      point.averagePlanogramComplianceScore !== null &&
       point.eligibleSessionCount > 0,
   );
   if (points.length === 0)
     return (
       <p className="py-16 text-center text-sm text-lt-muted">
-        {t("No eligible block-compliance-v2 scores in this range.")}
+        {t("No scores for this period.")}
       </p>
     );
   const width = 600;
@@ -79,7 +78,8 @@ export const ComplianceTrendChart = ({
         : 24 + (index / (points.length - 1)) * (width - 48),
     y:
       16 +
-      ((100 - (point.averageBlockComplianceScore ?? 0)) / 100) * (height - 44),
+      ((100 - (point.averagePlanogramComplianceScore ?? 0)) / 100) *
+        (height - 44),
   }));
   return (
     <div className="overflow-x-auto">
@@ -87,7 +87,7 @@ export const ComplianceTrendChart = ({
         viewBox={`0 0 ${width} ${height}`}
         className="h-52 min-w-[560px] w-full"
         role="img"
-        aria-label={t("Average block compliance percentage trend")}
+        aria-label={t("Average planogram compliance percentage trend")}
       >
         {[0, 25, 50, 75, 100].map((score) => {
           const y = 16 + ((100 - score) / 100) * (height - 44);
@@ -123,7 +123,7 @@ export const ComplianceTrendChart = ({
             <circle cx={point.x} cy={point.y} r="4" fill="#3D8B41">
               <title>
                 {formatChartDate(point.date)}:{" "}
-                {point.averageBlockComplianceScore?.toFixed(1)}%
+                {point.averagePlanogramComplianceScore?.toFixed(1)}%
               </title>
             </circle>
             <text

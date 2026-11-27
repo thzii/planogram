@@ -7,10 +7,50 @@ import java.util.List;
 @Data
 public class ComplianceResult {
     private String modelVersion;
+    private String decision;
+    private Boolean reviewRequired;
+    private String captureCoverage;
+    private com.planogram.planogrambackend.planogram.document.CompliancePolicy compliancePolicy;
+    private InspectionSnapshot.CaptureEvidence captureEvidence;
+    private Double blockEvaluationCoverage;
+    private Integer unauthorizedFacings;
+    private Integer extraBlockFacings;
+    private List<AuditRuleResult> ruleResults;
+    private java.util.Map<String, AuditMetric> metricResults;
+
+    @Data
+    public static class AuditRuleResult {
+        private String ruleId;
+        private String ruleType;
+        private String status;
+        private Boolean required;
+        private String severity;
+        private String reason;
+        private Integer expectedValue;
+        private Integer observedValue;
+        private String expectedBlockId;
+        private List<String> objectIds;
+    }
+
+    @Data
+    public static class AuditMetric {
+        private String status;
+        private Double score;
+        private Integer passed;
+        private Integer evaluated;
+        private Integer total;
+    }
+
     private String comparatorVersion;
     private String scoreScope;
     private String blockComplianceStatus;
     private Double blockComplianceScore;
+    private Double planogramComplianceScore;
+    private String planogramComplianceStatus;
+    private Integer expectedFacings;
+    private Integer correctFacings;
+    private Double evaluationCoverage;
+    private Double presenceScore;
     private Integer totalExpectedBlocks;
     private Integer totalObservedBlocks;
     private Integer totalEvaluatableExpectedBlocks;

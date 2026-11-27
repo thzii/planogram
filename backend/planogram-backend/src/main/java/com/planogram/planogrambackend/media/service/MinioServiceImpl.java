@@ -19,7 +19,7 @@ import java.util.UUID;
 
 @Service
 public class MinioServiceImpl implements MinioService {
-    public static final long MAX_BYTES = 1024 * 1024; // Existing Spring multipart default.
+    public static final long MAX_BYTES = 20 * 1024 * 1024; // Keep aligned with Spring multipart and browser limits.
     private final MinioClient minioClient;
     private final String bucketName;
 

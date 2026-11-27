@@ -335,3 +335,8 @@
     height: 28px;
   }
 }
+
+.workspace-sidebar > .brand-wordmark + nav,
+.mobile-sidebar > .brand-wordmark + nav {
+  margin-top: 2rem;
+}

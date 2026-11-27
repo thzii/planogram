@@ -7,7 +7,7 @@ from core.config import config
 from handlers.media import download_image
 
 if TYPE_CHECKING:
-    from recognizer.dinov2_recognizer import DinoV2Recognizer
+    from recognizer.base_recognizer import BaseRecognizer
 
 
 def _embedding_contract(event: dict) -> dict:
@@ -28,7 +28,7 @@ def _embedding_contract(event: dict) -> dict:
     return contract
 
 
-def process_embedding_event(event: dict, recognizer: "DinoV2Recognizer") -> None:
+def process_embedding_event(event: dict, recognizer: "BaseRecognizer") -> None:
     """Generate one real embedding and report READY/FAILED using the event's contract."""
     embedding_id = event.get("embeddingId")
     org_id = event.get("orgId")

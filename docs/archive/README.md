@@ -18,3 +18,9 @@ Earlier roadmap and demo evidence:
 - [Implementation roadmap](RETAILVISION_IMPLEMENTATION_PLAN.md)
 - [Feature audit](RETAILVISION_FEATURE_AUDIT.md)
 - [Earlier demo E2E report](RETAILVISION_DEMO_E2E_REPORT.md)
+
+## Source cleanup 2026-11-11
+
+- [Refactoring](REFACTORING_PLAN_20261111.md)
+- [Review](FINAL_REVIEW_20261111.md)
+- [Inventory](CLEANUP_INVENTORY_20261111.md)

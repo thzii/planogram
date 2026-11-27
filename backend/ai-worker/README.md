@@ -3,7 +3,9 @@
 The consumer owns Kafka delivery, terminal callbacks and offset commits.
 `handlers/inspection.py` builds inspection results from the immutable snapshot;
 `handlers/embedding.py` owns embedding generation; `handlers/media.py` decodes
-images. Models and comparison remain in detector/recognizer/matcher/core.
+images. Models live in detector/recognizer/matcher. `core/comparison/` separates geometry,
+block matching and quantities; `core/compliance.py` assembles comparison results
+and `core/audit.py` applies policy. The runtime recognizer is SimGCD RPC.
 
 Run from this directory with Python 3.12:
 
@@ -64,14 +66,53 @@ worker never backfills or recomputes completed historical sessions.
 ## Pipeline metadata and inspection states
 
 New terminal callbacks describe the configured pipeline as
-`YOLO11m-SKU110K-v1-960-DINOv2-Cosine-block-compliance-v2`: the custom YOLO11 Medium
-SKU-110K checkpoint at `models/sku110k_yolo11m_v1.pt`, inference size 960, DINOv2
+`YOLO11m-SKU110K-v1-960-simgcd_dino_vitb16_rpc-rpc-c15c7d0897674120-Cosine-planogram-audit-v4`: the custom YOLO11 Medium
+SKU-110K checkpoint at `models/sku110k_yolo11m_v1.pt`, inference size 960, RPC-trained DINO
 and cosine matching. `DETECTOR_MODEL_VERSION` identifies the checkpoint in this
 label; update it together with `DETECTOR_MODEL_PATH` when switching models.
 Historical analysis sessions retain their original labels and results.
 
-The compliance contract remains `block-compliance-v2`: geometric shelf rows and
-consecutive ProductID blocks are compared against the immutable inspection snapshot.
+The current inspection contract is `planogram-audit-v4` (comparator `4.0.0`).
+`core/audit.py` layers evidence and rule evaluation over the legacy geometric
+comparator. Completed historical v1/v2/v3 records keep their original semantics.
+`expectedQuantity` means visible front facings, never stock behind the front row.
+
+The primary score is `100 * correctFacings / expectedFacings`. Each correctly
+placed expected block contributes `min(observed quantity, expected quantity)`;
+verified missing or misplaced blocks contribute zero. All required blocks remain
+in the denominator. The score is withheld for unconfirmed capture scope, unknown
+facings, missing references, ambiguous SKU occurrence matching or invalid policy.
+No detections alone do not prove an empty shelf: an inspector must separately
+confirm emptiness. Scope confirmation is an authenticated creation-time attestation
+in the immutable inspection snapshot, not automatic image-quality verification.
+
+Every audit produces rule results and `PASS`, `FAIL` or `REVIEW_REQUIRED`.
+Confirmed mandatory failures take precedence; `reviewRequired` remains true if
+other checks are unknown. Thus an exact-count policy can report a 100% placement
+score and FAIL for excess facings or unauthorized products. `MINIMUM` allows more
+facings inside the intended block; extra occurrences elsewhere still fail.
+Explicit permitted ProductIDs waive unauthorized-product checks for those extras,
+without adding score or replacing required facings. Explicit directional adjacency
+rules are evaluated separately from relative sequence. Unknowns are never treated
+as unauthorized SKUs or verified shortages.
+
+`evaluationCoverage` is evaluated mandatory rules / all mandatory rules;
+`blockEvaluationCoverage` is the corresponding block placement coverage.
+`metricResults` provides complete or unavailable presence, placement, exact/minimum
+facing accuracy and adjacency scores, with numerator/denominator counts. Absent
+adjacency rules are NOT_APPLICABLE. Each issue retains source object IDs so the UI
+can show its image evidence. Expected placement remains relative row/order, not
+absolute slots or physical shelf width.
+
+Backend callbacks must agree with the frozen policy and authenticated capture
+confirmation. Backend validation checks rule/verdict consistency, coverage, facing
+counts, frozen expected blocks and the top-level score. The dashboard counts all
+v4 verdicts, including review-only audits without scores, and averages complete
+v4 primary scores only. Historical completed sessions are counted separately.
+Images may be up to 20 MiB each; multipart requests have a 25 MiB boundary.
+See [the compliance design](../../docs/PLANOGRAM_COMPLIANCE_DESIGN.md) for acceptance
+cases and the distinction between implemented features and future extensions.
+
 Detector confidence is
 0.5, and `DETECTOR_MAX_DETECTIONS=1000` preserves capacity for dense shelves.
 Recognition uses a 0.35 similarity threshold and a 0.05 top-1/top-2 margin.

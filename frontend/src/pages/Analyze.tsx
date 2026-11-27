@@ -1,21 +1,20 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
+import { ChevronDown, Upload } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { apiErrorCode, apiErrorMessage, logApiError } from "../api/errors";
+import type { AnalysisInput } from "../api/inspections";
+import { analyzeShelf, saveSessionInput } from "../api/inspections";
+import { uploadMedia } from "../api/media";
+import type { PlanogramResponse } from "../api/planograms";
+import { fetchPlanograms } from "../api/planograms";
+import type { StoreResponse } from "../api/stores";
+import { fetchStores } from "../api/stores";
 import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
-import React, { useEffect, useRef, useState } from "react";
-import { ChevronDown, Upload } from "lucide-react";
-import { useNavigate, useSearchParams } from "react-router-dom";
-import SectionLabel from "../components/SectionLabel";
-import { analyzeShelf, saveSessionInput } from "../api/inspections";
-import type { AnalysisInput } from "../api/inspections";
-import { fetchPlanograms } from "../api/planograms";
-import type { PlanogramResponse } from "../api/planograms";
-import { uploadMedia } from "../api/media";
-import { fetchStores } from "../api/stores";
-import type { StoreResponse } from "../api/stores";
-import { apiErrorCode, apiErrorMessage, logApiError } from "../api/errors";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
-const MAX_INSPECTION_IMAGE_BYTES = 1024 * 1024;
+const MAX_INSPECTION_IMAGE_BYTES = 20 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
@@ -50,6 +49,8 @@ const Analyze: React.FC = () => {
   const [selectedPlanogramId, setSelectedPlanogramId] = useState("");
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [optionsError, setOptionsError] = useState<string | null>(null);
+  const [fullShelfConfirmed, setFullShelfConfirmed] = useState(false);
+  const [emptyShelfConfirmed, setEmptyShelfConfirmed] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploadedMediaUrl, setUploadedMediaUrl] = useState<string | null>(null);
@@ -135,6 +136,8 @@ const Analyze: React.FC = () => {
   );
 
   const selectStore = (storeId: string) => {
+    setFullShelfConfirmed(false);
+    setEmptyShelfConfirmed(false);
     setSelectedStoreId(storeId);
     const nextPlanogram =
       planograms.find((item) => item.storeId === storeId)?.planogramId || "";
@@ -144,6 +147,8 @@ const Analyze: React.FC = () => {
   };
 
   const selectPlanogram = (planogramId: string) => {
+    setFullShelfConfirmed(false);
+    setEmptyShelfConfirmed(false);
     setSelectedPlanogramId(planogramId);
     setOptionsError(null);
     setSearchParams(planogramId ? { planogramId } : {});
@@ -152,6 +157,8 @@ const Analyze: React.FC = () => {
   const clearFile = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
+    setFullShelfConfirmed(false);
+    setEmptyShelfConfirmed(false);
     setUploadedFile(null);
     setUploadedMediaUrl(null);
     setFileError(null);
@@ -171,10 +178,12 @@ const Analyze: React.FC = () => {
       return;
     }
     if (file.size > MAX_INSPECTION_IMAGE_BYTES) {
-      setFileError(t("The image must be 1 MiB or smaller."));
+      setFileError(t("The image must be 20 MiB or smaller."));
       return;
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setFullShelfConfirmed(false);
+    setEmptyShelfConfirmed(false);
     setUploadedFile(file);
     setUploadedMediaUrl(null);
     setPreviewUrl(URL.createObjectURL(file));
@@ -203,6 +212,8 @@ const Analyze: React.FC = () => {
         planogramId: selected.planogramId,
         storeId: selectedStoreId,
         originalImageUrl: mediaUrl,
+        fullShelfConfirmed,
+        emptyShelfConfirmed,
       });
       if (!response.sessionId || response.status !== "PENDING") {
         throw new Error(
@@ -243,15 +254,9 @@ const Analyze: React.FC = () => {
     <div className="page-analyze min-h-[60vh] bg-lt-bg ">
       <div className="pt-8 pb-20 px-5">
         <div className="max-w-6xl mx-auto">
-          <SectionLabel className="mb-4">{t("Inspection")}</SectionLabel>
-          <h1 className="font-space text-3xl sm:text-3xl font-semibold text-lt-text">
+          <h1 className="mb-8 font-space text-3xl sm:text-3xl font-semibold text-lt-text">
             {t("Analyze a shelf.")}
           </h1>
-          <p className="mt-4 mb-10 text-lt-muted max-w-xl">
-            {t(
-              "Select an active Store and a currently effective Planogram, then upload one shelf image.",
-            )}
-          </p>
 
           <ol
             className="inspection-steps"
@@ -328,7 +333,7 @@ const Analyze: React.FC = () => {
                       {t("Drop an image here or choose a file")}
                     </span>
                     <span className="text-xs text-lt-dim">
-                      {t("JPEG, PNG, GIF, or BMP · maximum 1 MiB")}
+                      {t("JPEG, PNG, GIF, or BMP · maximum 20 MiB")}
                     </span>
                   </Button>
                 )}
@@ -337,6 +342,44 @@ const Analyze: React.FC = () => {
                     {uploadedFile.name} ·{" "}
                     {(uploadedFile.size / 1024).toFixed(1)} {t("KiB")}
                   </p>
+                )}
+                {uploadedFile && (
+                  <div className="mt-4 space-y-3 text-sm text-lt-muted">
+                    <label className="flex items-start gap-2">
+                      <input
+                        type="checkbox"
+                        disabled={isSubmitting}
+                        checked={fullShelfConfirmed}
+                        onChange={(e) => {
+                          setFullShelfConfirmed(e.target.checked);
+                          if (!e.target.checked) setEmptyShelfConfirmed(false);
+                        }}
+                      />
+                      {t(
+                        "Full shelf shown; all products are clear and unobstructed.",
+                      )}
+                    </label>
+                    {fullShelfConfirmed && (
+                      <label className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          disabled={isSubmitting}
+                          checked={emptyShelfConfirmed}
+                          onChange={(e) =>
+                            setEmptyShelfConfirmed(e.target.checked)
+                          }
+                        />
+                        {t(
+                          "The complete shelf is visibly empty (only confirm if there are no products).",
+                        )}
+                      </label>
+                    )}
+                    {!fullShelfConfirmed && (
+                      <p className="text-xs">
+                        {t("Confirm to enable full-shelf scoring.")}
+                      </p>
+                    )}
+                  </div>
                 )}
                 {fileError && (
                   <Alert className="mt-3 text-sm text-red-600">
@@ -404,38 +447,16 @@ const Analyze: React.FC = () => {
                 )}
                 {!loadingOptions && !optionsError && stores.length === 0 && (
                   <p className="text-sm text-lt-muted">
-                    {t("No active accessible Stores are available.")}
+                    {t("No active stores.")}
                   </p>
                 )}
                 {!loadingOptions &&
                   selectedStoreId &&
                   storePlanograms.length === 0 && (
                     <p className="text-sm text-lt-muted">
-                      {t(
-                        "This Store has no active Planogram within its validity period.",
-                      )}
+                      {t("No valid active planogram.")}
                     </p>
                   )}
-                {selected && (
-                  <div className="rounded-xl border border-lt-border bg-lt-elevated p-4 text-sm text-lt-muted">
-                    <p>
-                      <span className="text-lt-text font-medium">
-                        {selected.code}
-                      </span>{" "}
-                      ·{" "}
-                      {selected.zoneName ||
-                        selected.zoneCode ||
-                        t("Zone not provided")}
-                    </p>
-                    <p className="mt-2">
-                      {t("Effective ")}
-                      {selected.validFrom}
-                      {selected.validTo
-                        ? ` through ${selected.validTo}`
-                        : t(" with no end date")}
-                    </p>
-                  </div>
-                )}
               </div>
 
               <Button
@@ -460,9 +481,7 @@ const Analyze: React.FC = () => {
                 <div className="lt-card p-4">
                   <Alert className="text-sm text-red-600">{submitError}</Alert>
                   <p className="mt-2 text-xs text-lt-muted">
-                    {t(
-                      "If the connection dropped while creating the session, check History before retrying. The backend does not yet support an idempotency key for ambiguous responses.",
-                    )}
+                    {t("Check History before retrying.")}
                   </p>
                 </div>
               )}

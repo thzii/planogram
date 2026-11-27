@@ -1,6 +1,6 @@
-import { t } from "../i18n/core";
 import { createContext, useContext } from "react";
 import type { CurrentUser, LoginResponse } from "../api/auth";
+import { t } from "../i18n/core";
 
 export interface AuthState {
   status: "loading" | "authenticated" | "unauthenticated" | "error";

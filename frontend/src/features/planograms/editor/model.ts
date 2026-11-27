@@ -1,16 +1,21 @@
-import { t } from "../../../i18n/core";
 import type {
   PlanogramRequest,
   PlanogramResponse,
 } from "../../../api/planograms";
+import {
+  defaultCompliancePolicy,
+  type CompliancePolicy,
+} from "../../../api/planograms";
 import type { ProductResponse } from "../../../api/products";
 import type { StoreResponse } from "../../../api/stores";
+import { t } from "../../../i18n/core";
 
 export type ShelfBlock = {
   blockId: string;
   product: ProductResponse;
   expectedQuantity: string;
   expectedPosition: string;
+  adjacentToNext?: boolean;
 };
 
 export type ShelfRow = {
@@ -30,12 +35,10 @@ const quantity = (value: string): number => {
   if (
     value.trim() === "" ||
     !Number.isInteger(parsed) ||
-    parsed < 0 ||
+    parsed <= 0 ||
     parsed > 2147483647
   ) {
-    throw new Error(
-      t("Expected quantity must be a whole number greater than or equal to 0."),
-    );
+    throw new Error(t("Expected facings must be a positive whole number."));
   }
   return parsed;
 };
@@ -80,6 +83,12 @@ export const hydrateRows = (
           responseProduct(item),
         expectedQuantity: String(item.expectedQuantity ?? 1),
         expectedPosition: item.expectedPosition ?? "",
+        adjacentToNext:
+          planogram.compliancePolicy?.adjacencyRules.some(
+            (rule) =>
+              rule.row === item.expectedRow &&
+              rule.leftOrder === item.expectedOrder,
+          ) ?? false,
       });
     });
   return rows;
@@ -102,6 +111,8 @@ export function buildPlanogramRequest(
   rows: ShelfRow[],
   stores: StoreResponse[],
   source: PlanogramResponse | null,
+  policy: CompliancePolicy = source?.compliancePolicy ??
+    defaultCompliancePolicy(),
 ): PlanogramRequest {
   if (!info.code.trim() || !info.name.trim())
     throw new Error(t("Code and Name are required."));
@@ -136,6 +147,22 @@ export function buildPlanogramRequest(
     products: blocks,
     competitorProducts:
       source?.competitorProducts.map((item) => item.competitorProductId) ?? [],
+    compliancePolicy: {
+      ...policy,
+      adjacencyRules: rows.flatMap((row, rowIndex) =>
+        row.blocks.flatMap((block, index) =>
+          block.adjacentToNext && index + 1 < row.blocks.length
+            ? [
+                {
+                  row: rowIndex + 1,
+                  leftOrder: index + 1,
+                  rightOrder: index + 2,
+                },
+              ]
+            : [],
+        ),
+      ),
+    },
     kpiRules: source?.kpiRules ?? {},
     targetMetrics: source?.targetMetrics ?? {},
   };

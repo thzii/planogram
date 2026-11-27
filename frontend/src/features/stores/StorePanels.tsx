@@ -1,14 +1,14 @@
-import { t } from "../../i18n/core";
-import { useI18n } from "../../i18n/useI18n";
-import type React from "react";
 import { MapPin, Pencil, RefreshCw, Save, X } from "lucide-react";
+import type React from "react";
 import type { StoreResponse } from "../../api/stores";
-import type { StoreFormState } from "./storeForm";
+import SectionLabel from "../../components/SectionLabel";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Field from "../../components/ui/Field";
 import Switch from "../../components/ui/Switch";
-import SectionLabel from "../../components/SectionLabel";
+import { t } from "../../i18n/core";
+import { useI18n } from "../../i18n/useI18n";
+import type { StoreFormState } from "./storeForm";
 
 export function StoreDetail({
   store,
@@ -24,7 +24,6 @@ export function StoreDetail({
     <div>
       <div className="mb-6 flex items-start justify-between gap-3">
         <div>
-          <SectionLabel className="mb-3">{t("Store Detail")}</SectionLabel>
           <h2 className="font-space text-2xl font-semibold text-lt-text">
             {store.storeName}
           </h2>
@@ -47,15 +46,7 @@ export function StoreDetail({
         <Detail label={t("Owner")} value={store.ownerName} />
         <Detail label={t("Owner phone")} value={store.ownerPhone} />
       </dl>
-      <div
-        className={`mt-6 rounded-xl border px-4 py-3 text-xs ${store.isActive ? "border-green-200 bg-green-50 text-green-700" : "border-amber-200 bg-amber-50 text-amber-800"}`}
-      >
-        {store.isActive
-          ? t("This store is available in Planogram Builder and Inspection.")
-          : t(
-              "This store is inactive and hidden from new Planogram and Inspection selections.",
-            )}
-      </div>
+
       <Button
         type="button"
         onClick={onEdit}
@@ -171,9 +162,6 @@ export function StoreForm({
         />
         <Switch
           label={t("Active store")}
-          description={t(
-            "Inactive stores are retained but unavailable for new operations.",
-          )}
           checked={form.isActive}
           disabled={saving}
           onChange={(checked) => field("isActive", checked)}
@@ -204,6 +192,7 @@ export function StoreForm({
 
 function Detail({ label, value }: { label: string; value: string | null }) {
   useI18n();
+  if (!value) return null;
   return (
     <div>
       <dt className="text-xs text-lt-dim">{t(label)}</dt>

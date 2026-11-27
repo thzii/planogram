@@ -1,5 +1,5 @@
-import { useI18n } from "../../../i18n/useI18n";
 import { CheckCircle2, CircleHelp, LoaderCircle } from "lucide-react";
+import { useI18n } from "../../../i18n/useI18n";
 import type { RecognitionState } from "../hooks/useProducts";
 
 export default function RecognitionBadge({

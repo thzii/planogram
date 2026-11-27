@@ -91,6 +91,10 @@ public class AnalysisSessionHistoryRepositoryImpl implements AnalysisSessionHist
                 .include("complianceResult.comparatorVersion")
                 .include("complianceResult.blockComplianceStatus")
                 .include("complianceResult.blockComplianceScore")
+                .include("complianceResult.planogramComplianceScore")
+                .include("complianceResult.planogramComplianceStatus")
+                .include("complianceResult.decision")
+                .include("complianceResult.reviewRequired")
                 .include("complianceResult.quantityScore");
     }
 }

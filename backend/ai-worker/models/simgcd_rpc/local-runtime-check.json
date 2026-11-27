@@ -1,0 +1,10 @@
+{
+  "status": "passed",
+  "model": "simgcd_dino_vitb16_rpc",
+  "version": "rpc-c15c7d0897674120",
+  "device": "cpu",
+  "dimension": 768,
+  "samples": 2,
+  "seconds": 0.363,
+  "note": "Real trained artifact; synthetic RGB runtime check, not an accuracy evaluation."
+}

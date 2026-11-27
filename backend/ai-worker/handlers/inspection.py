@@ -2,7 +2,7 @@ import time
 
 from backend_client import fetch_candidate_embeddings
 from candidate_embeddings import parse_persisted_candidates, require_usable_candidates
-from core.compliance import compare_planogram
+from core.audit import audit_planogram
 from handlers.media import download_image
 
 
@@ -36,6 +36,8 @@ def planogram_input_for_event(event: dict) -> dict:
         "zoneCode": snapshot.get("zoneCode"),
         "zoneName": snapshot.get("zoneName"),
         "layout": layout,
+        "compliancePolicy": snapshot.get("compliancePolicy"),
+        "captureEvidence": snapshot.get("captureEvidence"),
         "products": products,
         "competitorProducts": snapshot.get("competitorProductIds") or [],
         "kpiRules": snapshot.get("kpiRules") or {},
@@ -64,7 +66,7 @@ def analyze_inspection_event(event: dict, pipeline, start_time: float) -> dict:
     )
     # Geometry and comparison use original pixel boxes, not rounded percentages.
     analyzed_objects = pipeline.analyze(image, candidate_embeddings)
-    compliance, placements, compliance_score, recognition_score, kpi_results = compare_planogram(
+    compliance, placements, compliance_score, recognition_score, kpi_results = audit_planogram(
         planogram, pipeline.comparison_detections(analyzed_objects), candidate_embeddings
     )
     missing_catalog = set(reference_pool) - set(candidate_embeddings)

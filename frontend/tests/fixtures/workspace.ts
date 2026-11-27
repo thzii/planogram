@@ -138,8 +138,8 @@ export async function mockWorkspace(
         pendingInspections: 2,
         processingInspections: 1,
         failedInspections: 1,
-        averageBlockComplianceScore: 92.5,
-        eligibleBlockComplianceSessions: 20,
+        averagePlanogramComplianceScore: 92.5,
+        eligiblePlanogramComplianceSessions: 20,
         inspectionTrend: [
           { date: "2026-11-01", inspectionCount: 8 },
           { date: "2026-11-02", inspectionCount: 16 },

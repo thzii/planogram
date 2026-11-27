@@ -1,6 +1,8 @@
 import axiosClient from "./axiosClient";
 
 export interface AnalyzeRequest {
+  fullShelfConfirmed?: boolean;
+  emptyShelfConfirmed?: boolean;
   planogramId: string;
   storeId: string;
   originalImageUrl: string;
@@ -119,12 +121,53 @@ export interface ProductCompliance {
   placementStatus: string;
 }
 
+export interface AuditRuleResult {
+  ruleId: string;
+  ruleType: string;
+  status: "PASS" | "FAIL" | "UNKNOWN";
+  required: boolean;
+  severity: string;
+  reason: string;
+  expectedValue: number | null;
+  observedValue: number | null;
+  expectedBlockId: string | null;
+  objectIds: string[];
+}
+export interface AuditMetric {
+  status: string;
+  score: number | null;
+  passed: number;
+  evaluated: number;
+  total: number;
+}
 export interface ComplianceResult {
+  decision?: "PASS" | "FAIL" | "REVIEW_REQUIRED";
+  reviewRequired?: boolean;
+  captureCoverage?: string;
+  blockEvaluationCoverage?: number | null;
+  unauthorizedFacings?: number;
+  extraBlockFacings?: number;
+  compliancePolicy?: import("./planograms").CompliancePolicy;
+  captureEvidence?: {
+    fullShelfConfirmed: boolean;
+    emptyShelfConfirmed: boolean;
+    source: string;
+    confirmedBy: string;
+    confirmedAt: string;
+  };
+  ruleResults?: AuditRuleResult[];
+  metricResults?: Record<string, AuditMetric>;
   modelVersion: string;
   comparatorVersion?: string;
   scoreScope: string;
   blockComplianceStatus?: "AVAILABLE" | "PARTIAL" | "UNAVAILABLE";
   blockComplianceScore?: number | null;
+  planogramComplianceScore?: number | null;
+  planogramComplianceStatus?: "AVAILABLE" | "UNAVAILABLE";
+  expectedFacings?: number | null;
+  correctFacings?: number | null;
+  evaluationCoverage?: number | null;
+  presenceScore?: number | null;
   totalExpectedBlocks?: number;
   totalObservedBlocks?: number;
   totalEvaluatableExpectedBlocks?: number;
@@ -222,6 +265,9 @@ export interface InspectionHistoryItem {
   complianceModelVersion: string | null;
   comparatorVersion: string | null;
   blockComplianceScore: number | null;
+  planogramComplianceScore?: number | null;
+  decision?: string | null;
+  reviewRequired?: boolean;
   quantityScore: number | null;
   failureReason: string | null;
 }

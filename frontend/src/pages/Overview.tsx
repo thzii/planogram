@@ -1,18 +1,6 @@
-import Field from "../components/ui/Field";
-import { getLocale } from "../i18n/core";
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import StatCard from "../components/ui/StatCard";
-import PageHeader from "../components/ui/PageHeader";
-import {
-  InspectionTrendChart,
-  ComplianceTrendChart,
-} from "../features/overview/components/TrendCharts";
-import Button from "../components/ui/Button";
+import { RefreshCw } from "lucide-react";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { RefreshCw } from "lucide-react";
-import SectionLabel from "../components/SectionLabel";
 import { operationalRoles } from "../api/auth";
 import {
   fetchDashboardOverview,
@@ -21,6 +9,19 @@ import {
 import { apiErrorMessage } from "../api/errors";
 import { fetchStores, type StoreResponse } from "../api/stores";
 import { useAuth } from "../auth/authContext";
+import SectionLabel from "../components/SectionLabel";
+import Button from "../components/ui/Button";
+import Disclosure from "../components/ui/Disclosure";
+import Field from "../components/ui/Field";
+import PageHeader from "../components/ui/PageHeader";
+import StatCard from "../components/ui/StatCard";
+import AuditDecisionBadge from "../features/inspections/components/AuditDecisionBadge";
+import {
+  ComplianceTrendChart,
+  InspectionTrendChart,
+} from "../features/overview/components/TrendCharts";
+import { getLocale, t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 const statusStyles: Record<string, string> = {
   PENDING: "border-amber-200 bg-amber-50 text-amber-700",
@@ -136,21 +137,18 @@ const Overview: React.FC = () => {
           value: String(dashboard.totalInspections),
         },
         {
-          label: t("Completed"),
-          value: String(dashboard.completedInspections),
-        },
-        { label: t("Pending"), value: String(dashboard.pendingInspections) },
-        {
-          label: t("Processing"),
-          value: String(dashboard.processingInspections),
+          label: t("In progress"),
+          value: String(
+            dashboard.pendingInspections + dashboard.processingInspections,
+          ),
         },
         { label: t("Failed"), value: String(dashboard.failedInspections) },
         {
-          label: t("Avg. block compliance"),
+          label: t("Avg. planogram compliance"),
           value:
-            dashboard.averageBlockComplianceScore === null
+            dashboard.averagePlanogramComplianceScore === null
               ? t("No data")
-              : `${dashboard.averageBlockComplianceScore.toFixed(1)}%`,
+              : `${dashboard.averagePlanogramComplianceScore.toFixed(1)}%`,
           accent: true,
         },
       ]
@@ -161,11 +159,7 @@ const Overview: React.FC = () => {
       <main className="px-5 pb-20 pt-8">
         <div className="mx-auto max-w-6xl">
           <PageHeader
-            eyebrow={t("Operational analytics")}
             title={t("Store overview")}
-            description={t(
-              "Track inspections, shelf compliance and recent activity across your stores.",
-            )}
             actions={
               canOperate && (
                 <Button
@@ -185,9 +179,7 @@ const Overview: React.FC = () => {
 
           {!canOperate && (
             <div className="lt-card p-8 text-sm text-lt-muted">
-              {t(
-                "Dashboard analytics are available to operational roles with authorized Store access.",
-              )}
+              {t("Store access required.")}
             </div>
           )}
 
@@ -285,17 +277,37 @@ const Overview: React.FC = () => {
                       />
                     ))}
                   </div>
-                  <p className="mb-9 text-xs text-lt-dim">
-                    {t("Average Block Compliance uses")}{" "}
-                    {dashboard.eligibleBlockComplianceSessions}{" "}
-                    {t("completed block-compliance-v2 session")}
-                    {dashboard.eligibleBlockComplianceSessions === 1
-                      ? ""
-                      : t("s")}{" "}
-                    {t(
-                      "with an available raw score. Sessions without a valid score are excluded.",
-                    )}
-                  </p>
+                  <Disclosure title="Status details" className="mb-6">
+                    <div
+                      className="mb-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4"
+                      aria-label={t("Audit decisions")}
+                    >
+                      {[
+                        ["Compliant", dashboard.passedAudits],
+                        ["Non-compliant", dashboard.nonCompliantAudits],
+                        ["Review required", dashboard.reviewRequiredAudits],
+                        [
+                          "Historical inspections",
+                          dashboard.legacyCompletedSessions,
+                        ],
+                      ].map(([label, count]) => (
+                        <p
+                          key={String(label)}
+                          className="rounded-xl border border-lt-border p-3"
+                        >
+                          <span className="block text-lt-muted">
+                            {t(String(label))}
+                          </span>
+                          <strong>{count ?? 0}</strong>
+                        </p>
+                      ))}
+                    </div>{" "}
+                    <p className="text-sm text-lt-muted">
+                      {t("Completed")}: {dashboard.completedInspections} ·{" "}
+                      {t("Pending")}: {dashboard.pendingInspections} ·{" "}
+                      {t("Processing")}: {dashboard.processingInspections}
+                    </p>
+                  </Disclosure>
 
                   <div className="overview-charts grid gap-8 lg:grid-cols-2">
                     <section className="lt-card p-6">
@@ -306,7 +318,7 @@ const Overview: React.FC = () => {
                     </section>
                     <section className="lt-card p-6">
                       <SectionLabel className="mb-5">
-                        {t("Block Compliance trend (%)")}
+                        {t("Planogram compliance trend (%)")}
                       </SectionLabel>
                       <ComplianceTrendChart data={dashboard.complianceTrend} />
                     </section>
@@ -357,13 +369,18 @@ const Overview: React.FC = () => {
                                   </p>
                                 </div>
                                 <div className="sm:text-right">
+                                  <AuditDecisionBadge
+                                    decision={inspection.decision}
+                                    reviewRequired={inspection.reviewRequired}
+                                  />
                                   <p className="text-xl font-semibold tabular-nums text-[#3D8B41]">
-                                    {inspection.blockComplianceScore === null
+                                    {inspection.planogramComplianceScore ===
+                                    null
                                       ? t("Unavailable")
-                                      : `${inspection.blockComplianceScore.toFixed(1)}%`}
+                                      : `${inspection.planogramComplianceScore.toFixed(1)}%`}
                                   </p>
                                   <p className="mt-1 text-xs text-lt-dim">
-                                    {t("Block Compliance")}
+                                    {t("Planogram compliance")}
                                   </p>
                                 </div>
                               </div>
@@ -401,37 +418,6 @@ const Overview: React.FC = () => {
                         )}
                       </div>
                     </section>
-                  </div>
-
-                  <div className="mt-12 grid gap-4 sm:grid-cols-2">
-                    <Link
-                      to="/analyze"
-                      className="lt-card lt-card-link block p-6"
-                    >
-                      <SectionLabel className="mb-3">
-                        {t("Quick action")}
-                      </SectionLabel>
-                      <h3 className="text-lg font-medium text-lt-text">
-                        {t("Analyze a Shelf")}
-                      </h3>
-                      <p className="mt-2 text-sm text-lt-muted">
-                        {t("Upload a shelf image and start an inspection.")}
-                      </p>
-                    </Link>
-                    <Link
-                      to="/planograms"
-                      className="lt-card lt-card-link block p-6"
-                    >
-                      <SectionLabel className="mb-3">
-                        {t("Manage")}
-                      </SectionLabel>
-                      <h3 className="text-lg font-medium text-lt-text">
-                        {t("Explore Planograms")}
-                      </h3>
-                      <p className="mt-2 text-sm text-lt-muted">
-                        {t("Review active and draft shelf layouts.")}
-                      </p>
-                    </Link>
                   </div>
                 </>
               )}

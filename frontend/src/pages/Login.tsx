@@ -1,17 +1,17 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
+import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
-import AuthLayout from "../layouts/AuthLayout";
-import Field from "../components/ui/Field";
-import PasswordField from "../components/ui/PasswordField";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
+import { homePathForRole, type LoginResponse } from "../api/auth";
 import axiosClient from "../api/axiosClient";
 import { apiErrorMessage, logApiError } from "../api/errors";
-import { homePathForRole, type LoginResponse } from "../api/auth";
 import { useAuth } from "../auth/authContext";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import Field from "../components/ui/Field";
+import PasswordField from "../components/ui/PasswordField";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import AuthLayout from "../layouts/AuthLayout";
 export default function Login() {
   useI18n();
   const navigate = useNavigate();
@@ -46,20 +46,7 @@ export default function Login() {
   };
   return (
     <AuthLayout
-      eyebrow={t("Your daily perspective")}
-      story={
-        <>
-          {t("Back to")}
-          <br />
-          {t("the ")}
-          <em>{t("bigger picture.")}</em>
-        </>
-      }
-      description={t(
-        "Your products, your displays, your next insight. Everything is right where you left it.",
-      )}
       title={t("Welcome back.")}
-      subtitle={t("Sign in to your RetailVision workspace.")}
       footer={
         <>
           <span>{t("New around here?")}</span>

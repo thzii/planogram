@@ -1,8 +1,8 @@
+import { ArrowUpRight, MousePointer2, ScanLine } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import RevealLayer from "../../components/RevealLayer";
 import { t } from "../../i18n/core";
 import { useI18n } from "../../i18n/useI18n";
-import { useState, type ReactNode } from "react";
-import { ArrowUpRight, MousePointer2, ScanLine } from "lucide-react";
-import RevealLayer from "../../components/RevealLayer";
 import { BG_IMAGE_1, BG_IMAGE_2 } from "./sceneAssets";
 import ShelfMotion from "./ShelfMotion";
 

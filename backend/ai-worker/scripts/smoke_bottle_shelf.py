@@ -4,7 +4,7 @@ import argparse
 
 from PIL import Image
 
-from core.compliance import _infer_geometry
+from core.comparison.geometry import _infer_geometry
 from detector.yolo_detector import YOLODetector
 
 

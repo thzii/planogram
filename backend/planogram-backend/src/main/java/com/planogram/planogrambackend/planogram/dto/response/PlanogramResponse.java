@@ -1,6 +1,6 @@
 package com.planogram.planogrambackend.planogram.dto.response;
 
-import com.planogram.planogrambackend.competitor.dto.response.CompetitorProductResponse;
+import com.planogram.planogrambackend.planogram.dto.response.CompetitorReferenceResponse;
 import lombok.Data;
 
 import java.time.LocalDate;
@@ -45,7 +45,9 @@ public class PlanogramResponse {
 
     private List<PlanogramProductResponse> products;
 
-    private List<CompetitorProductResponse> competitorProducts;
+    private List<CompetitorReferenceResponse> competitorProducts;
+
+    private com.planogram.planogrambackend.planogram.document.CompliancePolicy compliancePolicy;
 
     private Map<String, Object> kpiRules;
 

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { t } from "../../../i18n/core";
 import { apiErrorMessage } from "../../../api/errors";
 import {
   getSessionStatus,
@@ -13,6 +12,7 @@ import {
 } from "../../../api/planograms";
 import { fetchProducts, type ProductResponse } from "../../../api/products";
 import { fetchStores, type StoreResponse } from "../../../api/stores";
+import { t } from "../../../i18n/core";
 
 interface ResultData {
   session: SessionResultResponse;

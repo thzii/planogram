@@ -1,6 +1,4 @@
-import { t } from "../../i18n/core";
-import { useI18n } from "../../i18n/useI18n";
-import { useLocation } from "react-router-dom";
+import { CircleAlert, CircleCheck, Info, ShieldAlert, X } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -8,15 +6,17 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { CircleAlert, CircleCheck, Info, ShieldAlert, X } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { t } from "../../i18n/core";
+import { useI18n } from "../../i18n/useI18n";
+import Button from "../ui/Button";
+import Field from "../ui/Field";
+import Modal from "../ui/Modal";
 import {
   FeedbackContext,
   type DialogOptions,
   type Notice,
 } from "./feedbackContext";
-import Modal from "../ui/Modal";
-import Button from "../ui/Button";
-import Field from "../ui/Field";
 
 type Pending = {
   locationKey: string;

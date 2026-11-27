@@ -129,6 +129,23 @@ class MediaSecurityTest {
         verify(storage, never()).putObject(any());
     }
 
+    @ParameterizedTest @ValueSource(strings = {"INSPECTION_IMAGE", "PRODUCT_REFERENCE"})
+    void validImageAboveTheOldOneMiBLimitCanBeUploadedAndRead(String purpose) throws Exception {
+        var output = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(1024, 1024, BufferedImage.TYPE_INT_RGB), "bmp", output);
+        byte[] bytes = output.toByteArray();
+        assertTrue(bytes.length > 1024 * 1024);
+        mvc.perform(multipart("/api/media/upload").file(file("shelf.bmp", "image/bmp", bytes))
+                .param("purpose", purpose).header("Authorization", jwt("ADMIN", "org-a")))
+                .andExpect(status().isOk());
+        GetObjectResponse response = mock(GetObjectResponse.class);
+        when(response.readNBytes(anyInt())).thenReturn(bytes);
+        when(storage.getObject(any())).thenReturn(response);
+        String folder = "INSPECTION_IMAGE".equals(purpose) ? "inspections" : "products";
+        mvc.perform(get(url("org-a", folder)).header("Authorization", jwt("ADMIN", "org-a")))
+                .andExpect(status().isOk()).andExpect(content().bytes(bytes));
+    }
+
     @Test void oversizedImageIsRejectedBeforeStorage() throws Exception {
         mvc.perform(multipart("/api/media/upload").file(file("large.png", "image/png", new byte[(int) MinioServiceImpl.MAX_BYTES + 1]))
                 .param("purpose", "INSPECTION_IMAGE").header("Authorization", jwt("ADMIN", "org-a")))

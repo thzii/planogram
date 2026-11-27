@@ -7,22 +7,19 @@ const areas = [
     code: "01",
     title: "Generalized Category Discovery",
     status: "Experimental",
-    description:
-      "Explore how known and unfamiliar products might be grouped from unlabeled shelf data, without assigning every category in advance.",
+    description: "Group known and new products.",
   },
   {
     code: "02",
     title: "Out-of-Distribution Detection",
     status: "Future direction",
-    description:
-      "Study how to recognize when a product falls outside the reference catalog, rather than forcing an uncertain match.",
+    description: "Detect products outside the catalog.",
   },
   {
     code: "03",
     title: "Novel Category Discovery",
     status: "Future direction",
-    description:
-      "Investigate how previously unseen product types might be discovered and organized in a changing retail environment.",
+    description: "Discover new product categories.",
   },
 ];
 export default function Research() {
@@ -31,19 +28,8 @@ export default function Research() {
     <PublicLayout className="research-page">
       <main>
         <header className="research-intro">
-          <span className="eyebrow">{t("Field notes / Research")}</span>
           <div>
-            <h1>
-              {t("Beyond what")}
-              <br />
-              {t("we ")}
-              <em>{t("already know.")}</em>
-            </h1>
-            <p>
-              {t(
-                "A look at the questions behind better product recognition. These are research directions, separate from the inspection tools available today.",
-              )}
-            </p>
+            <h1>{t("Research")}</h1>
           </div>
         </header>
         <section aria-label={t("Research directions")}>
@@ -63,13 +49,10 @@ export default function Research() {
           ))}
         </section>
         <aside className="research-note">
-          <span className="eyebrow">{t("A note on availability")}</span>
           <p className="mt-4">
-            {t(
-              "The current workspace focuses on registered products and planogram compliance. The research described here is exploratory; it is not presented as a currently available product feature.",
-            )}
+            {t("Research concepts; not available features.")}
           </p>
-          <BackLink to="/" label="Back to the experience" />
+          <BackLink to="/" label="Home" />
         </aside>
       </main>
     </PublicLayout>

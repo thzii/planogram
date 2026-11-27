@@ -1,13 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  safeReturnTo,
-  type ReturnLocation,
-} from "../../../config/returnLocation";
-import { t } from "../../../i18n/core";
 import { apiErrorMessage } from "../../../api/errors";
 import {
   createPlanogram,
+  defaultCompliancePolicy,
   fetchPlanogram,
   updatePlanogram,
   type PlanogramRequest,
@@ -16,11 +12,16 @@ import {
 import { fetchProducts, type ProductResponse } from "../../../api/products";
 import { fetchStores, type StoreResponse } from "../../../api/stores";
 import {
+  safeReturnTo,
+  type ReturnLocation,
+} from "../../../config/returnLocation";
+import { t } from "../../../i18n/core";
+import {
   buildPlanogramRequest,
   hydrateRows,
   newRow,
-  type ShelfRow,
   type ShelfBlock,
+  type ShelfRow,
 } from "../editor/model";
 
 export default function usePlanogramEditor(
@@ -31,6 +32,7 @@ export default function usePlanogramEditor(
   const navigate = useNavigate();
   const [stores, setStores] = useState<StoreResponse[]>([]);
   const [products, setProducts] = useState<ProductResponse[]>([]);
+  const [policy, setPolicy] = useState(defaultCompliancePolicy);
   const [source, setSource] = useState<PlanogramResponse | null>(null);
   const [info, setInfo] = useState({
     code: "",
@@ -71,6 +73,7 @@ export default function usePlanogramEditor(
         setProducts(activeProducts);
         if (planogram) {
           setSource(planogram);
+          setPolicy(planogram.compliancePolicy ?? defaultCompliancePolicy());
           setInfo({
             code: planogram.code ?? "",
             name: planogram.name ?? "",
@@ -129,7 +132,12 @@ export default function usePlanogramEditor(
   const updateBlock = (
     rowId: string,
     blockId: string,
-    patch: Partial<Pick<ShelfBlock, "expectedQuantity" | "expectedPosition">>,
+    patch: Partial<
+      Pick<
+        ShelfBlock,
+        "expectedQuantity" | "expectedPosition" | "adjacentToNext"
+      >
+    >,
   ) => {
     updateRow(rowId, (row) => ({
       ...row,
@@ -196,7 +204,14 @@ export default function usePlanogramEditor(
     setSuccess(null);
     let request: PlanogramRequest;
     try {
-      request = buildPlanogramRequest(info, status, rows, stores, source);
+      request = buildPlanogramRequest(
+        info,
+        status,
+        rows,
+        stores,
+        source,
+        policy,
+      );
     } catch (err) {
       setError(
         err instanceof Error ? err.message : t("Check the Planogram values."),
@@ -238,6 +253,8 @@ export default function usePlanogramEditor(
   return {
     stores,
     products,
+    policy,
+    setPolicy,
     info,
     setInfo,
     status,

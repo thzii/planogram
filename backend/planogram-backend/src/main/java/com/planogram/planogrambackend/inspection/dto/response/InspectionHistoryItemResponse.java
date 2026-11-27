@@ -22,6 +22,9 @@ public class InspectionHistoryItemResponse {
     String complianceModelVersion;
     String comparatorVersion;
     Double blockComplianceScore;
+    Double planogramComplianceScore;
+    String decision;
+    Boolean reviewRequired;
     Double quantityScore;
     String failureReason;
 }

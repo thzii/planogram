@@ -132,7 +132,8 @@ class BlockComplianceTest(unittest.TestCase):
         result, _, score, _, _ = self.compare(
             [block("a", 1, 1, quantity=4)], [detection("a", "a", 0, 0)]
         )
-        self.assertEqual(score, 100)
+        self.assertEqual(score, 25)
+        self.assertEqual(result["blockComplianceScore"], 100)
         self.assertEqual(result["correctBlocks"], 1)
         self.assertEqual(result["quantityScore"], 25)
 
@@ -187,8 +188,8 @@ class BlockComplianceTest(unittest.TestCase):
 
     def test_snapshot_contract_contains_expected_observed_and_matches(self):
         result, _, _, _, _ = self.compare([block("a", 1, 1)], [detection("a", "a", 0, 0)])
-        self.assertEqual(result["modelVersion"], "block-compliance-v2")
-        self.assertEqual(result["comparatorVersion"], "2.0.0")
+        self.assertEqual(result["modelVersion"], "planogram-compliance-v3")
+        self.assertEqual(result["comparatorVersion"], "3.0.0")
         self.assertEqual(len(result["expectedBlocks"]), 1)
         self.assertEqual(len(result["observedBlocks"]), 1)
         self.assertEqual(len(result["matchedBlocks"]), 1)
@@ -217,6 +218,95 @@ class BlockComplianceTest(unittest.TestCase):
         self.assertEqual(baseline["left"], (1, 1))
         self.assertEqual(baseline["right"], (1, 2))
         self.assertEqual(baseline["bottom"][0], 2)
+
+    def test_facing_score_weights_by_expected_facings(self):
+        result, _, score, _, kpis = self.compare(
+            [block("a", 1, 1, 4), block("b", 1, 2, 3), block("c", 1, 3, 3)],
+            [
+                detection("a1", "a", 0, 0),
+                detection("a2", "a", 12, 0),
+                detection("b1", "b", 30, 0),
+                detection("b2", "b", 42, 0),
+                detection("b3", "b", 54, 0),
+            ],
+        )
+        self.assertEqual(score, 50)
+        self.assertEqual(result["expectedFacings"], 10)
+        self.assertEqual(result["correctFacings"], 5)
+        self.assertEqual(result["planogramComplianceStatus"], "AVAILABLE")
+        self.assertEqual(result["evaluationCoverage"], 100)
+        self.assertAlmostEqual(result["presenceScore"], 200 / 3)
+        self.assertEqual(kpis[0]["score"], score)
+
+    def test_misplaced_facings_do_not_contribute_to_total(self):
+        result, _, score, _, _ = self.compare(
+            [block("a", 1, 1, 2), block("b", 2, 1, 1)],
+            [detection("b", "b", 0, 0), detection("a1", "a", 0, 40), detection("a2", "a", 12, 40)],
+            rows=2,
+        )
+        self.assertEqual(result["quantityScore"], 100)
+        self.assertEqual(result["presenceScore"], 100)
+        self.assertEqual(result["correctFacings"], 0)
+        self.assertEqual(score, 0)
+
+    def test_excess_facings_cannot_compensate_for_another_sku_shortage(self):
+        result, _, score, _, _ = self.compare(
+            [block("a", 1, 1), block("b", 1, 2)],
+            [detection("a1", "a", 0, 0), detection("a2", "a", 12, 0)],
+        )
+        self.assertEqual(score, 50)
+        self.assertEqual(result["extraUnits"], 1)
+
+    def test_partial_evaluation_does_not_publish_a_full_shelf_score(self):
+        result, _, score, _, _ = self.compare(
+            [block("a", 1, 1), block("b", 1, 2), block("c", 1, 3)],
+            [detection("a", "a", 0, 0)],
+            candidate_ids=["a"],
+        )
+        self.assertIsNone(score)
+        self.assertIsNone(result["planogramComplianceScore"])
+        self.assertIsNone(result["presenceScore"])
+        self.assertEqual(result["planogramComplianceStatus"], "UNAVAILABLE")
+        self.assertEqual(result["blockComplianceScore"], 100)
+        self.assertAlmostEqual(result["evaluationCoverage"], 100 / 3)
+
+    def test_repeated_sku_shortage_preserves_the_matching_sequence(self):
+        result, _, score, _, _ = self.compare(
+            [block("a", 1, 1), block("b", 1, 2), block("a", 1, 3)],
+            [detection("b", "b", 0, 0), detection("a", "a", 20, 0)],
+        )
+        self.assertAlmostEqual(score, 200 / 3)
+        self.assertEqual(
+            [b["status"] for b in result["expectedBlocks"]], ["MISSING", "CORRECT", "CORRECT"]
+        )
+
+    def test_unavailable_separator_does_not_make_nonadjacent_blocks_ambiguous(self):
+        result, _, score, _, _ = self.compare(
+            [block("a", 1, 1), block("b", 1, 2), block("a", 1, 3)],
+            [detection("a", "a", 0, 0)],
+            candidate_ids=["a"],
+        )
+        self.assertEqual(result["ambiguousBlocks"], 0)
+        self.assertIsNone(score)
+
+    def test_expected_row_outside_layout_is_unavailable(self):
+        result, _, score, _, _ = self.compare(
+            [block("a", 2, 1)],
+            [detection("a", "a", 0, 0)],
+            rows=1,
+        )
+        self.assertIsNone(score)
+        self.assertEqual(result["blockComplianceStatus"], "UNAVAILABLE")
+
+    def test_unknown_or_zero_total_facings_has_no_overall_score(self):
+        for quantity in (None, 0):
+            with self.subTest(quantity=quantity):
+                result, _, score, _, _ = self.compare(
+                    [block("a", 1, 1, quantity)],
+                    [detection("a", "a", 0, 0)],
+                )
+                self.assertIsNone(score)
+                self.assertEqual(result["blockComplianceScore"], 100)
 
     def test_duplicate_detection_is_rejected(self):
         with self.assertRaises(ValueError):

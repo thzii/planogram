@@ -1,4 +1,3 @@
-import { useState } from "react";
 import {
   CheckCircle2,
   LoaderCircle,
@@ -6,6 +5,7 @@ import {
   Search,
   Store,
 } from "lucide-react";
+import { useState } from "react";
 import type { UserResponse } from "../../../api/users";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
@@ -54,7 +54,6 @@ export default function StoreAssignments({
         </span>
         <div>
           <h3>{t("Store assignments")}</h3>
-          <p>{t("Only active assignments grant operational access.")}</p>
         </div>
         {!loading && !loadError && (
           <span className="store-assignments-count">
@@ -197,9 +196,7 @@ export default function StoreAssignments({
                 <CheckCircle2 aria-hidden="true" />
                 {t(message)}
               </>
-            ) : (
-              t("Changes are saved automatically.")
-            )}
+            ) : null}
           </p>
         </>
       )}

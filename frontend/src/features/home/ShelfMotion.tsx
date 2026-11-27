@@ -1,7 +1,7 @@
-import { t } from "../../i18n/core";
-import { useI18n } from "../../i18n/useI18n";
 import { useEffect, useRef, useState } from "react";
 import shelfVideo from "../../assets/1.mp4";
+import { t } from "../../i18n/core";
+import { useI18n } from "../../i18n/useI18n";
 
 // The clean master has the same eight-second shelf-building animation without
 // the baked checkerboard. Render it directly; no animated white-point filter.

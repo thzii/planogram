@@ -254,6 +254,50 @@ class InspectionServiceTest {
         return request;
     }
 
+    @Test void captureConfirmationIsFrozenWithTheAuthenticatedActor() {
+        authenticateReader();
+        AnalyzeRequest request = validAnalyzeRequest();
+        request.setFullShelfConfirmed(true);
+        when(repository.save(any(AnalysisSession.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        var created = service.createAnalysisSession(request);
+        var evidence = created.getInspectionSnapshot().getCaptureEvidence();
+        assertTrue(evidence.getFullShelfConfirmed());
+        assertFalse(evidence.getEmptyShelfConfirmed());
+        assertEquals("user-id", evidence.getConfirmedBy());
+        assertEquals("INSPECTOR_CONFIRMATION", evidence.getSource());
+        assertNotNull(evidence.getConfirmedAt());
+        assertNotNull(created.getInspectionSnapshot().getCompliancePolicy());
+    }
+
+    @Test void emptyShelfConfirmationNeedsFullScopeConfirmation() {
+        authenticateReader();
+        AnalyzeRequest request = validAnalyzeRequest();
+        request.setEmptyShelfConfirmed(true);
+        assertThrows(ResponseStatusException.class, () -> service.createAnalysisSession(request));
+        verify(repository, never()).save(any());
+    }
+
+    @Test void workerStartMarksSessionProcessingWithoutCreatingAResult() {
+        AiResultRequest request = new AiResultRequest();
+        request.setSessionId("session");
+        request.setStatus("PROCESSING");
+        service.updateSessionWithAiResult(request);
+        assertEquals("PROCESSING", session.getStatus());
+        assertNull(session.getCompletedAt());
+        assertNull(session.getComplianceResult());
+        verify(repository).save(session);
+    }
+
+    @Test void lateWorkerStartDoesNotOverwriteCompletedSession() {
+        session.setStatus("COMPLETED");
+        AiResultRequest request = new AiResultRequest();
+        request.setSessionId("session");
+        request.setStatus("PROCESSING");
+        service.updateSessionWithAiResult(request);
+        assertEquals("COMPLETED", session.getStatus());
+        verify(repository, never()).save(any());
+    }
+
     @Test void legacyRecognitionOnlyCallbackCannotCompleteSession() {
         AiResultRequest request = new AiResultRequest();
         request.setSessionId("session");
@@ -311,6 +355,68 @@ class InspectionServiceTest {
         assertSame(comparison, response.getComplianceResult());
         assertEquals("2.0.0", response.getComplianceResult().getComparatorVersion());
         assertEquals("block-1", response.getComplianceResult().getExpectedBlocks().getFirst().getExpectedBlockId());
+    }
+
+    private AiResultRequest facingCallback() {
+        AiResultRequest request = new AiResultRequest();
+        request.setSessionId("session");
+        request.setStatus("COMPLETED");
+        request.setTotalComplianceScore(25.0);
+        ComplianceResult result = new ComplianceResult();
+        result.setModelVersion("planogram-compliance-v3");
+        result.setComparatorVersion("3.0.0");
+        result.setScoreScope("FACING_PLACEMENT");
+        result.setBlockComplianceStatus("AVAILABLE");
+        result.setBlockComplianceScore(100.0);
+        result.setPlanogramComplianceStatus("AVAILABLE");
+        result.setPlanogramComplianceScore(25.0);
+        result.setExpectedFacings(4);
+        result.setCorrectFacings(1);
+        result.setEvaluationCoverage(100.0);
+        result.setExpectedBlocks(List.of());
+        result.setObservedBlocks(List.of());
+        result.setMatchedBlocks(List.of());
+        result.setEvaluationLimitations(List.of());
+        request.setComplianceResult(result);
+        return request;
+    }
+
+    @Test void facingScoreIsPersistedSeparatelyFromPlacementScore() {
+        AiResultRequest request = facingCallback();
+        service.updateSessionWithAiResult(request);
+        verify(repository).save(session);
+        assertEquals(25.0, session.getTotalComplianceScore());
+        assertEquals(100.0, session.getComplianceResult().getBlockComplianceScore());
+        assertEquals(1, session.getComplianceResult().getCorrectFacings());
+    }
+
+    @Test void partialFacingEvaluationPersistsWithoutAnOverallScore() {
+        AiResultRequest request = facingCallback();
+        request.setTotalComplianceScore(null);
+        request.getComplianceResult().setBlockComplianceStatus("PARTIAL");
+        request.getComplianceResult().setPlanogramComplianceStatus("UNAVAILABLE");
+        request.getComplianceResult().setPlanogramComplianceScore(null);
+        request.getComplianceResult().setEvaluationCoverage(50.0);
+        service.updateSessionWithAiResult(request);
+        verify(repository).save(session);
+        assertNull(session.getTotalComplianceScore());
+    }
+
+    @Test void partialEvaluationCannotPublishACompleteFacingScore() {
+        AiResultRequest request = facingCallback();
+        request.getComplianceResult().setEvaluationCoverage(50.0);
+        assertThrows(ResponseStatusException.class, () -> service.updateSessionWithAiResult(request));
+        verify(repository, never()).save(any());
+    }
+
+    @Test void facingScoreMustAgreeWithCountsAndTopLevelScore() {
+        AiResultRequest request = facingCallback();
+        request.getComplianceResult().setCorrectFacings(3);
+        assertThrows(ResponseStatusException.class, () -> service.updateSessionWithAiResult(request));
+        request.getComplianceResult().setCorrectFacings(1);
+        request.setTotalComplianceScore(100.0);
+        assertThrows(ResponseStatusException.class, () -> service.updateSessionWithAiResult(request));
+        verify(repository, never()).save(any());
     }
 
     @Test void callbackUsesFrozenSnapshotAfterCurrentPlanogramChanges() {

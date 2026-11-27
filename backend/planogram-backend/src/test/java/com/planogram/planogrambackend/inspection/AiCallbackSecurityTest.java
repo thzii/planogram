@@ -221,6 +221,67 @@ class AiCallbackSecurityTest {
         assertNull(SecurityContextHolder.getContext().getAuthentication());
     }
 
+    private String auditPayload(String name, boolean confirmed) throws Exception {
+        var snapshot = new com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot();
+        snapshot.setSnapshotVersion("inspection-snapshot-v1");
+        snapshot.setStoreId("store"); snapshot.setPlanogramId("planogram");
+        snapshot.setCapturedAt(java.time.Instant.parse("2026-11-27T00:00:00Z"));
+        snapshot.setCompliancePolicy(new com.planogram.planogrambackend.planogram.document.CompliancePolicy());
+        snapshot.setCaptureEvidence(new com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot.CaptureEvidence(
+                confirmed, false, "INSPECTOR_CONFIRMATION", "inspector-1", snapshot.getCapturedAt()));
+        snapshot.setProducts(List.of(new com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot.ProductBlockSnapshot(
+                "block-1", "product-1", "SKU-1", "PRODUCT-1", 4, 1, 1, null)));
+        session.setInspectionSnapshot(snapshot);
+        try (var input = getClass().getResourceAsStream("/audit-v4/" + name + ".json")) {
+            return new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    @Test void realWorkerAuditJsonPersistsEvidenceRulesAndPassingVerdict() throws Exception {
+        mvc.perform(worker(auditPayload("pass", true))).andExpect(status().isOk());
+        verify(sessions).save(session);
+        var result = session.getComplianceResult();
+        assertEquals("PASS", result.getDecision());
+        assertFalse(result.getReviewRequired());
+        assertEquals(100.0, session.getTotalComplianceScore());
+        assertEquals("inspector-1", result.getCaptureEvidence().getConfirmedBy());
+        assertEquals("NOT_APPLICABLE", result.getMetricResults().get("adjacency").getStatus());
+        assertFalse(result.getRuleResults().isEmpty());
+    }
+
+    @Test void realWorkerFullScoreCanPersistANonCompliantVerdict() throws Exception {
+        mvc.perform(worker(auditPayload("surplus", true))).andExpect(status().isOk());
+        assertEquals(100.0, session.getTotalComplianceScore());
+        assertEquals("FAIL", session.getComplianceResult().getDecision());
+    }
+
+    @Test void realWorkerUnconfirmedPhotoPersistsReviewWithoutAScore() throws Exception {
+        mvc.perform(worker(auditPayload("review", false))).andExpect(status().isOk());
+        assertNull(session.getTotalComplianceScore());
+        assertEquals("REVIEW_REQUIRED", session.getComplianceResult().getDecision());
+    }
+
+    @Test void workerCannotInventInspectorConfirmation() throws Exception {
+        String body = auditPayload("pass", false);
+        mvc.perform(worker(body)).andExpect(status().isBadRequest());
+        verify(sessions, never()).save(any());
+    }
+
+    @Test void workerCannotChangeTheFrozenExpectedFacingDenominator() throws Exception {
+        String body = auditPayload("pass", true)
+                .replace("\"expectedFacings\": 4", "\"expectedFacings\": 8")
+                .replace("\"correctFacings\": 4", "\"correctFacings\": 8");
+        mvc.perform(worker(body)).andExpect(status().isBadRequest());
+        verify(sessions, never()).save(any());
+    }
+
+    @Test void inconsistentAuditDecisionOrScoreIsRejected() throws Exception {
+        String body = auditPayload("pass", true);
+        mvc.perform(worker(body.replace("\"decision\": \"PASS\"", "\"decision\": \"FAIL\""))).andExpect(status().isBadRequest());
+        mvc.perform(worker(body.replace("\"totalComplianceScore\": 100.0", "\"totalComplianceScore\": 25.0"))).andExpect(status().isBadRequest());
+        verify(sessions, never()).save(any());
+    }
+
     @Test void validWorkerPersistsCompleteBlockSnapshot() throws Exception {
         mvc.perform(worker(BLOCK_COMPLETED)).andExpect(status().isOk());
         verify(sessions).save(session);
@@ -314,7 +375,7 @@ class AiCallbackSecurityTest {
 
     @Test void malformedStatusAndMissingIdReturn400() throws Exception {
         mvc.perform(worker("{\"status\":\"FAILED\"}")).andExpect(status().isBadRequest());
-        mvc.perform(worker(COMPLETED.replace("COMPLETED", "PROCESSING"))).andExpect(status().isBadRequest());
+        mvc.perform(worker(COMPLETED.replace("COMPLETED", "PENDING"))).andExpect(status().isBadRequest());
         verify(sessions, never()).save(any());
     }
 

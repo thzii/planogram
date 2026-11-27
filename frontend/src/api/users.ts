@@ -1,5 +1,5 @@
-import axiosClient from "./axiosClient";
 import type { UserRole } from "./auth";
+import axiosClient from "./axiosClient";
 import type { StoreResponse } from "./stores";
 
 export interface UserResponse {

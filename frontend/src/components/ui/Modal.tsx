@@ -1,5 +1,4 @@
-import { t } from "../../i18n/core";
-import { useI18n } from "../../i18n/useI18n";
+import { X } from "lucide-react";
 import {
   useEffect,
   useEffectEvent,
@@ -8,7 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { t } from "../../i18n/core";
+import { useI18n } from "../../i18n/useI18n";
 import Button from "./Button";
 
 export default function Modal({

@@ -31,16 +31,22 @@ public class DashboardAggregationRepositoryImpl implements DashboardAggregationR
                 .append("CreatedAt", new Document("$gte", Date.from(createdFrom))
                         .append("$lte", Date.from(createdTo)));
 
-        Document eligibleScore = eligibleBlockScoreExpression();
+        Document eligibleScore = eligiblePlanogramScoreExpression();
         Document summaryGroup = new Document("_id", null)
                 .append("totalInspections", new Document("$sum", 1))
                 .append("completedInspections", statusCount("COMPLETED"))
                 .append("pendingInspections", statusCount("PENDING"))
                 .append("processingInspections", statusCount("PROCESSING"))
                 .append("failedInspections", statusCount("FAILED"))
-                .append("averageBlockComplianceScore", new Document("$avg",
+                .append("passedAudits", auditCount("PASS"))
+                .append("nonCompliantAudits", auditCount("FAIL"))
+                .append("reviewRequiredAudits", auditCount("REVIEW_REQUIRED"))
+                .append("legacyCompletedSessions", new Document("$sum", new Document("$cond", List.of(
+                        new Document("$and", List.of(new Document("$eq", List.of("$Status", "COMPLETED")),
+                                new Document("$ne", List.of("$complianceResult.modelVersion", "planogram-audit-v4")))), 1, 0))))
+                .append("averagePlanogramComplianceScore", new Document("$avg",
                         new Document("$cond", nullableScoreCondition(eligibleScore))))
-                .append("eligibleBlockComplianceSessions", new Document("$sum",
+                .append("eligiblePlanogramComplianceSessions", new Document("$sum",
                         new Document("$cond", List.of(eligibleScore, 1, 0))));
 
         Document dailyGroup = new Document("_id", new Document("$dateToString",
@@ -48,7 +54,7 @@ public class DashboardAggregationRepositoryImpl implements DashboardAggregationR
                         .append("date", "$CreatedAt")
                         .append("timezone", timeZone)))
                 .append("inspectionCount", new Document("$sum", 1))
-                .append("averageBlockComplianceScore", new Document("$avg",
+                .append("averagePlanogramComplianceScore", new Document("$avg",
                         new Document("$cond", nullableScoreCondition(eligibleScore))))
                 .append("eligibleSessionCount", new Document("$sum",
                         new Document("$cond", List.of(eligibleScore, 1, 0))));
@@ -63,7 +69,9 @@ public class DashboardAggregationRepositoryImpl implements DashboardAggregationR
                 .append("planogramId", "$Context.PlanogramID")
                 .append("planogramName", "$InspectionSnapshot.planogramName")
                 .append("comparatorVersion", "$complianceResult.comparatorVersion")
-                .append("blockComplianceScore", new Document("$cond",
+                .append("decision", "$complianceResult.decision")
+                .append("reviewRequired", "$complianceResult.reviewRequired")
+                .append("planogramComplianceScore", new Document("$cond",
                         nullableScoreCondition(eligibleScore)));
 
         Document recentStoreGroup = new Document("_id", "$Context.StoreID")
@@ -96,26 +104,35 @@ public class DashboardAggregationRepositoryImpl implements DashboardAggregationR
         return mapResult(root == null ? new Document() : root);
     }
 
+    private Document auditCount(String decision) {
+        return new Document("$sum", new Document("$cond", List.of(new Document("$and", List.of(
+                new Document("$eq", List.of("$Status", "COMPLETED")),
+                new Document("$eq", List.of("$complianceResult.modelVersion", "planogram-audit-v4")),
+                new Document("$eq", List.of("$complianceResult.decision", decision)))), 1, 0)));
+    }
+
     private Document statusCount(String status) {
         return new Document("$sum", new Document("$cond", List.of(
                 new Document("$eq", List.of("$Status", status)), 1, 0)));
     }
 
-    private Document eligibleBlockScoreExpression() {
+    private Document eligiblePlanogramScoreExpression() {
         return new Document("$and", List.of(
                 new Document("$eq", List.of("$Status", "COMPLETED")),
-                new Document("$eq", List.of("$complianceResult.modelVersion", "block-compliance-v2")),
-                new Document("$ne", List.of("$complianceResult.blockComplianceStatus", "UNAVAILABLE")),
-                new Document("$isNumber", "$complianceResult.blockComplianceScore"),
-                new Document("$gte", List.of("$complianceResult.blockComplianceScore", 0)),
-                new Document("$lte", List.of("$complianceResult.blockComplianceScore", 100))
+                new Document("$eq", List.of("$complianceResult.modelVersion", "planogram-audit-v4")),
+                new Document("$eq", List.of("$complianceResult.planogramComplianceStatus", "AVAILABLE")),
+                new Document("$eq", List.of("$complianceResult.blockComplianceStatus", "AVAILABLE")),
+                new Document("$eq", List.of("$complianceResult.evaluationCoverage", 100)),
+                new Document("$isNumber", "$complianceResult.planogramComplianceScore"),
+                new Document("$gte", List.of("$complianceResult.planogramComplianceScore", 0)),
+                new Document("$lte", List.of("$complianceResult.planogramComplianceScore", 100))
         ));
     }
 
     private List<Object> nullableScoreCondition(Document eligibleScore) {
         List<Object> values = new ArrayList<>();
         values.add(eligibleScore);
-        values.add("$complianceResult.blockComplianceScore");
+        values.add("$complianceResult.planogramComplianceScore");
         values.add(null);
         return values;
     }
@@ -129,7 +146,7 @@ public class DashboardAggregationRepositoryImpl implements DashboardAggregationR
             inspectionTrend.add(new DashboardAggregation.InspectionTrendRow(
                     date, longValue(row.get("inspectionCount"))));
             complianceTrend.add(new DashboardAggregation.ComplianceTrendRow(
-                    date, doubleValue(row.get("averageBlockComplianceScore")),
+                    date, doubleValue(row.get("averagePlanogramComplianceScore")),
                     longValue(row.get("eligibleSessionCount"))));
         }
 
@@ -140,7 +157,8 @@ public class DashboardAggregationRepositoryImpl implements DashboardAggregationR
                         instantValue(row.get("completedAt")), row.getString("status"),
                         row.getString("storeId"), row.getString("storeName"),
                         row.getString("planogramId"), row.getString("planogramName"),
-                        row.getString("comparatorVersion"), doubleValue(row.get("blockComplianceScore"))))
+                        row.getString("comparatorVersion"), doubleValue(row.get("planogramComplianceScore")),
+                        row.getString("decision"), row.getBoolean("reviewRequired")))
                 .toList();
 
         List<DashboardAggregation.RecentStoreRow> recentStores = documents(root, "recentStores")
@@ -156,8 +174,10 @@ public class DashboardAggregationRepositoryImpl implements DashboardAggregationR
                 longValue(summary.get("pendingInspections")),
                 longValue(summary.get("processingInspections")),
                 longValue(summary.get("failedInspections")),
-                doubleValue(summary.get("averageBlockComplianceScore")),
-                longValue(summary.get("eligibleBlockComplianceSessions")),
+                doubleValue(summary.get("averagePlanogramComplianceScore")),
+                longValue(summary.get("eligiblePlanogramComplianceSessions")),
+                longValue(summary.get("passedAudits")), longValue(summary.get("nonCompliantAudits")),
+                longValue(summary.get("reviewRequiredAudits")), longValue(summary.get("legacyCompletedSessions")),
                 inspectionTrend, complianceTrend, recentInspections, recentStores);
     }
 

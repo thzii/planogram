@@ -1,14 +1,14 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
+import { ArrowRight } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
-import AuthLayout from "../layouts/AuthLayout";
-import PasswordField from "../components/ui/PasswordField";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
 import axiosClient from "../api/axiosClient";
 import { apiErrorMessage } from "../api/errors";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import PasswordField from "../components/ui/PasswordField";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
+import AuthLayout from "../layouts/AuthLayout";
 export default function ResetPassword() {
   useI18n();
   const [params] = useSearchParams();
@@ -45,23 +45,7 @@ export default function ResetPassword() {
   };
   return (
     <AuthLayout
-      eyebrow={t("A fresh start")}
-      story={
-        <>
-          {t("A fresh")}
-          <br />
-          <em>{t("perspective.")}</em>
-        </>
-      }
-      description={t(
-        "Set a new password, then get back to the details that matter.",
-      )}
-      title={done ? t("You’re all set.") : t("Make it a fresh start.")}
-      subtitle={
-        done
-          ? t("Your new password is ready to use.")
-          : t("Choose a new password to keep your workspace yours.")
-      }
+      title={done ? t("You’re all set.") : t("Reset password")}
       footer={
         <>
           <span>{t("Need another reset link?")}</span>
@@ -72,9 +56,7 @@ export default function ResetPassword() {
       {done ? (
         <div className="auth-success">
           <Alert tone="success">
-            {t(
-              "Your password was updated. All previous sessions have been signed out.",
-            )}
+            {t("Password updated. All devices signed out.")}
           </Alert>
           <Link to="/login" className="ui-link-button mt-6">
             {t("Sign in")}
@@ -103,7 +85,7 @@ export default function ResetPassword() {
             onChange={(confirm) => setForm({ ...form, confirm })}
           />
           <p className="text-[10px] leading-6 text-lt-muted">
-            {t("At least 8 characters. The reset link can only be used once.")}
+            {t("At least 8 characters.")}
           </p>
           <Button
             type="submit"

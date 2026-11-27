@@ -1,10 +1,12 @@
-import { t } from "../../i18n/core";
 import type { SessionResultResponse } from "../../api/inspections";
 import type { PlanogramResponse } from "../../api/planograms";
 import type { ProductResponse } from "../../api/products";
+import { t } from "../../i18n/core";
 
 export const blockStatusColor = (status?: string | null) => {
   switch (status) {
+    case "PERMITTED":
+      return "#38bdf8";
     case "CORRECT":
       return "#39ff14";
     case "MISPLACED":

@@ -1,5 +1,5 @@
-import type { ButtonHTMLAttributes } from "react";
 import { LoaderCircle } from "lucide-react";
+import type { ButtonHTMLAttributes } from "react";
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";

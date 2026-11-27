@@ -1,9 +1,9 @@
-import { t } from "../../../i18n/core";
-import { useI18n } from "../../../i18n/useI18n";
 import type { BrandResponse, CategoryResponse } from "../../../api/products";
-import type { ProductFormState } from "../productForm";
 import Field from "../../../components/ui/Field";
 import Switch from "../../../components/ui/Switch";
+import { t } from "../../../i18n/core";
+import { useI18n } from "../../../i18n/useI18n";
+import type { ProductFormState } from "../productForm";
 
 const controlClass =
   "mt-2 w-full rounded-lg border border-lt-border bg-white px-3 py-2.5 text-sm text-lt-text";
@@ -97,9 +97,6 @@ export default function ProductFields({
         <Switch
           className="sm:col-span-2"
           label={t("Active Product")}
-          description={t(
-            "Inactive products stay in existing planograms and history. They are unavailable for new blocks and recognition.",
-          )}
           checked={form.isActive}
           onChange={(checked) => onChange({ ...form, isActive: checked })}
         />

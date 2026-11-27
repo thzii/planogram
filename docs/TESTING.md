@@ -68,3 +68,13 @@ Migration 004 is covered by the opt-in MariaDB suite: legacy trial identities ar
 preserved but disabled, sessions revoked, active users unaffected, and a second
 run is safe. Security tests reject creation and JWT claims for the retired role.
 UI checks cover the removed route and the supported tenant-role picker.
+
+## Safari / WebKit: Home reveal
+
+```sh
+cd frontend
+npx playwright install webkit
+npx playwright test --config playwright.webkit.config.ts
+```
+
+Checks image registration while hovering/scaling, full-analysis toggle, and resize.

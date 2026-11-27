@@ -105,7 +105,11 @@ def report_result(
     data = {
         "sessionId": session_id,
         "status": status,
-        "aiModelVersion": f"{config.DETECTOR_MODEL_VERSION}-{config.DETECTOR_IMAGE_SIZE}-DINOv2-Cosine-block-compliance-v2",
+        "aiModelVersion": (
+            f"{config.DETECTOR_MODEL_VERSION}-{config.DETECTOR_IMAGE_SIZE}-"
+            f"{config.RECOGNIZER_MODEL_NAME}-{config.RECOGNIZER_MODEL_VERSION}-"
+            "Cosine-planogram-audit-v4"
+        ),
         "processingTimeMs": 0,
     }
     if payload:

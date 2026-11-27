@@ -1,13 +1,13 @@
-import { t } from "../../i18n/core";
 import axios from "axios";
 import { apiErrorMessage } from "../../api/errors";
 import {
   fetchProductImages,
   uploadProductImages,
-  type ProductResponse,
-  type ProductImageResponse,
   type ProductImageEmbeddingResponse,
+  type ProductImageResponse,
+  type ProductResponse,
 } from "../../api/products";
+import { t } from "../../i18n/core";
 
 export const emptyForm = {
   skuCode: "",

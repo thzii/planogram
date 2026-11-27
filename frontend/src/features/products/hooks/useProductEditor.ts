@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { useFeedback } from "../../../components/feedback/feedbackContext";
-import { t } from "../../../i18n/core";
 import { apiErrorMessage } from "../../../api/errors";
 import {
   createProduct,
@@ -15,10 +13,12 @@ import {
   type ProductRequest,
   type ProductResponse,
 } from "../../../api/products";
+import { useFeedback } from "../../../components/feedback/feedbackContext";
+import { t } from "../../../i18n/core";
 import {
   emptyForm,
-  productToForm,
   productSaveErrorMessage,
+  productToForm,
   uploadImagesWithReconciliation,
 } from "../productForm";
 import useProductImages from "./useProductImages";

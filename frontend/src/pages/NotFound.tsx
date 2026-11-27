@@ -6,12 +6,9 @@ export default function NotFound() {
   return (
     <StateLayout
       code="404"
-      title={t("This one isn’t on the shelf.")}
-      description={t(
-        "The address may have changed, or this page may no longer be here. Let’s get you back to a familiar place.",
-      )}
+      title={t("Page not found")}
       to="/"
-      action={t("Back to the experience")}
+      action={t("Home")}
     />
   );
 }

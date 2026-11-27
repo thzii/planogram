@@ -83,21 +83,22 @@ public class DashboardServiceImpl implements DashboardService {
                 createdFrom, createdTo, timeZone, storeId,
                 result.totalInspections(), result.completedInspections(),
                 result.pendingInspections(), result.processingInspections(),
-                result.failedInspections(), result.averageBlockComplianceScore(),
-                result.eligibleBlockComplianceSessions(),
+                result.failedInspections(), result.averagePlanogramComplianceScore(),
+                result.eligiblePlanogramComplianceSessions(),
+                result.passedAudits(), result.nonCompliantAudits(), result.reviewRequiredAudits(), result.legacyCompletedSessions(),
                 result.inspectionTrend().stream()
                         .map(row -> new DashboardOverviewResponse.InspectionTrendPoint(
                                 row.date(), row.inspectionCount()))
                         .toList(),
                 result.complianceTrend().stream()
                         .map(row -> new DashboardOverviewResponse.ComplianceTrendPoint(
-                                row.date(), row.averageBlockComplianceScore(), row.eligibleSessionCount()))
+                                row.date(), row.averagePlanogramComplianceScore(), row.eligibleSessionCount()))
                         .toList(),
                 result.recentInspections().stream()
                         .map(row -> new DashboardOverviewResponse.RecentInspection(
                                 row.sessionId(), row.createdAt(), row.completedAt(), row.status(),
                                 row.storeId(), row.storeName(), row.planogramId(), row.planogramName(),
-                                row.comparatorVersion(), row.blockComplianceScore()))
+                                row.comparatorVersion(), row.planogramComplianceScore(), row.decision(), row.reviewRequired()))
                         .toList(),
                 result.recentStores().stream()
                         .map(row -> new DashboardOverviewResponse.RecentStore(

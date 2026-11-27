@@ -1,10 +1,10 @@
-import { useI18n } from "../../../i18n/useI18n";
-import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
 import type { ProductResponse } from "../../../api/products";
+import { useI18n } from "../../../i18n/useI18n";
+import type { RecognitionState } from "../hooks/useProducts";
 import ProductImage from "./ProductImage";
 import RecognitionBadge from "./RecognitionBadge";
-import type { RecognitionState } from "../hooks/useProducts";
 
 export default function ProductCard({
   product,
@@ -71,7 +71,7 @@ export default function ProductCard({
             to={`/products/${encodeURIComponent(product.productId)}/setup`}
             className="product-object-open"
           >
-            {t("Manage Product")}
+            {t("Edit product")}
             <ArrowUpRight aria-hidden="true" />
           </Link>
         )}

@@ -2,7 +2,7 @@
 
 RetailVision is a multi-tenant retail shelf inspection platform. It combines a
 React frontend, a Spring Boot API, MariaDB, MongoDB, Kafka, MinIO, YOLO product
-detection, DINOv2 recognition, and block-level planogram compliance.
+detection, RPC-trained DINO recognition, and block-level planogram compliance.
 
 ## Repository layout
 
@@ -11,7 +11,7 @@ retailvision/
 |-- frontend/                   React, TypeScript, and Vite
 |-- backend/
 |   |-- planogram-backend/      Spring Boot API and canonical SQL schema
-|   `-- ai-worker/              Worker, custom YOLO11m, reports, training, and DINOv2
+|   `-- ai-worker/              Worker, custom YOLO11m, reports, training, and RPC DINO
 |-- scripts/local-dev/          Local setup, startup, status, backup, and stop scripts
 |-- docs/                       Project decisions, audit, and verification reports
 `-- data/                       Local datasets (ignored by Git)
@@ -22,12 +22,19 @@ The canonical database definition is
 Local credentials, dependencies, build outputs, and persistent service data are
 not committed.
 
+The AI worker also needs the separately distributed RPC artifact
+`backend/ai-worker/models/simgcd_rpc/embedding.ts` (328 MiB).
+Copy it from `planogram-final/export/embedding.ts` before starting the worker;
+see [the model contract and setup](backend/ai-worker/models/simgcd_rpc/README.md).
+
 ## Prerequisites
 
 For Mac Docker setup, follow the
 [macOS setup guide](docs/development/macos.md) and
 [daily runbook](backend/planogram-backend/RUN-MAC.local.md). The native setup
 commands below describe the Windows/PowerShell environment.
+
+Architecture and module ownership are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Source cleanup progress and current verification limits are recorded in
 [the refactoring record](docs/REFACTORING_PLAN.md); regression commands are in

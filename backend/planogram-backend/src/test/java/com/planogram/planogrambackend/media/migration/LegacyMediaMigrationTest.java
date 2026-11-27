@@ -117,7 +117,7 @@ class LegacyMediaMigrationTest {
         assertFalse(engine.process(entry(), true).updated());verifyNoInteractions(records);
     }
     @Test void invalidOversizedOrUnsupportedImageIsNotCopied() throws Exception {
-        for (byte[] bytes : List.of(new byte[]{1, 2}, new byte[1024 * 1024 + 1], "<svg/>".getBytes())) {
+        for (byte[] bytes : List.of(new byte[]{1, 2}, new byte[(int) com.planogram.planogrambackend.media.service.MinioServiceImpl.MAX_BYTES + 1], "<svg/>".getBytes())) {
             when(storage.readLegacy(any())).thenReturn(bytes);assertEquals("FAILED", engine.process(entry(), true).outcome());
         }
         verify(storage, never()).createTargetOnly(any(), any(), any());verifyNoInteractions(records);

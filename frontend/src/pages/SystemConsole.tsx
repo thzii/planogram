@@ -1,16 +1,3 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import Pagination from "../components/ui/Pagination";
-import ListTools from "../components/ui/ListTools";
-import Skeleton from "../components/ui/Skeleton";
-import useListQuery from "../hooks/useListQuery";
-import usePagedCollection from "../hooks/usePagedCollection";
-import EmptyState from "../components/ui/EmptyState";
-import PageHeader from "../components/ui/PageHeader";
-import Field from "../components/ui/Field";
-import { useFeedback } from "../components/feedback/feedbackContext";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
 import { useState } from "react";
 import { apiErrorMessage } from "../api/errors";
 import {
@@ -22,6 +9,19 @@ import {
   type OrganizationResponse,
   type RegistrationResponse,
 } from "../api/organizations";
+import { useFeedback } from "../components/feedback/feedbackContext";
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import EmptyState from "../components/ui/EmptyState";
+import Field from "../components/ui/Field";
+import ListTools from "../components/ui/ListTools";
+import PageHeader from "../components/ui/PageHeader";
+import Pagination from "../components/ui/Pagination";
+import Skeleton from "../components/ui/Skeleton";
+import useListQuery from "../hooks/useListQuery";
+import usePagedCollection from "../hooks/usePagedCollection";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 const empty: OrganizationRequest = {
   orgName: "",
@@ -145,11 +145,7 @@ export default function SystemConsole() {
     <div className="page-systemconsole min-h-[60vh] bg-lt-bg">
       <main className="mx-auto max-w-7xl px-5 pb-16 pt-8">
         <PageHeader
-          eyebrow={t("System administration")}
           title={t("Platform organizations")}
-          description={t(
-            "Manage organizations, subscriptions and registration requests.",
-          )}
           actions={
             <Button
               type="button"
@@ -272,12 +268,7 @@ export default function SystemConsole() {
                   {!organizations.length && (
                     <tr>
                       <td colSpan={5}>
-                        <EmptyState
-                          title={t("Room for a new organization.")}
-                          description={t(
-                            "Add an organization or review an incoming registration to begin.",
-                          )}
-                        />
+                        <EmptyState title={t("Room for a new organization.")} />
                       </td>
                     </tr>
                   )}
@@ -285,7 +276,6 @@ export default function SystemConsole() {
                     <tr key={o.orgId} className="border-b border-lt-border/70">
                       <td className="p-4">
                         <p className="font-medium text-lt-text">{o.orgName}</p>
-                        <p className="text-xs text-lt-muted">{o.orgId}</p>
                       </td>
                       <td>
                         <p>{o.contactName}</p>

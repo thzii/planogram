@@ -21,6 +21,7 @@ node_modules
 /backend/ai-worker/training/runs/
 /backend/ai-worker/training/weights/
 /backend/ai-worker/models/*/local-smoke/
+/backend/ai-worker/models/simgcd_rpc/*.ts
 /.metals/
 /-
 
@@ -43,3 +44,10 @@ backend/planogram-backend/database/schema.local.sql
 *.njsproj
 *.sln
 *.sw?
+
+# Reproducible build, test and local cache output.
+**/target/
+**/test-results/
+**/playwright-report/
+**/.pytest_cache/
+**/.mypy_cache/

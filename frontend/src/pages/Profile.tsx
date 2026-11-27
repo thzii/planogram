@@ -1,36 +1,18 @@
-import { t } from "../i18n/core";
-import { useI18n } from "../i18n/useI18n";
-import Field from "../components/ui/Field";
-import Alert from "../components/ui/Alert";
-import Button from "../components/ui/Button";
+import { KeyRound, MapPin, ShieldCheck, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import {
-  Building2,
-  KeyRound,
-  Mail,
-  MapPin,
-  Phone,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
-import SectionLabel from "../components/SectionLabel";
 import {
   changePassword,
   operationalRoles,
   updateCurrentProfile,
 } from "../api/auth";
-import { fetchStores, type StoreResponse } from "../api/stores";
 import { apiErrorMessage } from "../api/errors";
+import { fetchStores, type StoreResponse } from "../api/stores";
 import { useAuth } from "../auth/authContext";
-
-const roleCopy = {
-  SYSTEM_ADMIN:
-    "Platform administrator for global resources. Tenant data remains isolated.",
-  ADMIN:
-    "Organization administrator with access to users, stores, products and operations.",
-  SALES_MANAGER: "Manages planograms and operations for assigned stores.",
-  FIELD_AGENT: "Runs inspections and reviews data for assigned stores.",
-} as const;
+import Alert from "../components/ui/Alert";
+import Button from "../components/ui/Button";
+import Field from "../components/ui/Field";
+import { t } from "../i18n/core";
+import { useI18n } from "../i18n/useI18n";
 
 export default function Profile() {
   useI18n();
@@ -118,13 +100,9 @@ export default function Profile() {
   return (
     <div className="page-profile min-h-[60vh] bg-lt-bg">
       <main className="mx-auto max-w-6xl px-5 pb-16 pt-8">
-        <SectionLabel>{t("Account settings")}</SectionLabel>
         <h1 className="mt-3 font-space text-3xl font-semibold text-lt-text">
-          {t("Profile & security")}
+          {t("Account")}
         </h1>
-        <p className="mt-3 text-lt-muted">
-          {t("Review your identity, access scope and sign-in security.")}
-        </p>
         {message && (
           <p
             role="status"
@@ -158,20 +136,6 @@ export default function Profile() {
                   label={t("Role")}
                   value={user.role.replaceAll("_", " ")}
                 />
-                <Info
-                  icon={<Building2 />}
-                  label={t("Organization")}
-                  value={user.orgId ?? "Platform-level account"}
-                />
-                <Info icon={<Mail />} label={t("Email")} value={user.email} />
-                <Info
-                  icon={<Phone />}
-                  label={t("Phone")}
-                  value={user.phone || "Not provided"}
-                />
-              </div>
-              <div className="mt-6 rounded-xl bg-lt-elevated p-4 text-xs leading-5 text-lt-muted">
-                {roleCopy[user.role]}
               </div>
             </section>
             <section className="lt-card p-6">
@@ -218,11 +182,7 @@ export default function Profile() {
                   {t("Personal information")}
                 </h2>
               </div>
-              <p className="mt-2 text-sm text-lt-muted">
-                {t(
-                  "Username, role and organization are managed by an administrator.",
-                )}
-              </p>
+
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 <Field
                   required

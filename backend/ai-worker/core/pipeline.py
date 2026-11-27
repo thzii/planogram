@@ -12,7 +12,7 @@ from recognizer.base_recognizer import BaseRecognizer
 
 class AnalysisPipeline:
     """
-    End-to-End Analysis Pipeline connecting YOLO, DINOv2, Product Matching, and Validation.
+    Connect detection, RPC embeddings, product matching and comparison.
     """
 
     def __init__(self, detector: BaseDetector, recognizer: BaseRecognizer, matcher: BaseMatcher):

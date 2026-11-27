@@ -1,6 +1,6 @@
+import { AlertTriangle, CheckCircle2, LoaderCircle } from "lucide-react";
 import { t } from "../../../i18n/core";
 import { useI18n } from "../../../i18n/useI18n";
-import { AlertTriangle, CheckCircle2, LoaderCircle } from "lucide-react";
 
 export default function ProgressStep({
   label,

@@ -4,10 +4,6 @@ import com.planogram.planogrambackend.auth.entity.User;
 import com.planogram.planogrambackend.auth.entity.UserSession;
 import com.planogram.planogrambackend.brand.entity.Brand;
 import com.planogram.planogrambackend.category.entity.Category;
-import com.planogram.planogrambackend.competitor.entity.CompetitorProduct;
-import com.planogram.planogrambackend.competitor.entity.OrganizationCompetitorProduct;
-import com.planogram.planogrambackend.competitor.entity.OrganizationCompetitorProductId;
-import com.planogram.planogrambackend.competitor.service.CompetitorProductServiceImpl;
 import com.planogram.planogrambackend.organization.entity.Organization;
 import com.planogram.planogrambackend.planogram.document.PlanogramConfig;
 import com.planogram.planogrambackend.planogram.entity.Planogram;
@@ -17,9 +13,6 @@ import com.planogram.planogrambackend.product.entity.ProductImage;
 import com.planogram.planogrambackend.product.entity.ProductImageEmbedding;
 import com.planogram.planogrambackend.store.entity.Store;
 import com.planogram.planogrambackend.store.entity.UserStore;
-import com.planogram.planogrambackend.subcategory.entity.SubCategory;
-import com.planogram.planogrambackend.subcategory.service.SubCategoryServiceImpl;
-import jakarta.persistence.Embeddable;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import org.junit.jupiter.api.Test;
@@ -67,12 +60,13 @@ class LegacyRelationalIsolationTest {
 
     @Test
     void legacyModelsAndCompositeKeyAreNotPersistenceTypes() {
-        for (Class<?> legacy : List.of(SubCategory.class, CompetitorProduct.class,
-                OrganizationCompetitorProduct.class)) {
-            assertNull(legacy.getAnnotation(Entity.class), legacy.getName());
-            assertNull(legacy.getAnnotation(Table.class), legacy.getName());
+        for (String legacy : List.of(
+                "com.planogram.planogrambackend.subcategory.entity.SubCategory",
+                "com.planogram.planogrambackend.competitor.entity.CompetitorProduct",
+                "com.planogram.planogrambackend.competitor.entity.OrganizationCompetitorProduct",
+                "com.planogram.planogrambackend.competitor.entity.OrganizationCompetitorProductId")) {
+            assertThrows(ClassNotFoundException.class, () -> Class.forName(legacy));
         }
-        assertNull(OrganizationCompetitorProductId.class.getAnnotation(Embeddable.class));
         assertThrows(NoSuchFieldException.class, () -> Product.class.getDeclaredField("subCategory"));
         assertThrows(NoSuchFieldException.class, () -> Product.class.getDeclaredField("subCategoryId"));
     }
@@ -99,9 +93,9 @@ class LegacyRelationalIsolationTest {
     @Test
     void legacyRelationalApisFailExplicitlyInsteadOfQueryingMissingTables() {
         ResponseStatusException subCategory = assertThrows(ResponseStatusException.class,
-                () -> new SubCategoryServiceImpl().getSubCategoryById("legacy"));
+                () -> new com.planogram.planogrambackend.common.compatibility.RetiredCatalogController().subcategories());
         ResponseStatusException competitor = assertThrows(ResponseStatusException.class,
-                () -> new CompetitorProductServiceImpl().getCompetitorProductById("legacy"));
+                () -> new com.planogram.planogrambackend.common.compatibility.RetiredCatalogController().competitorReads());
         assertEquals(HttpStatus.GONE, subCategory.getStatusCode());
         assertEquals(HttpStatus.GONE, competitor.getStatusCode());
     }
