@@ -3,7 +3,6 @@ import { useLocation } from "react-router-dom";
 import { pageTitle } from "../config/navigation";
 const publicTitles: Record<string, string> = {
   "/": "Every shelf. A bigger picture.",
-  "/research": "Field notes",
   "/login": "Welcome back",
   "/signup": "Start your workspace",
   "/forgot-password": "Account recovery",

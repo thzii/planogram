@@ -23,7 +23,6 @@ const Products = lazy(() => import("../pages/Products"));
 const RegisterProduct = lazy(() => import("../pages/RegisterProduct"));
 const History = lazy(() => import("../pages/History"));
 const Stores = lazy(() => import("../pages/Stores"));
-const Research = lazy(() => import("../pages/Research"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 const Users = lazy(() => import("../pages/Users"));
 const Profile = lazy(() => import("../pages/Profile"));
@@ -87,7 +86,6 @@ export default function AppRoutes() {
             </Route>
           </Route>
         </Route>
-        <Route path="/research" element={<Research />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Suspense>

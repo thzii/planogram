@@ -393,7 +393,7 @@ test("home preserves the shelf composition and pointer reveal", async ({
 });
 
 for (const [route, heading] of [
-  ["/research", "Research"],
+  ["/research", "Page not found"],
   ["/signup", "Start your workspace."],
   ["/forgot-password", "Forgot password"],
   ["/reset-password?token=review-token", "Reset password"],
