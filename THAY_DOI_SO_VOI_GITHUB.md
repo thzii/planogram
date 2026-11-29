@@ -1,113 +1,107 @@
-# Bàn giao thay đổi: kiểm tra tầng kệ và demo M&S
+# Mô tả thay đổi: kiểm tra tầng kệ và bộ ảnh demo
 
-Ngày cập nhật: **29/11/2026**.
+Cập nhật ngày **29/11/2026**. Tài liệu mô tả chức năng hiện tại so với bản `main` trước đợt cập nhật, tại commit [`ae5e40b`](https://github.com/thzii/planogram/commit/ae5e40b67b6fe82b4e0093b5c94428eb4b6c9bdd).
 
-Mốc so sánh là `origin/main` tại commit
-[`ae5e40b67b6fe82b4e0093b5c94428eb4b6c9bdd`](https://github.com/thzii/planogram/commit/ae5e40b67b6fe82b4e0093b5c94428eb4b6c9bdd)
-(`Remove unused Research page and related UI assets`). Tài liệu mô tả phần bổ sung sau mốc này.
+## 1. Bổ sung bước kiểm tra tầng kệ trong Analyze
 
-## 1. Thay đổi trong luồng Analyze
+Sau khi tải ảnh, người dùng có thể kiểm tra và chỉnh vùng kệ trước khi gửi phân tích:
 
-Trước đây, màn hình Analyze chỉ hiển thị ảnh xem trước. Worker tự gom sản phẩm thành các hàng dựa trên bounding box, nên có thể nhầm hàng sản phẩm xếp chồng với tầng kệ hoặc làm lệch số thứ tự khi một tầng không có hàng.
+- Tự đề xuất đường chia tầng bằng OpenCV.js chạy trong Web Worker.
+- Hiển thị vùng ảnh được chọn, các đường chia và số tầng trên ảnh.
+- Kéo riêng đầu trái/phải của từng đường chia để chỉnh theo thanh kệ nghiêng.
+- Thêm, xóa đường chia; chỉnh vùng kệ; chạy phát hiện lại.
+- Chỉnh thủ công khi không tìm thấy đường đáng tin cậy hoặc bộ xử lý ảnh không khởi tạo được.
+- Gửi vùng kệ và đường chia đã xác nhận bằng nút **Confirm and analyze**.
 
-Hiện tại, sau khi chọn ảnh, người dùng được kiểm tra tầng kệ trước khi phân tích:
+Số tầng hiển thị được tính từ vùng ảnh và các đường chia hiện tại. Giao diện không còn dòng cảnh báo **“Planogram has … shelves”**.
 
-- Tự đề xuất các đường chia bằng OpenCV.js chạy trong Web Worker.
-- Hiển thị vùng kệ, đường chia và số thứ tự tầng trên ảnh.
-- Kéo riêng đầu trái/phải của đường chia để chỉnh theo thanh kệ nghiêng.
-- Thêm, xóa đường chia, chỉnh vùng ảnh và chạy phát hiện lại.
-- Hiển thị số tầng theo vùng ảnh đã chọn, không ép kết quả phát hiện thành số tầng trong planogram. Theo yêu cầu giao diện, không hiện dòng “Planogram has … shelves” trong phần kiểm tra tầng kệ.
-- Nút **Confirm and analyze** gửi hình học tầng kệ đã xác nhận cùng yêu cầu phân tích.
-- Đổi ảnh, vùng kệ, đường chia hoặc ngữ cảnh sẽ bỏ xác nhận ảnh cũ để người dùng kiểm tra lại.
+Khi thay ảnh, ngữ cảnh, vùng kệ hoặc đường chia, xác nhận ảnh được đặt lại để người dùng kiểm tra lại. Yêu cầu phân tích chỉ được gửi khi hình học vùng kệ hợp lệ.
 
-Nếu OpenCV không khởi tạo được hoặc không tìm thấy đường đáng tin cậy, người dùng vẫn có thể thêm đường chia thủ công.
+File chính: [Analyze.tsx](frontend/src/pages/Analyze.tsx), [ShelfReview.tsx](frontend/src/features/inspections/shelves/ShelfReview.tsx), [geometry.ts](frontend/src/features/inspections/shelves/geometry.ts).
 
-Các file chính: [Analyze.tsx](frontend/src/pages/Analyze.tsx) và thư mục [shelves](frontend/src/features/inspections/shelves/).
+## 2. Cách đề xuất đường chia tầng
 
-## 2. Sửa nhận nhầm thanh kệ dày và khác biệt trên Safari
+Bộ xử lý tìm các đoạn thẳng ngang, kiểm tra mức hỗ trợ của mép ảnh và gom các mép gần nhau thuộc cùng một dải thanh kệ. Những đường đơn giáp phần bao bì có màu được lọc thêm để giảm nhận nhầm mép hộp thành tầng kệ.
 
-Ảnh demo thực tế có **4 tầng hàng**, nhưng trước đó có thể hiện thành 5–6 tầng. Nguyên nhân là nhiều mép của một thanh kệ hoặc thanh giá bị tính thành các đường chia riêng; một số đường trên bao bì cũng có thể bị nhận nhầm.
+Phần xử lý hỗ trợ đường chia nghiêng và vùng ảnh được cắt. Kiểm thử trình duyệt bao phủ Chromium desktop/mobile và WebKit cho luồng kiểm tra tầng kệ.
 
-Phần đề xuất đường chia đã được điều chỉnh để:
+Các đường tự phát hiện là đề xuất để người dùng kiểm tra, có thể cần chỉnh với ảnh bị che, nghiêng nhiều hoặc thanh kệ khó phân biệt.
 
-- Kiểm tra mép ảnh thực thay vì chỉ tin độ dài đoạn thẳng Hough.
-- Tránh bỏ sót thanh kệ khi trung bình nhiều mép rơi vào phần phẳng ở giữa.
-- Gom những mép gần nhau có dải màu trung tính liên tục ở giữa thành một thanh kệ.
-- Xét lại việc gom khi có thêm mép dưới của thanh giá, thay vì giữ quyết định từ cặp mép đầu tiên.
-- Lọc thêm đường đơn nằm trên phần bao bì có màu, đặc biệt khi thu hẹp vùng ảnh.
+File chính: [shelfProposal.worker.ts](frontend/src/features/inspections/shelves/shelfProposal.worker.ts). Dependency bổ sung: `@techstark/opencv-js` phiên bản `5.0.0-release.1`.
 
-Đã tái hiện lỗi trên **Safari/WebKit**, dù Chromium cho kết quả khác trên cùng ảnh. Kiểm thử hiện bao phủ cả Chromium desktop/mobile và WebKit. Ảnh demo đầy đủ và vùng cắt ngang được kiểm tra ra **4 tầng, 3 đường chia**.
+## 3. Gửi và lưu hình học tầng kệ
 
-Đây vẫn là bước đề xuất bằng xử lý ảnh; người dùng cần kiểm tra đường chia trước khi xác nhận, nhất là ảnh bị che, nghiêng nhiều hoặc có thanh kệ khó phân biệt.
+API Analyze hỗ trợ trường `shelfGeometry`, phiên bản `confirmed-shelves-v1`, gồm:
 
-## 3. Backend và AI worker dùng tầng kệ đã xác nhận
+| Trường                      | Nội dung                                         |
+| --------------------------- | ------------------------------------------------ |
+| `imageWidth`, `imageHeight` | Kích thước ảnh dùng để xác định tọa độ           |
+| `zone`                      | Vùng kệ với tọa độ chuẩn hóa từ 0 đến 1          |
+| `dividers`                  | Độ cao đầu trái và đầu phải của từng đường chia  |
+| `confirmed`                 | Trạng thái xác nhận đường chia khi gửi phân tích |
 
-Yêu cầu Analyze có thêm trường tùy chọn `shelfGeometry`, phiên bản `confirmed-shelves-v1`, gồm kích thước ảnh, vùng kệ, hai đầu của từng đường chia và trạng thái xác nhận.
+Backend kiểm tra kích thước, vùng tọa độ, số lượng và thứ tự đường chia; từ chối hình học không hợp lệ hoặc đường chia giao nhau. Hình học hợp lệ được sao chép vào inspection snapshot để giữ cấu hình tại thời điểm tạo phiên.
 
-Backend kiểm tra giới hạn ảnh, vùng tọa độ và các đường chia không giao nhau, sau đó lưu bản sao vào inspection snapshot. Worker kiểm tra lại kích thước với ảnh thực, chỉ chạy nhận diện trong vùng đã chọn và chuyển bounding box về tọa độ ảnh gốc để hiển thị kết quả.
+Worker kiểm tra kích thước hình học với ảnh thực, chạy nhận diện trong vùng đã chọn rồi chuyển bounding box về tọa độ ảnh gốc cho phần đối chiếu và hiển thị kết quả.
 
-Khi có hình học đã xác nhận, sản phẩm được gán vào vùng giữa hai đường chia bằng độ giao của bounding box với vùng đó. Cách này giữ được tầng trống và gom sản phẩm xếp chồng trong cùng một tầng. Trường hợp nằm giữa các tầng hoặc bằng chứng không rõ vẫn không được tự coi là đúng.
+File chính: [ShelfGeometry.java](backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ShelfGeometry.java), [InspectionCreator.java](backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/service/InspectionCreator.java), [inspection.py](backend/ai-worker/handlers/inspection.py).
 
-Phiên cũ không có `shelfGeometry` tiếp tục dùng cách suy luận hàng cũ. Không cần migration SQL cho thay đổi này.
+## 4. Đối chiếu sản phẩm theo tầng đã xác nhận
 
-Các file chính:
+Khi có `shelfGeometry`, worker gán sản phẩm vào vùng giữa các đường chia dựa trên độ giao của bounding box với từng vùng. Cách này hỗ trợ:
 
-- [ShelfGeometry.java](backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/document/embedded/ShelfGeometry.java).
-- [InspectionCreator.java](backend/planogram-backend/src/main/java/com/planogram/planogrambackend/inspection/service/InspectionCreator.java).
-- [inspection.py](backend/ai-worker/handlers/inspection.py).
-- [shelves.py](backend/ai-worker/core/comparison/shelves.py) và [compliance.py](backend/ai-worker/core/compliance.py).
+- Giữ số thứ tự tầng khi có tầng không có sản phẩm.
+- Xếp các sản phẩm chồng theo chiều dọc vào cùng tầng vật lý.
+- Đối chiếu vị trí sản phẩm với ranh giới kệ nghiêng.
+- Giữ trạng thái chưa đủ bằng chứng khi sản phẩm giao ranh giới hoặc không thể xác định tầng rõ ràng.
 
-## 4. Bỏ tùy chọn “kệ trống”, giữ xác nhận ảnh đầy đủ
+Phiên không có `shelfGeometry` tiếp tục dùng cách suy luận hàng từ bounding box. Thay đổi này bổ sung dữ liệu vị trí cho audit hiện có; công thức điểm compliance được giữ nguyên. Không cần migration SQL.
 
-Màn hình Analyze chỉ còn ô:
+File chính: [shelves.py](backend/ai-worker/core/comparison/shelves.py), [compliance.py](backend/ai-worker/core/compliance.py).
+
+## 5. Đơn giản hóa phần xác nhận ảnh
+
+Analyze giữ một ô xác nhận:
 
 > Full shelf shown; all products are clear and unobstructed.
 
-Ô này xác nhận ảnh bao quát kệ và hàng hóa đủ rõ để đánh giá. Ô **The complete shelf is visibly empty** đã được bỏ khỏi giao diện; frontend không còn gửi `emptyShelfConfirmed` trong yêu cầu mới. Backend vẫn đọc được trường này để tương thích với dữ liệu và client cũ.
+Ô này dùng để xác nhận ảnh bao quát kệ và sản phẩm đủ rõ để đánh giá. Ô xác nhận **“kệ hoàn toàn trống”** đã được bỏ khỏi giao diện; yêu cầu mới từ frontend không còn gửi `emptyShelfConfirmed`.
 
-Một phiên demo đã nhận đủ **24 mặt sản phẩm / 9 nhóm**, nhưng lưu đồng thời `fullShelfConfirmed=true` và `emptyShelfConfirmed=true`. Audit vì vậy trả `REVIEW_REQUIRED`, điểm không có giá trị (`null`), chứ không phải 0% hoặc bị trừ điểm nhận diện.
+Thông báo trong phần tổng điểm cũng được cập nhật để mô tả rõ nguyên nhân chưa chấm được điểm khi dữ liệu xác nhận không phù hợp với kết quả phát hiện.
 
-Thông báo kết quả hiện chỉ rõ xung đột này đối với phiên cũ, thay vì chỉ yêu cầu xác nhận ảnh đầy đủ. Chạy lại phép chấm trên dữ liệu 24 mặt đã lưu, với xác nhận kệ trống được bỏ, cho kết quả **100%, PASS**. Phép kiểm tra này không sửa lịch sử; người dùng cần tạo lượt phân tích mới để lưu kết quả mới.
+File chính: [Analyze.tsx](frontend/src/pages/Analyze.tsx), [inspections.ts](frontend/src/api/inspections.ts), [InspectionScores.tsx](frontend/src/features/inspections/components/InspectionScores.tsx). Các nhãn điều khiển và lỗi xác thực mới có bản dịch tiếng Việt.
 
-Các file chính: [InspectionScores.tsx](frontend/src/features/inspections/components/InspectionScores.tsx), [inspections.ts](frontend/src/api/inspections.ts) và bản dịch tiếng Việt.
+## 6. Bộ ảnh demo trong repo
 
-## 5. Bộ ảnh và bố trí demo
+Thư mục [demo-images/ms-cereal-shelf](demo-images/ms-cereal-shelf/) chứa **37 ảnh PNG**:
 
-Thư mục [demo-images/ms-cereal-shelf](demo-images/ms-cereal-shelf/) có **37 ảnh PNG**, tổng khoảng 30 MB:
+- Một ảnh kệ gốc trong `01-anh-ke/`.
+- Chín thư mục sản phẩm trong `02-san-pham/`, mỗi sản phẩm bốn ảnh.
+- Ảnh `01`, `02` trong từng thư mục là ảnh cắt từ kệ; ảnh `03`, `04` là ảnh tham chiếu sản phẩm.
 
-- `01-anh-ke/ms-cereal-shelf.png`: ảnh kệ gốc.
-- `02-san-pham/`: 9 thư mục sản phẩm, mỗi sản phẩm 4 ảnh.
-- Trong mỗi thư mục: ảnh `01`, `02` lấy từ ảnh kệ; ảnh `03`, `04` là ảnh tham chiếu sản phẩm.
+Bố trí tham khảo để tạo planogram theo ảnh, từ trên xuống dưới và trái sang phải:
 
-Bố trí kệ mục tiêu, từ trên xuống dưới và trái sang phải:
-
-| Tầng | Nhóm sản phẩm và số mặt trưng bày                                       |
+| Tầng | Sản phẩm và số mặt trưng bày                                            |
 | ---- | ----------------------------------------------------------------------- |
 | 1    | M&S Toffee Nut Crunch ×3 → M&S Triple Chocolate Crunch ×3               |
 | 2    | M&S High Protein Choco Crunch ×3 → M&S Milk & Choco Hazelnut Pillows ×3 |
 | 3    | BEAR Cocoa Alphabites ×2 → M&S Choco Pops ×2 → M&S Rice Pops ×2         |
 | 4    | M&S Blueberry Wheats ×3 → M&S Apricot Wheats ×3                         |
 
-Ban đầu đã chuẩn bị 8 sản phẩm và chừa Apricot Wheats cho luồng tạo sản phẩm. Planogram demo được tạo ở trạng thái Draft với 4 tầng, điền 3 tầng trên và chừa tầng 4 để người demo tự thêm. Bảng trên là cấu hình hoàn chỉnh sau bước thêm tầng cuối.
+Bộ ảnh được lưu trong Git. Các bản ghi sản phẩm, brand, planogram, inspection, file trên MinIO và embedding trong môi trường local không tự được đồng bộ khi clone hoặc pull repo. Khi chuẩn bị môi trường demo mới, cần đăng ký sản phẩm và tạo planogram bằng dữ liệu tương ứng.
 
-## 6. Dữ liệu local không đi theo Git
+## 7. Kiểm thử và CI
 
-Các thao tác sau đã thực hiện trên môi trường local của tổ chức Alpha: xóa 1 planogram và 3 sản phẩm cũ, dọn 17 inspection, tạo brand M&S/BEAR, danh mục Breakfast Cereals, đăng ký 8 sản phẩm với 32 ảnh và chuẩn bị planogram demo. Dữ liệu sản phẩm, planogram và inspection của tổ chức khác được kiểm tra giữ nguyên.
+Các kiểm tra đã thực hiện cho mã nguồn tại commit [`7ab537f`](https://github.com/thzii/planogram/commit/7ab537f688c76526c1c4cd5cdcc5b08708b96e25):
 
-**Push repo không đồng bộ MariaDB, MongoDB, MinIO hoặc embedding đã tạo sang máy khác.** Người nhận cần chạy dịch vụ theo hướng dẫn của project, đăng ký sản phẩm bằng bộ ảnh rồi tạo planogram theo bảng trên. Thay đổi lần này không bổ sung script tự seed/reset database. Bản sao lưu dữ liệu và thông tin đăng nhập local không nằm trong commit.
+| Thành phần         | Kết quả                                                 |
+| ------------------ | ------------------------------------------------------- |
+| Frontend           | Lint, kiểm tra định dạng và production build thành công |
+| Kiểm thử giao diện | 144 tests qua                                           |
+| AI worker          | Ruff lint/format và 102 unit tests qua                  |
+| Công cụ local-dev  | 3 tests qua                                             |
+| Backend            | 371 tests được báo cáo, 0 failures, 0 errors, 7 skipped |
 
-## 7. Những phần đã có ở bản GitHub dùng làm mốc
+Các trường hợp được bổ sung gồm chỉnh đường chia, vùng cắt, thanh kệ dày, mép bao bì, tầng trống, sản phẩm xếp chồng, ranh giới nghiêng và kiểm tra dữ liệu hình học không hợp lệ.
 
-Audit `planogram-audit-v4`, policy EXACT/MINIMUM và giới hạn upload **20 MiB** đã tồn tại ở commit so sánh. Lần này bổ sung bằng chứng tầng kệ và sửa luồng giao diện; không đổi công thức tổng thành một cách tính mới, không huấn luyện lại detector/recognizer.
-
-Điểm tổng tiếp tục tính theo số mặt trưng bày đúng vị trí chia cho tổng số mặt yêu cầu. Quyết định PASS/FAIL/REVIEW_REQUIRED còn xét các quy tắc và độ đầy đủ của bằng chứng; nhận diện được sản phẩm không tự đồng nghĩa với đạt planogram.
-
-## 8. Kiểm tra trước khi push
-
-- Frontend: lint, format và production build.
-- Kiểm thử trình duyệt: **144 tests đã qua**, gồm luồng Analyze, chấm điểm và chia tầng trên Safari/WebKit.
-- AI worker: Ruff lint/format, **102 unit tests** và **3 bài kiểm tra công cụ local-dev** đã qua.
-- Backend: Maven báo **371 tests, 0 failures, 0 errors, 7 skipped**; bỏ qua bài khởi động application context theo cấu hình kiểm tra của repo.
-- CI đã bổ sung cài WebKit và chạy nhóm kiểm thử tầng kệ trên WebKit.
-
-Hướng dẫn cài trình duyệt để chạy kiểm thử được cập nhật trong [frontend/README.md](frontend/README.md).
+CI bổ sung cài WebKit và chạy nhóm kiểm thử tầng kệ trên WebKit. Hướng dẫn cài trình duyệt kiểm thử nằm trong [frontend/README.md](frontend/README.md).
