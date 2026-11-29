@@ -53,6 +53,9 @@ final class InspectionCreator {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirm full shelf scope before confirming an empty shelf");
         }
         InspectionSnapshot inspectionSnapshot = snapshots.captureSnapshot(planogram, store, capturedAt);
+        if (request.getShelfGeometry() != null) {
+            inspectionSnapshot.setShelfGeometry(request.getShelfGeometry().validatedCopy());
+        }
         inspectionSnapshot.setCaptureEvidence(new InspectionSnapshot.CaptureEvidence(
                 Boolean.TRUE.equals(request.getFullShelfConfirmed()), Boolean.TRUE.equals(request.getEmptyShelfConfirmed()),
                 "INSPECTOR_CONFIRMATION", currentUserId, capturedAt));

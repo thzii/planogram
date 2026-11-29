@@ -246,7 +246,10 @@ test("capture confirmation is sent explicitly and resets when the image changes"
   const image = {
     name: "shelf.png",
     mimeType: "image/png",
-    buffer: Buffer.from("image-fixture"),
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a0p0AAAAASUVORK5CYII=",
+      "base64",
+    ),
   };
   await input.setInputFiles(image);
   const confirm = page.getByLabel(
@@ -255,10 +258,83 @@ test("capture confirmation is sent explicitly and resets when the image changes"
   await expect(confirm).not.toBeChecked();
   await confirm.check();
   await page
-    .getByRole("button", { name: "Start Inspection", exact: true })
+    .getByRole("button", { name: "Confirm and analyze", exact: true })
     .click();
   await expect.poll(() => submitted?.fullShelfConfirmed).toBe(true);
-  expect(submitted?.emptyShelfConfirmed).toBe(false);
+  expect(submitted).not.toHaveProperty("emptyShelfConfirmed");
+  await expect(
+    page.getByLabel(
+      "The complete shelf is visibly empty (only confirm if there are no products).",
+      { exact: true },
+    ),
+  ).toHaveCount(0);
   await input.setInputFiles({ ...image, name: "another-shelf.png" });
   await expect(confirm).not.toBeChecked();
+});
+
+test("historical empty-shelf conflicts explain why a recognized shelf is not scored", async ({
+  page,
+}) => {
+  await mockWorkspace(page);
+  const { readFileSync } = await import("node:fs");
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL(
+        "../../backend/planogram-backend/src/test/resources/audit-v4/review.json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await page.route("**/api/inspections/session-empty-conflict", (route) =>
+    route.fulfill({
+      json: {
+        ...fixture,
+        sessionId: "session-empty-conflict",
+        mediaAsset: null,
+        recognitionScore: 100,
+        detectedObjects: [
+          {
+            objectID: "detected-1",
+            productID: "product-1",
+            objectType: "object",
+            bboxX: 10,
+            bboxY: 10,
+            bboxW: 10,
+            bboxH: 10,
+          },
+        ],
+        complianceResult: {
+          ...fixture.complianceResult,
+          captureCoverage: "UNVERIFIED",
+          captureEvidence: {
+            fullShelfConfirmed: true,
+            emptyShelfConfirmed: true,
+            source: "INSPECTOR_CONFIRMATION",
+            confirmedBy: "inspector-1",
+            confirmedAt: "2026-11-29T00:00:00Z",
+          },
+        },
+        inspectionSnapshot: {
+          snapshotVersion: "inspection-snapshot-v1",
+          storeName: "Central store",
+          planogramName: "Audit",
+          products: [],
+          layout: { rows: 1, columns: 1 },
+        },
+      },
+    }),
+  );
+  await page.goto("/results/session-empty-conflict");
+  const scores = page.getByRole("region", { name: "Score summary" });
+  await expect(scores.getByText("Not scored", { exact: true })).toBeVisible();
+  await expect(
+    scores.getByText(
+      "The shelf was marked empty, but products were detected. Start a new analysis for this image.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    scores.getByText("Full-shelf confirmation required.", { exact: true }),
+  ).toHaveCount(0);
 });

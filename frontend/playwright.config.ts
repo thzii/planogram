@@ -27,6 +27,15 @@ export default defineConfig({
       name: "mobile",
       use: { ...devices["iPhone 13"], browserName: "chromium" },
     },
+    {
+      name: "safari-shelves",
+      testMatch: "shelf-review.spec.ts",
+      use: {
+        browserName: "webkit",
+        viewport: { width: 1440, height: 1000 },
+        launchOptions: {},
+      },
+    },
   ],
   webServer: {
     command: "npm run dev -- --host 0.0.0.0",

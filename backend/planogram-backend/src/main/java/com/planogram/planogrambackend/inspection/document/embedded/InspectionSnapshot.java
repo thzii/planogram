@@ -16,6 +16,7 @@ import java.util.Map;
 public class InspectionSnapshot {
     private String snapshotVersion;
     private CaptureEvidence captureEvidence;
+    private ShelfGeometry shelfGeometry;
 
     @Data @NoArgsConstructor @AllArgsConstructor
     public static class CaptureEvidence {

@@ -1,5 +1,5 @@
 import { ChevronDown, Upload } from "lucide-react";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { apiErrorCode, apiErrorMessage, logApiError } from "../api/errors";
 import type { AnalysisInput } from "../api/inspections";
@@ -13,6 +13,9 @@ import Alert from "../components/ui/Alert";
 import Button from "../components/ui/Button";
 import { t } from "../i18n/core";
 import { useI18n } from "../i18n/useI18n";
+import ShelfReview from "../features/inspections/shelves/ShelfReview";
+import { validGeometry } from "../features/inspections/shelves/geometry";
+import type { ShelfGeometry } from "../features/inspections/shelves/geometry";
 
 const MAX_INSPECTION_IMAGE_BYTES = 20 * 1024 * 1024;
 const SUPPORTED_IMAGE_TYPES = new Set([
@@ -50,7 +53,6 @@ const Analyze: React.FC = () => {
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [optionsError, setOptionsError] = useState<string | null>(null);
   const [fullShelfConfirmed, setFullShelfConfirmed] = useState(false);
-  const [emptyShelfConfirmed, setEmptyShelfConfirmed] = useState(false);
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploadedMediaUrl, setUploadedMediaUrl] = useState<string | null>(null);
@@ -58,6 +60,13 @@ const Analyze: React.FC = () => {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [shelfGeometry, setShelfGeometry] = useState<ShelfGeometry | null>(
+    null,
+  );
+  const updateShelfGeometry = useCallback((geometry: ShelfGeometry | null) => {
+    setShelfGeometry(geometry);
+    setFullShelfConfirmed(false);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,7 +146,6 @@ const Analyze: React.FC = () => {
 
   const selectStore = (storeId: string) => {
     setFullShelfConfirmed(false);
-    setEmptyShelfConfirmed(false);
     setSelectedStoreId(storeId);
     const nextPlanogram =
       planograms.find((item) => item.storeId === storeId)?.planogramId || "";
@@ -148,17 +156,16 @@ const Analyze: React.FC = () => {
 
   const selectPlanogram = (planogramId: string) => {
     setFullShelfConfirmed(false);
-    setEmptyShelfConfirmed(false);
     setSelectedPlanogramId(planogramId);
     setOptionsError(null);
     setSearchParams(planogramId ? { planogramId } : {});
   };
 
   const clearFile = () => {
+    setShelfGeometry(null);
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl(null);
     setFullShelfConfirmed(false);
-    setEmptyShelfConfirmed(false);
     setUploadedFile(null);
     setUploadedMediaUrl(null);
     setFileError(null);
@@ -183,8 +190,8 @@ const Analyze: React.FC = () => {
     }
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setFullShelfConfirmed(false);
-    setEmptyShelfConfirmed(false);
     setUploadedFile(file);
+    setShelfGeometry(null);
     setUploadedMediaUrl(null);
     setPreviewUrl(URL.createObjectURL(file));
   };
@@ -197,6 +204,10 @@ const Analyze: React.FC = () => {
     }
     if (!uploadedFile) {
       setSubmitError(t("Select a shelf image before starting the Inspection."));
+      return;
+    }
+    if (!validGeometry(shelfGeometry)) {
+      setSubmitError(t("Review the shelf boundaries before analyzing."));
       return;
     }
 
@@ -213,7 +224,7 @@ const Analyze: React.FC = () => {
         storeId: selectedStoreId,
         originalImageUrl: mediaUrl,
         fullShelfConfirmed,
-        emptyShelfConfirmed,
+        shelfGeometry: { ...shelfGeometry, confirmed: true },
       });
       if (!response.sessionId || response.status !== "PENDING") {
         throw new Error(
@@ -272,7 +283,7 @@ const Analyze: React.FC = () => {
             </li>
             <li>
               <span>03</span>
-              {t("Run inspection")}
+              {t("Review shelves and analyze")}
             </li>
           </ol>
           <div className="inspection-composition">
@@ -292,20 +303,21 @@ const Analyze: React.FC = () => {
                   }}
                 />
                 {previewUrl ? (
-                  <div className="relative aspect-video rounded-xl overflow-hidden bg-lt-elevated">
-                    <img
-                      src={previewUrl}
-                      alt={t("Selected shelf preview")}
-                      className="w-full h-full object-contain"
-                    />
+                  <div className="space-y-3">
                     <Button
                       type="button"
                       disabled={isSubmitting}
                       onClick={clearFile}
-                      className="absolute top-3 right-3 bg-white/90 text-lt-text text-xs px-3 py-1.5 rounded-full disabled:opacity-50"
+                      className="text-lt-text text-xs px-3 py-1.5 border border-lt-border rounded-full disabled:opacity-50"
                     >
                       {t("Remove")}
                     </Button>
+                    <ShelfReview
+                      key={previewUrl}
+                      imageUrl={previewUrl}
+                      disabled={isSubmitting}
+                      onChange={updateShelfGeometry}
+                    />
                   </div>
                 ) : (
                   <Button
@@ -348,32 +360,16 @@ const Analyze: React.FC = () => {
                     <label className="flex items-start gap-2">
                       <input
                         type="checkbox"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || !validGeometry(shelfGeometry)}
                         checked={fullShelfConfirmed}
                         onChange={(e) => {
                           setFullShelfConfirmed(e.target.checked);
-                          if (!e.target.checked) setEmptyShelfConfirmed(false);
                         }}
                       />
                       {t(
                         "Full shelf shown; all products are clear and unobstructed.",
                       )}
                     </label>
-                    {fullShelfConfirmed && (
-                      <label className="flex items-start gap-2">
-                        <input
-                          type="checkbox"
-                          disabled={isSubmitting}
-                          checked={emptyShelfConfirmed}
-                          onChange={(e) =>
-                            setEmptyShelfConfirmed(e.target.checked)
-                          }
-                        />
-                        {t(
-                          "The complete shelf is visibly empty (only confirm if there are no products).",
-                        )}
-                      </label>
-                    )}
                     {!fullShelfConfirmed && (
                       <p className="text-xs">
                         {t("Confirm to enable full-shelf scoring.")}
@@ -467,7 +463,8 @@ const Analyze: React.FC = () => {
                   !selected ||
                   !selectedStoreId ||
                   isSubmitting ||
-                  loadingOptions
+                  loadingOptions ||
+                  !validGeometry(shelfGeometry)
                 }
                 className="w-full bg-brand hover:bg-brand-hover disabled:bg-lt-elevated disabled:text-lt-dim disabled:cursor-not-allowed text-white text-sm font-medium px-6 py-3 rounded-full flex justify-center"
               >
@@ -475,7 +472,7 @@ const Analyze: React.FC = () => {
                   ? uploadedMediaUrl
                     ? t("Creating Inspection...")
                     : t("Uploading image...")
-                  : t("Start Inspection")}
+                  : t("Confirm and analyze")}
               </Button>
               {submitError && (
                 <div className="lt-card p-4">

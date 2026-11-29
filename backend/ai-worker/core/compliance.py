@@ -13,6 +13,7 @@ from core.comparison.geometry import _infer_geometry
 from core.comparison.geometry import observe_geometry as observe_geometry
 from core.comparison.quantity import _quantity_metrics
 from core.comparison.rules import _known
+from core.comparison.shelves import confirmed_groups
 
 COMPARATOR_VERSION = "3.0.0"
 
@@ -21,6 +22,8 @@ def compare_planogram(planogram, detections, candidate_ids=None):
     products = planogram.get("products") or []
     expected, validation_errors = _expected_blocks(products)
     _, groups, geometry_uncertain = _infer_geometry(detections)
+    if planogram.get("shelfGeometry") is not None:
+        groups, geometry_uncertain = confirmed_groups(detections, planogram["shelfGeometry"])
     layout = planogram.get("layout") or {}
     configured_rows = layout.get("rows")
     if configured_rows is None:
@@ -50,7 +53,9 @@ def compare_planogram(planogram, detections, candidate_ids=None):
             "Competitor assignments are not evaluated by the organization Product recognizer"
         )
     if geometry_uncertain:
-        limitations.append("At least one detection fits multiple vertical shelf groups")
+        limitations.append(
+            "At least one detection crosses a shelf boundary or fits multiple shelf groups"
+        )
     row_mapping_available = (
         not validation_errors
         and not geometry_uncertain

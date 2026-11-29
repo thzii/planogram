@@ -160,5 +160,6 @@
   "Invalid adjacency rule": "Quy tắc đứng cạnh không hợp lệ",
   "Every required block needs a positive expected facing count": "Mỗi khối bắt buộc cần số mặt trưng bày là số nguyên dương",
   "Confirm full shelf scope before confirming an empty shelf": "Cần xác nhận đầy đủ phạm vi kệ trước khi xác nhận kệ trống",
-  "Permitted additional products must be active": "Sản phẩm bổ sung được phép phải đang hoạt động"
+  "Permitted additional products must be active": "Sản phẩm bổ sung được phép phải đang hoạt động",
+  "Confirm valid shelf boundaries inside the image zone; dividers must not cross": "Cần xác nhận ranh giới tầng kệ hợp lệ bên trong vùng ảnh; các đường chia không được giao nhau"
 }

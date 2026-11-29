@@ -9,6 +9,7 @@ public class AnalyzeRequest {
     private String originalImageUrl;
     private Boolean fullShelfConfirmed;
     private Boolean emptyShelfConfirmed;
+    private com.planogram.planogrambackend.inspection.document.embedded.ShelfGeometry shelfGeometry;
 
     // Tọa độ vùng kệ
     private Integer zoneX1;

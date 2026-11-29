@@ -38,6 +38,7 @@ def planogram_input_for_event(event: dict) -> dict:
         "layout": layout,
         "compliancePolicy": snapshot.get("compliancePolicy"),
         "captureEvidence": snapshot.get("captureEvidence"),
+        "shelfGeometry": snapshot.get("shelfGeometry"),
         "products": products,
         "competitorProducts": snapshot.get("competitorProductIds") or [],
         "kpiRules": snapshot.get("kpiRules") or {},
@@ -65,7 +66,19 @@ def analyze_inspection_event(event: dict, pipeline, start_time: float) -> dict:
         parse_persisted_candidates(fetch_candidate_embeddings(org_id))
     )
     # Geometry and comparison use original pixel boxes, not rounded percentages.
-    analyzed_objects = pipeline.analyze(image, candidate_embeddings)
+    geometry = planogram.get("shelfGeometry")
+    if geometry is not None:
+        from core.comparison.shelves import validate_geometry, zone_pixels
+
+        validate_geometry(geometry, image.shape[1], image.shape[0])
+        x1, y1, x2, y2 = zone_pixels(geometry)
+        analyzed_objects = pipeline.analyze(image[y1:y2, x1:x2], candidate_embeddings)
+        # Restore full-image coordinates for comparison and result overlays.
+        for obj in analyzed_objects:
+            obj.detection.bbox.x += x1
+            obj.detection.bbox.y += y1
+    else:
+        analyzed_objects = pipeline.analyze(image, candidate_embeddings)
     compliance, placements, compliance_score, recognition_score, kpi_results = audit_planogram(
         planogram, pipeline.comparison_detections(analyzed_objects), candidate_embeddings
     )

@@ -1,8 +1,9 @@
 import axiosClient from "./axiosClient";
+import type { ShelfGeometry } from "../features/inspections/shelves/geometry";
 
 export interface AnalyzeRequest {
+  shelfGeometry?: ShelfGeometry;
   fullShelfConfirmed?: boolean;
-  emptyShelfConfirmed?: boolean;
   planogramId: string;
   storeId: string;
   originalImageUrl: string;

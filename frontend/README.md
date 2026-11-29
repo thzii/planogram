@@ -75,11 +75,12 @@ prevent dismissal while a modal's request is in progress.
 
 ```sh
 npm run build
-npx playwright install --with-deps chromium
+npx playwright install --with-deps chromium webkit
 npm run test:ui
 ```
 
-UI tests run desktop and mobile Chromium against mocked API responses, covering
+UI tests run desktop and mobile Chromium against mocked API responses. Shelf
+review tests also run on WebKit to cover Safari image processing. Tests cover
 catalog search, filters, empty states, role navigation, focus handling, canceled
 mutations and typed deletion confirmation. They do not require a running backend
 and never change persistent demo data. Failure traces and screenshots are written
@@ -142,7 +143,6 @@ Management endpoints use `GET /api/{collection}/page`, including the two
 `page`, `size`, `totalElements`, `totalPages`, `first` and `last`. Tenant and
 store-assignment restrictions are applied before counting and paging. Existing
 unpaged endpoints remain available for form lookups.
-
 
 ## Brand asset
 
