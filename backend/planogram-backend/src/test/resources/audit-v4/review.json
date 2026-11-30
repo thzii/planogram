@@ -146,7 +146,6 @@
     },
     "captureEvidence": {
       "fullShelfConfirmed": false,
-      "emptyShelfConfirmed": false,
       "source": "INSPECTOR_CONFIRMATION",
       "confirmedBy": "inspector-1",
       "confirmedAt": "2026-11-27T00:00:00Z"

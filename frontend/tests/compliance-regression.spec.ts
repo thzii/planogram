@@ -272,7 +272,7 @@ test("capture confirmation is sent explicitly and resets when the image changes"
   await expect(confirm).not.toBeChecked();
 });
 
-test("historical empty-shelf conflicts explain why a recognized shelf is not scored", async ({
+test("unverified shelf scope explains why an inspection is not scored", async ({
   page,
 }) => {
   await mockWorkspace(page);
@@ -286,11 +286,11 @@ test("historical empty-shelf conflicts explain why a recognized shelf is not sco
       "utf8",
     ),
   );
-  await page.route("**/api/inspections/session-empty-conflict", (route) =>
+  await page.route("**/api/inspections/session-unverified", (route) =>
     route.fulfill({
       json: {
         ...fixture,
-        sessionId: "session-empty-conflict",
+        sessionId: "session-unverified",
         mediaAsset: null,
         recognitionScore: 100,
         detectedObjects: [
@@ -309,7 +309,6 @@ test("historical empty-shelf conflicts explain why a recognized shelf is not sco
           captureCoverage: "UNVERIFIED",
           captureEvidence: {
             fullShelfConfirmed: true,
-            emptyShelfConfirmed: true,
             source: "INSPECTOR_CONFIRMATION",
             confirmedBy: "inspector-1",
             confirmedAt: "2026-11-29T00:00:00Z",
@@ -325,16 +324,10 @@ test("historical empty-shelf conflicts explain why a recognized shelf is not sco
       },
     }),
   );
-  await page.goto("/results/session-empty-conflict");
+  await page.goto("/results/session-unverified");
   const scores = page.getByRole("region", { name: "Score summary" });
   await expect(scores.getByText("Not scored", { exact: true })).toBeVisible();
   await expect(
-    scores.getByText(
-      "The shelf was marked empty, but products were detected. Start a new analysis for this image.",
-      { exact: true },
-    ),
-  ).toBeVisible();
-  await expect(
     scores.getByText("Full-shelf confirmation required.", { exact: true }),
-  ).toHaveCount(0);
+  ).toBeVisible();
 });

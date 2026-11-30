@@ -49,15 +49,12 @@ final class InspectionCreator {
         }
         SessionContext context = new SessionContext(currentOrgId, currentUserId, request.getStoreId(), request.getPlanogramId());
         Instant capturedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MILLIS);
-        if (Boolean.TRUE.equals(request.getEmptyShelfConfirmed()) && !Boolean.TRUE.equals(request.getFullShelfConfirmed())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Confirm full shelf scope before confirming an empty shelf");
-        }
         InspectionSnapshot inspectionSnapshot = snapshots.captureSnapshot(planogram, store, capturedAt);
         if (request.getShelfGeometry() != null) {
             inspectionSnapshot.setShelfGeometry(request.getShelfGeometry().validatedCopy());
         }
         inspectionSnapshot.setCaptureEvidence(new InspectionSnapshot.CaptureEvidence(
-                Boolean.TRUE.equals(request.getFullShelfConfirmed()), Boolean.TRUE.equals(request.getEmptyShelfConfirmed()),
+                Boolean.TRUE.equals(request.getFullShelfConfirmed()),
                 "INSPECTOR_CONFIRMATION", currentUserId, capturedAt));
 
         MediaAsset media = new MediaAsset();

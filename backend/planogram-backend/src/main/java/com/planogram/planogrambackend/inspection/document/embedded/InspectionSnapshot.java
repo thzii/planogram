@@ -21,7 +21,6 @@ public class InspectionSnapshot {
     @Data @NoArgsConstructor @AllArgsConstructor
     public static class CaptureEvidence {
         private Boolean fullShelfConfirmed;
-        private Boolean emptyShelfConfirmed;
         private String source;
         private String confirmedBy;
         private Instant confirmedAt;

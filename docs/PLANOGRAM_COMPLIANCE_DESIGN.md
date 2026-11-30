@@ -76,8 +76,12 @@ Cần mốc cấu trúc kệ hoặc xác nhận có lưu dấu vết của ngư�
 bounding box sản phẩm như pipeline hiện tại, không tự xác nhận đầy đủ phạm vi.
 Tách rõ bằng chứng do máy xác minh và bằng chứng do người kiểm tra xác nhận.
 
-Không phát hiện object không đủ để khẳng định kệ trống. Chỉ đánh dấu thiếu khi
-phạm vi tương ứng đã được quan sát và bằng chứng cho phép xác định sự vắng mặt.
+Không phát hiện object không đủ để khẳng định kệ trống: kết quả là
+`REVIEW_REQUIRED`, không công bố điểm hay kết luận thiếu toàn bộ sản phẩm.
+Luồng hiện tại chỉ dùng `fullShelfConfirmed`; đã bỏ trường xác nhận kệ trống
+không được giao diện sử dụng. Đây là chỉnh sửa nhỏ, không thay đổi luồng tạo
+phiên hiện tại. Chỉ đánh dấu thiếu khi phạm vi tương ứng đã được quan sát và
+bằng chứng cho phép xác định sự vắng mặt.
 Ảnh mờ hoặc cắt mất một tầng dẫn đến Cần kiểm tra, không tự suy ra hết hàng.
 SKU hiện diện trên ảnh cũng không chứng minh số lượng tồn kho trong cửa hàng.
 

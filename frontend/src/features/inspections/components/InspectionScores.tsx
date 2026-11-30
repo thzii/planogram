@@ -58,12 +58,9 @@ export default function InspectionScores({
         facingComparison && (
           <p className="mt-2 text-center text-sm text-amber-800">
             {t(
-              auditComparison?.captureEvidence?.emptyShelfConfirmed &&
-                (session.detectedObjects?.length ?? 0) > 0
-                ? "The shelf was marked empty, but products were detected. Start a new analysis for this image."
-                : auditComparison?.captureCoverage === "UNVERIFIED"
-                  ? "Full-shelf confirmation required."
-                  : "Insufficient recognition or shelf evidence.",
+              auditComparison?.captureCoverage === "UNVERIFIED"
+                ? "Full-shelf confirmation required."
+                : "Insufficient recognition or shelf evidence.",
             )}
           </p>
         )}

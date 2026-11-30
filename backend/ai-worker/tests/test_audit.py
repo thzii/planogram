@@ -13,7 +13,6 @@ class AuditTest(unittest.TestCase):
         products=None,
         detections=None,
         confirmed=True,
-        empty=False,
         policy=None,
         candidates=None,
     ):
@@ -25,7 +24,6 @@ class AuditTest(unittest.TestCase):
             "compliancePolicy": deepcopy(policy or DEFAULT_POLICY),
             "captureEvidence": {
                 "fullShelfConfirmed": confirmed,
-                "emptyShelfConfirmed": empty,
                 "source": "INSPECTOR_CONFIRMATION",
                 "confirmedBy": "inspector-1",
                 "confirmedAt": "2026-11-27T00:00:00Z",
@@ -82,17 +80,6 @@ class AuditTest(unittest.TestCase):
         self.assertEqual(result["decision"], "REVIEW_REQUIRED")
         self.assertEqual(result["missingBlocks"], 0)
 
-    def test_confirmed_empty_shelf_scores_zero_and_fails(self):
-        result, _, score, _, _ = self.run_audit(empty=True)
-        self.assertEqual(score, 0)
-        self.assertEqual(result["decision"], "FAIL")
-        self.assertEqual(result["missingBlocks"], 1)
-
-    def test_conflicting_empty_confirmation_requires_review(self):
-        result, _, score, _, _ = self.run_audit(detections=self.objects(), empty=True)
-        self.assertIsNone(score)
-        self.assertEqual(result["decision"], "REVIEW_REQUIRED")
-
     def test_unknown_does_not_become_a_missing_or_unauthorized_violation(self):
         result, _, score, _, _ = self.run_audit(detections=self.objects("UNKNOWN", 1))
         self.assertIsNone(score)
@@ -102,7 +89,7 @@ class AuditTest(unittest.TestCase):
         self.assertFalse(any(r["status"] == "FAIL" for r in result["ruleResults"]))
 
     def test_missing_reference_is_review_instead_of_stockout(self):
-        result, _, score, _, _ = self.run_audit(empty=True, candidates=[])
+        result, _, score, _, _ = self.run_audit(candidates=[])
         self.assertIsNone(score)
         self.assertEqual(result["decision"], "REVIEW_REQUIRED")
         self.assertEqual(result["missingBlocks"], 0)

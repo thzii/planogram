@@ -262,19 +262,10 @@ class InspectionServiceTest {
         var created = service.createAnalysisSession(request);
         var evidence = created.getInspectionSnapshot().getCaptureEvidence();
         assertTrue(evidence.getFullShelfConfirmed());
-        assertFalse(evidence.getEmptyShelfConfirmed());
         assertEquals("user-id", evidence.getConfirmedBy());
         assertEquals("INSPECTOR_CONFIRMATION", evidence.getSource());
         assertNotNull(evidence.getConfirmedAt());
         assertNotNull(created.getInspectionSnapshot().getCompliancePolicy());
-    }
-
-    @Test void emptyShelfConfirmationNeedsFullScopeConfirmation() {
-        authenticateReader();
-        AnalyzeRequest request = validAnalyzeRequest();
-        request.setEmptyShelfConfirmed(true);
-        assertThrows(ResponseStatusException.class, () -> service.createAnalysisSession(request));
-        verify(repository, never()).save(any());
     }
 
     @Test void workerStartMarksSessionProcessingWithoutCreatingAResult() {

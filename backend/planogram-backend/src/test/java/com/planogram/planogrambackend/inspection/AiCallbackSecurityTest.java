@@ -228,7 +228,7 @@ class AiCallbackSecurityTest {
         snapshot.setCapturedAt(java.time.Instant.parse("2026-11-27T00:00:00Z"));
         snapshot.setCompliancePolicy(new com.planogram.planogrambackend.planogram.document.CompliancePolicy());
         snapshot.setCaptureEvidence(new com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot.CaptureEvidence(
-                confirmed, false, "INSPECTOR_CONFIRMATION", "inspector-1", snapshot.getCapturedAt()));
+                confirmed, "INSPECTOR_CONFIRMATION", "inspector-1", snapshot.getCapturedAt()));
         snapshot.setProducts(List.of(new com.planogram.planogrambackend.inspection.document.embedded.InspectionSnapshot.ProductBlockSnapshot(
                 "block-1", "product-1", "SKU-1", "PRODUCT-1", 4, 1, 1, null)));
         session.setInspectionSnapshot(snapshot);

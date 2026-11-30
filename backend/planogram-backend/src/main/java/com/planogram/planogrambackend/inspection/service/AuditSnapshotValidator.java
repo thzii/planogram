@@ -18,7 +18,6 @@ final class AuditSnapshotValidator {
                                        InspectionSnapshot.CaptureEvidence returned) {
         if (frozen == null || returned == null) return frozen == returned;
         return Objects.equals(frozen.getFullShelfConfirmed(), returned.getFullShelfConfirmed())
-                && Objects.equals(frozen.getEmptyShelfConfirmed(), returned.getEmptyShelfConfirmed())
                 && Objects.equals(frozen.getSource(), returned.getSource())
                 && Objects.equals(frozen.getConfirmedBy(), returned.getConfirmedBy())
                 && Objects.equals(frozen.getConfirmedAt() == null ? null : frozen.getConfirmedAt().truncatedTo(ChronoUnit.MILLIS),

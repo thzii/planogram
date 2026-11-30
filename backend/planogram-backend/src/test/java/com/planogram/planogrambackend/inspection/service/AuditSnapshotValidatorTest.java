@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class AuditSnapshotValidatorTest {
     private CaptureEvidence evidence(String timestamp) {
-        return new CaptureEvidence(false, false, "INSPECTOR_CONFIRMATION", "user-alpha-admin", Instant.parse(timestamp));
+        return new CaptureEvidence(false, "INSPECTOR_CONFIRMATION", "user-alpha-admin", Instant.parse(timestamp));
     }
     @Test void acceptsMongoMillisecondRoundTrip() {
         assertTrue(AuditSnapshotValidator.sameCaptureEvidence(evidence("2026-11-27T14:38:40.172Z"), evidence("2026-11-27T14:38:40.172928794Z")));

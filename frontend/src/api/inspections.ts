@@ -151,7 +151,6 @@ export interface ComplianceResult {
   compliancePolicy?: import("./planograms").CompliancePolicy;
   captureEvidence?: {
     fullShelfConfirmed: boolean;
-    emptyShelfConfirmed: boolean;
     source: string;
     confirmedBy: string;
     confirmedAt: string;

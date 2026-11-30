@@ -109,9 +109,8 @@ def audit_planogram(planogram, detections, candidate_ids=None):
         and bool(evidence.get("confirmedBy"))
         and bool(evidence.get("confirmedAt"))
     )
-    empty_confirmed = evidence.get("emptyShelfConfirmed") is True
-    evidence_conflict = empty_confirmed and bool(detections)
-    usable = confirmed and not evidence_conflict and (bool(detections) or empty_confirmed)
+    # No detections cannot establish that the shelf is empty.
+    usable = confirmed and bool(detections)
     expected, observed = result["expectedBlocks"], result["observedBlocks"]
     observed_by_id = {b["observedBlockId"]: b for b in observed}
     unknown = result["unknownObjects"]
@@ -330,7 +329,7 @@ def audit_planogram(planogram, detections, candidate_ids=None):
             block=left,
             objects=(lo["objectIds"] if lo else []) + (ro["objectIds"] if ro else []),
         )
-    if errors or evidence_conflict:
+    if errors:
         for finding in findings:
             finding["status"] = "UNKNOWN"
     evaluable = [b for b in expected if b["evaluable"]]
@@ -403,10 +402,6 @@ def audit_planogram(planogram, detections, candidate_ids=None):
     if not usable:
         limitations.append(
             "Full shelf scope and image readability require inspector confirmation; no full-shelf score is published"
-        )
-    if evidence_conflict:
-        limitations.append(
-            "Empty shelf confirmation conflicts with detected objects; review the image"
         )
     if unknown:
         limitations.append("Unknown facings prevent a complete shelf score")
